@@ -1,10 +1,10 @@
 {
   "note": "Written by tools/player-sync.mjs in the Studio repository. Do not edit; run `pnpm player:sync` there.",
-  "version": "0.23.5",
-  "commit": "01a59ad",
+  "version": "0.27.0",
+  "commit": "53e4df43",
   "contract": 1,
-  "outputHash": "92ed7211bd1107768f080f3d6061165d62946e3bc47fa997ff90f1d32299fa03",
-  "inputsHash": "9695def53be2dd8be97771b8295d5cb001eda30cb3ca31ebcb91fb1806191eeb",
+  "outputHash": "8a59f331b3b7249d92f1d27c124faac2057f827a070ad6d384ca55d24379c12c",
+  "inputsHash": "39f83b7f686fba3be7afa0b17430fe0cf0a3db83be10bbe0a5ba497019ac1b85",
   "inputs": [
     "apps/studio/app/components/characters/PortraitImage.vue",
     "apps/studio/app/components/player/Asset.vue",
@@ -96,6 +96,9 @@
     "packages/player-element/src/shims/nuxt.ts",
     "packages/player-element/src/words.ts",
     "packages/schema/src/aiDraftSchema.ts",
+    "packages/schema/src/animationClipboard.ts",
+    "packages/schema/src/animationDoc.ts",
+    "packages/schema/src/animationTemplates.ts",
     "packages/schema/src/assets.ts",
     "packages/schema/src/autoplay.ts",
     "packages/schema/src/bundle.ts",
@@ -107,8 +110,10 @@
     "packages/schema/src/conditions.ts",
     "packages/schema/src/document.ts",
     "packages/schema/src/effects.ts",
+    "packages/schema/src/frameAnimationDoc.ts",
     "packages/schema/src/hash.ts",
     "packages/schema/src/index.ts",
+    "packages/schema/src/lights.ts",
     "packages/schema/src/limits.ts",
     "packages/schema/src/migrate.ts",
     "packages/schema/src/playback.ts",
@@ -133,5 +138,5 @@
     "packages/story-edit/src/utils/storyLanguages.ts"
   ],
   "engineHash": "336cf535a16e2183a6f0a83b474e9b7d791d4616bc9fd8b4bbc63346ca24c244",
-  "schemaHash": "3daedc0bbbaaf57b2c70248332cd34469cbf7aa8bc2fbb98cb7573c314667b6c"
+  "schemaHash": "56979e069bbb2c82ff1c891577c61ee5a1d55d73a4fdc913f3c9d97f5bfe9fba"
 }

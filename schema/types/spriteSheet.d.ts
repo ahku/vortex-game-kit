@@ -29,7 +29,7 @@ export declare function spriteFrameRect(sheet: SpriteSheet, width: number, heigh
     height: number;
 } | null;
 /** Stable per-instance phase: the same id gives the same starting frame in every renderer. */
-export declare function spriteStartOffset(sheet: SpriteSheet, instanceId?: string): number;
+export declare function spriteStartOffset(sheet: Pick<SpriteSheet, 'randomStart' | 'frameCount'>, instanceId?: string): number;
 /** Once holds its final frame; ping-pong does not repeat either endpoint. */
 export declare function spriteFrame(sheet: SpriteSheet, elapsedMs: number, instanceId?: string): number;
 /** Placement defaults in the map's world units; absent height follows the source frame's aspect ratio. */

@@ -16,10 +16,10 @@ function files(folder: string, rel = folder): string[] {
   });
 }
 
-describe('the story runtime in `engine/`, `schema/` and `shared/`', () => {
+describe('the story runtime in `engine/`, `schema/`, `animation/` and `shared/`', () => {
   it('is what its stamp describes (copied whole by `pnpm player:sync` in the Studio)', () => {
     const hash = createHash('sha256');
-    for (const file of ['engine', 'schema', 'shared'].flatMap((f) => files(f)).sort()) {
+    for (const file of ['engine', 'schema', 'animation', 'shared'].flatMap((f) => files(f)).sort()) {
       hash.update(`${file}\0`);
       hash.update(readFileSync(join(root, file)));
       hash.update('\0');

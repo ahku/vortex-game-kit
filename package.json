@@ -26,6 +26,7 @@
     "story",
     "engine",
     "schema",
+    "animation",
     "shared",
     "bin",
     "docs",
@@ -52,6 +53,10 @@
     "./schema": {
       "types": "./schema/index.d.ts",
       "default": "./schema/index.js"
+    },
+    "./animation": {
+      "types": "./animation/index.d.ts",
+      "default": "./animation/index.js"
     },
     "./package.json": "./package.json"
   },

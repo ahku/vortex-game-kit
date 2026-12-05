@@ -115,7 +115,7 @@ export declare const SequenceItemSchema: z.ZodDiscriminatedUnion<[z.ZodObject<{
     startTime: z.ZodNumber;
     endTime: z.ZodOptional<z.ZodNumber>;
     label: z.ZodOptional<z.ZodString>;
-    src: z.ZodUnion<readonly [z.ZodLiteral<"">, z.ZodString]>;
+    src: z.ZodUnion<readonly [z.ZodLiteral<"">, z.ZodUnion<readonly [z.ZodString, z.ZodString]>]>;
     position: z.ZodOptional<z.ZodUnion<readonly [z.ZodEnum<{
         "far-left": "far-left";
         left: "left";
@@ -247,7 +247,7 @@ export declare const SequenceItemSchema: z.ZodDiscriminatedUnion<[z.ZodObject<{
     startTime: z.ZodNumber;
     endTime: z.ZodOptional<z.ZodNumber>;
     label: z.ZodOptional<z.ZodString>;
-    src: z.ZodUnion<readonly [z.ZodLiteral<"">, z.ZodString]>;
+    src: z.ZodUnion<readonly [z.ZodLiteral<"">, z.ZodUnion<readonly [z.ZodString, z.ZodString]>]>;
     position: z.ZodOptional<z.ZodUnion<readonly [z.ZodEnum<{
         "far-left": "far-left";
         left: "left";
@@ -568,7 +568,7 @@ export declare const SequenceItemSchema: z.ZodDiscriminatedUnion<[z.ZodObject<{
     endTime: z.ZodOptional<z.ZodNumber>;
     fadeOutMs: z.ZodOptional<z.ZodNumber>;
     label: z.ZodOptional<z.ZodString>;
-    src: z.ZodUnion<readonly [z.ZodLiteral<"">, z.ZodString]>;
+    src: z.ZodUnion<readonly [z.ZodLiteral<"">, z.ZodUnion<readonly [z.ZodString, z.ZodString]>]>;
     volume: z.ZodOptional<z.ZodNumber>;
 }, z.core.$strict>, z.ZodObject<{
     type: z.ZodLiteral<"voice">;
@@ -576,7 +576,7 @@ export declare const SequenceItemSchema: z.ZodDiscriminatedUnion<[z.ZodObject<{
     endTime: z.ZodOptional<z.ZodNumber>;
     fadeOutMs: z.ZodOptional<z.ZodNumber>;
     label: z.ZodOptional<z.ZodString>;
-    src: z.ZodUnion<readonly [z.ZodLiteral<"">, z.ZodString]>;
+    src: z.ZodUnion<readonly [z.ZodLiteral<"">, z.ZodUnion<readonly [z.ZodString, z.ZodString]>]>;
     volume: z.ZodOptional<z.ZodNumber>;
     duckMusic: z.ZodOptional<z.ZodBoolean>;
 }, z.core.$strict>, z.ZodObject<{
@@ -590,7 +590,7 @@ export declare const SequenceItemSchema: z.ZodDiscriminatedUnion<[z.ZodObject<{
     endTime: z.ZodOptional<z.ZodNumber>;
     fadeOutMs: z.ZodOptional<z.ZodNumber>;
     label: z.ZodOptional<z.ZodString>;
-    src: z.ZodUnion<readonly [z.ZodLiteral<"">, z.ZodString]>;
+    src: z.ZodUnion<readonly [z.ZodLiteral<"">, z.ZodUnion<readonly [z.ZodString, z.ZodString]>]>;
     fadeMs: z.ZodOptional<z.ZodNumber>;
     volume: z.ZodOptional<z.ZodNumber>;
 }, z.core.$strict>, z.ZodObject<{
@@ -669,7 +669,7 @@ export declare const SequenceSchema: z.ZodObject<{
         startTime: z.ZodNumber;
         endTime: z.ZodOptional<z.ZodNumber>;
         label: z.ZodOptional<z.ZodString>;
-        src: z.ZodUnion<readonly [z.ZodLiteral<"">, z.ZodString]>;
+        src: z.ZodUnion<readonly [z.ZodLiteral<"">, z.ZodUnion<readonly [z.ZodString, z.ZodString]>]>;
         position: z.ZodOptional<z.ZodUnion<readonly [z.ZodEnum<{
             "far-left": "far-left";
             left: "left";
@@ -801,7 +801,7 @@ export declare const SequenceSchema: z.ZodObject<{
         startTime: z.ZodNumber;
         endTime: z.ZodOptional<z.ZodNumber>;
         label: z.ZodOptional<z.ZodString>;
-        src: z.ZodUnion<readonly [z.ZodLiteral<"">, z.ZodString]>;
+        src: z.ZodUnion<readonly [z.ZodLiteral<"">, z.ZodUnion<readonly [z.ZodString, z.ZodString]>]>;
         position: z.ZodOptional<z.ZodUnion<readonly [z.ZodEnum<{
             "far-left": "far-left";
             left: "left";
@@ -1122,7 +1122,7 @@ export declare const SequenceSchema: z.ZodObject<{
         endTime: z.ZodOptional<z.ZodNumber>;
         fadeOutMs: z.ZodOptional<z.ZodNumber>;
         label: z.ZodOptional<z.ZodString>;
-        src: z.ZodUnion<readonly [z.ZodLiteral<"">, z.ZodString]>;
+        src: z.ZodUnion<readonly [z.ZodLiteral<"">, z.ZodUnion<readonly [z.ZodString, z.ZodString]>]>;
         volume: z.ZodOptional<z.ZodNumber>;
     }, z.core.$strict>, z.ZodObject<{
         type: z.ZodLiteral<"voice">;
@@ -1130,7 +1130,7 @@ export declare const SequenceSchema: z.ZodObject<{
         endTime: z.ZodOptional<z.ZodNumber>;
         fadeOutMs: z.ZodOptional<z.ZodNumber>;
         label: z.ZodOptional<z.ZodString>;
-        src: z.ZodUnion<readonly [z.ZodLiteral<"">, z.ZodString]>;
+        src: z.ZodUnion<readonly [z.ZodLiteral<"">, z.ZodUnion<readonly [z.ZodString, z.ZodString]>]>;
         volume: z.ZodOptional<z.ZodNumber>;
         duckMusic: z.ZodOptional<z.ZodBoolean>;
     }, z.core.$strict>, z.ZodObject<{
@@ -1144,7 +1144,7 @@ export declare const SequenceSchema: z.ZodObject<{
         endTime: z.ZodOptional<z.ZodNumber>;
         fadeOutMs: z.ZodOptional<z.ZodNumber>;
         label: z.ZodOptional<z.ZodString>;
-        src: z.ZodUnion<readonly [z.ZodLiteral<"">, z.ZodString]>;
+        src: z.ZodUnion<readonly [z.ZodLiteral<"">, z.ZodUnion<readonly [z.ZodString, z.ZodString]>]>;
         fadeMs: z.ZodOptional<z.ZodNumber>;
         volume: z.ZodOptional<z.ZodNumber>;
     }, z.core.$strict>, z.ZodObject<{

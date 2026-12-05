@@ -54,9 +54,129 @@ More help: [AUDIO.md](AUDIO.md) (sound that behaves: tab switch, iOS, victory so
 | To show the story on screen          | The player, a web component, `<vns-player>` | `vortex-game-kit/story`       |
 | To run the story's logic             | The engine                                  | `vortex-game-kit/engine`      |
 | To read a story file                 | The story format and its validator          | `vortex-game-kit/schema`      |
+| To play and draw a Studio animation  | The animation runtime (see below)           | `vortex-game-kit/animation`   |
 | Types and the player's version check | The protocol                                | `vortex-game-kit/protocol`    |
 | To prove your hand-over is right     | Conformance tests                           | `vortex-game-kit/conformance` |
 | To get a published story into a game | The importer, a command                     | `vortex-story-import`         |
+
+### Drawing an animation
+
+An animation made in the Studio is a JSON file (`AnimationDocSchema` in `vortex-game-kit/schema`). Each frame, work out
+its pose at the time it has played (`samplePose`, or `sampleState` for a game object's states) and draw it into your own
+2D canvas with `renderAnimation(ctx, doc, pose, { base, image })`: `base` is where it goes on your canvas (a matrix,
+`[a, b, c, d, e, f]` as `setTransform` takes), `image` gives the loaded picture for an asset name. It draws with WebGL
+on a canvas of its own, cut to the animation's box, and copies that into yours (lit per pixel, with painted reliefs);
+without WebGL it draws with Canvas2D. Your game needs no WebGL of its own.
+
+```ts
+import { renderAnimation, samplePose } from 'vortex-game-kit/animation';
+
+const pose = samplePose(doc, { clip: 'walk', time: elapsedMs });
+renderAnimation(ctx, doc, pose, { base: [1, 0, 0, 1, x, y], image: (src) => pictures.get(src) });
+```
+
+**Emitters** (sparks, smoke, ghosts) need nothing of your own: the pose already holds each emitter's particles, worked
+out from time (no simulation), so the same particles show when you replay or jump to a moment, and a looping clip set to
+Play on loops without a seam (one set to Start over starts its emitters empty each time round, as it starts its nested
+animations over). A clip that plays once or holds stops its emitters at its end, and what is alive then fades out. A particle stays where it was born when the emitter moves, unless the author chose "Moves with the
+emitter". At most 256 are alive in one emitter, and an emitter may mix several colors. An emitter whose particles are copies of another animation needs
+`animation: (src) => docs.get(src)` in the options of both `samplePose` and `renderAnimation`, as a nested animation
+does (one kept inside the file is found without it). A game object should not hold an emitter (your game spawns its own
+particles); the Studio says so when one does.
+
+**Frames layers** (`type: 'sprite'`) need nothing of your own either. Each clip may give a Frames layer its own frames
+(`clip.frames[layerId]`, each `{ src, cell?, duration }`), so one spritesheet can hold idle, walk and attack and each
+clip plays its own cells. A Frames layer has a visible span beginning at zero in the containing clip: by default one natural
+cycle, or `node.spriteLengths[clipId]` ms when explicitly extended. Loop and Ping-pong repeat within this span;
+Once holds its last frame within it. All modes disappear at the end. Ping-pong does not repeat either endpoint.
+Without a containing clip, playback continues normally. A Frames layer with no frames in the clip uses its own sheet or
+frame list. `node.playback` controls loose-frame defaults; `node.framePlayback` can set an edited sheet-backed Frames layer's
+default playback, falling back to `node.sheet.playback` and asset metadata. `node.spriteOverrides[clipId]` optionally
+sets `playback`, `fps`, `offset` and `randomStart` for that placement in that clip only. Missing fields inherit the layer's
+settings. Overrides do not change authored frame durations or layer or asset defaults; they follow clip rename, copy,
+stretching, clipboard and nesting. Optional
+`frameOffset` sets its starting frame and `randomStart` overrides the sheet's random start (stable per node id).
+Pass `sheetOf: src => assetSheets.get(src)` to `samplePose`/`sampleState` for sheet playback and lifetime to be
+resolved before picking. Both renderers also resolve natural sheet lifetime from their loaded image metadata. The pose says what shows (`picture`: `src`, and
+`cell` when it is a cell of a sheet), and `renderAnimation` draws it; for cells, give the sheet's grid with the loaded
+picture (`image: (src) => ({ image, width, height, sheet })`, the asset's `spriteSheet`). `animationAssetRefs(doc)`
+(in `vortex-game-kit/schema`) lists every picture to load, the clips' frames included.
+Frames may also carry `x`, `y`, `scaleX` and `scaleY` (optional: 0, 0, 1, 1). These align the drawing in the layer's
+local pixels without changing its file or its children. The pose's `picture` keeps the alignment; both renderers and
+hit testing apply it. Old frames keep their previous placement.
+A frame may also change into the next while it shows. `motion` (`x`, `y`, `rotation` in degrees, `scaleX`, `scaleY`,
+`opacity`; optional: 0, 0, 0, 1, 1, 1) moves the art around the layer's own origin, apart from its alignment, so
+pictures of different sizes move together. `tween` (an animation easing) or `curve` eases motion, `tint`, `flash` and
+`flashColor` toward the next frame's; left out (or `hold`), the frame holds and the next cuts in. `crossfade: true`
+dissolves the next picture in over it, shaped like the tween (linear without one); `crossfadeDuration` (ms) makes it
+run over the frame's last part only, done as the next frame comes in (the whole frame when longer or left out). Loop changes the last frame into
+the first, Once holds it, Ping-pong plays each segment mirrored on the way back (`sequenceSegment`). The pose's
+`picture.motion` is the motion at that moment (`pictureMatrix` applies it with the alignment), `fade` is the other
+picture and how much of it shows, motion opacity is in `alpha`, and frame tint and flash are in `tint` and `flash`.
+Both renderers draw it; old frames play as before.
+A Frames layer may also store `frameCanvas: [width, height]` and `frameOrigin: [x, y]`, a stable authoring/export area for lining up different-sized
+drawings without resizing the pictures. The origin is the layer's local pivot within this canvas. Studio fits the
+combined frame bounds and keeps the origin stable while aligning, reopening and exporting, including bottom pivots. Studio adds new loose frames at 200 ms; select frames and edit Frame duration
+to change their timing. Legacy `frameDuration` metadata stays valid but no longer controls added frames. The Studio frame editor previews the authored sequence with its own clock using the saved Frames layer playback
+and random-start settings. Its PNG/ZIP export only downloads files for testing; it does not replace frames or delete
+drafts. The main timeline shows a duration block, with frame ordering and alignment edited in the focused workspace.
+
+**Editor guides.** `RenderOptions.overlayHidden` optionally takes the current animation's editor-hidden layer ids,
+including descendants. It excludes their bones and pivot markers in the Canvas2D and WebGL overlay passes. It does
+not change playback or draw opacity; a visible bone at opacity zero can still have an editing guide. Without this
+option, runtime drawing is unchanged.
+
+**In and out.** A layer may have a `visible` track in a clip: keys of 1 (shown) and 0 (not drawn), held until the next
+key, so a layer can come in and go out, more than once, without keying opacity. A layer that comes in later has a 0
+key at the clip's start. With no `visible` keys it is always shown; hidden, it hides what is inside it too, and its
+pose's `alpha` is 0. A Frames layer may also start later in a clip (`spriteStarts`, ms per clip): it plays from there and is
+not drawn before it. Each stretch a layer is shown in (a clip bar in the editor) plays a Frames layer or nested animation
+again from its beginning, for a Frames layer at most its length; a plain hide and show is keyed opacity. Nothing to do on
+your side: `samplePose` applies all of this (a nested animation's `elapsed`, a Frames layer's frame and `alpha`).
+
+**Frame animation files.** A Frame animation now has its own format: `vortex-frame-animation`, version 1. Its
+`canvas`, `origin`, `frames` and `playback` are direct fields, with optional `randomStart`, `fps`, `pivot` and
+`imageSize`. Optional `frameSources` remembers source images for authoring independently of timeline occurrences;
+retaining an unused source does not draw it. Full animation documents can carry the same inventory. Reference/usage
+helpers preserve these sources. In a full animation clip, an explicit empty Frames list (`frames: { layerId: [] }`)
+shows nothing; omitting the entry restores the layer's own frames/sheet. There are no layers, clips, states or profile
+in a native frame file. `FrameAnimationDocSchema` validates it and
+`parseAnimationAsset` returns its native data. Studio uses the same independent frame editing session in its
+standalone editor (no Layers or Setup/Animate/Preview) and in a Frames layer inside a larger animation.
+
+For drawing/importing, `parseAnimationDoc` accepts either file format and adapts a native frame file to an in-memory
+animation (`frameAnimationView`). It preserves picture/cell references, holds, alignment, motion, crossfade, tint/flash,
+canvas and pivot, so existing instance renderers need no separate drawing path. This adapter is not the stored file.
+`animationAssetRefs` and `mapAnimationAssetRefs` also accept the native frame format. Earlier simple Studio
+profile-`frames` files open with their original asset id and convert when next edited/saved; richer legacy files are
+never silently flattened.
+
+**Animation profiles.** Full animation documents use Standard (left out: layers on a timeline), Game object
+(`sprite`: parts with bones, meshes and game-controlled states), or Effect (`effect`: layers played over something
+else). The older `frames` profile remains readable for compatibility. An embedded Frames layer still has
+`type: 'sprite'`, and a spritesheet is still one picture holding frames in a grid, played at one speed. A game object
+and an effect hold no camera, scrolling or screen effects: your game owns the screen. An effect is something you put in, play once and remove. Its clip tells you when
+it is done:
+
+```ts
+import { END_EVENT, markersPassed } from 'vortex-game-kit/animation';
+
+// Each frame: the markers the clip passed since the last frame (-1 on the first, so a marker at 0 is heard).
+for (const m of markersPassed(doc, 'slash', last === 0 ? -1 : last, elapsedMs)) {
+  if (m.name === END_EVENT) removeEffect();
+  else onMarker(m.name); // footstep, hit frame, spawn
+}
+```
+
+`END_EVENT` (`'@end'`) comes only from an effect's clip that plays once or holds, after any marker at its end; a name
+the author types always starts with a letter, so it never clashes. A game object's states hear their markers from
+`advanceState`, which gives them back with the play.
+
+**Screen effects** (Tilt-shift, Bloom) sit on a standard animation's camera and need WebGL; without it they are left
+out and the rest draws as usual. A Shake on the camera shakes the whole view.
+
+**Paths** need nothing of your own either: a layer that follows a path is placed on it by `samplePose`, at the Progress
+its keys say, turning with the path when the author chose so. The path itself draws nothing.
 
 The player, engine and schema are built from the same Studio source, so they always fit each other. **Do not copy the
 Studio's engine or schema into your repository.** Install this package (`zod` comes with it):

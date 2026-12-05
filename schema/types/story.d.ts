@@ -39,7 +39,7 @@ export declare const ContractSchema: z.ZodObject<{
     sets: z.ZodDefault<z.ZodArray<z.ZodString>>;
     hostEvents: z.ZodDefault<z.ZodArray<z.ZodString>>;
     characters: z.ZodDefault<z.ZodArray<z.ZodString>>;
-    assets: z.ZodDefault<z.ZodArray<z.ZodString>>;
+    assets: z.ZodDefault<z.ZodArray<z.ZodUnion<readonly [z.ZodString, z.ZodString]>>>;
 }, z.core.$strict>;
 export type Contract = z.infer<typeof ContractSchema>;
 /** How a triggered scene sits on screen: over the game (no background of its own) or with its own background. */
@@ -82,7 +82,7 @@ export declare const SceneSchema: z.ZodObject<{
             world: z.ZodOptional<z.ZodBoolean>;
             music: z.ZodOptional<z.ZodBoolean>;
         }, z.core.$strict>>;
-        backgroundAsset: z.ZodOptional<z.ZodString>;
+        backgroundAsset: z.ZodOptional<z.ZodUnion<readonly [z.ZodString, z.ZodString]>>;
     }, z.core.$strict>;
     trigger: z.ZodOptional<z.ZodObject<{
         description: z.ZodOptional<z.ZodString>;
@@ -113,7 +113,7 @@ export declare const SceneSchema: z.ZodObject<{
         when: z.ZodOptional<z.ZodType<import("./conditions").Condition, unknown, z.core.$ZodTypeInternals<import("./conditions").Condition, unknown>>>;
         stage: z.ZodOptional<z.ZodArray<z.ZodDiscriminatedUnion<[z.ZodObject<{
             op: z.ZodLiteral<"bg">;
-            asset: z.ZodString;
+            asset: z.ZodUnion<readonly [z.ZodString, z.ZodString]>;
             fadeMs: z.ZodOptional<z.ZodNumber>;
             style: z.ZodOptional<z.ZodEnum<{
                 blur: "blur";
@@ -122,12 +122,12 @@ export declare const SceneSchema: z.ZodObject<{
             }>>;
         }, z.core.$strict>, z.ZodObject<{
             op: z.ZodLiteral<"music">;
-            asset: z.ZodNullable<z.ZodString>;
+            asset: z.ZodNullable<z.ZodUnion<readonly [z.ZodString, z.ZodString]>>;
             fadeMs: z.ZodOptional<z.ZodNumber>;
             volume: z.ZodOptional<z.ZodNumber>;
         }, z.core.$strict>, z.ZodObject<{
             op: z.ZodLiteral<"sfx">;
-            asset: z.ZodString;
+            asset: z.ZodUnion<readonly [z.ZodString, z.ZodString]>;
             volume: z.ZodOptional<z.ZodNumber>;
         }, z.core.$strict>, z.ZodObject<{
             op: z.ZodLiteral<"enter">;
@@ -173,7 +173,7 @@ export declare const SceneSchema: z.ZodObject<{
         }, z.core.$strict>, z.ZodObject<{
             op: z.ZodLiteral<"show">;
             id: z.ZodString;
-            asset: z.ZodString;
+            asset: z.ZodUnion<readonly [z.ZodString, z.ZodString]>;
             slot: z.ZodOptional<z.ZodEnum<{
                 "far-left": "far-left";
                 left: "left";
@@ -265,7 +265,7 @@ export declare const SceneSchema: z.ZodObject<{
         when: z.ZodOptional<z.ZodType<import("./conditions").Condition, unknown, z.core.$ZodTypeInternals<import("./conditions").Condition, unknown>>>;
         stage: z.ZodOptional<z.ZodArray<z.ZodDiscriminatedUnion<[z.ZodObject<{
             op: z.ZodLiteral<"bg">;
-            asset: z.ZodString;
+            asset: z.ZodUnion<readonly [z.ZodString, z.ZodString]>;
             fadeMs: z.ZodOptional<z.ZodNumber>;
             style: z.ZodOptional<z.ZodEnum<{
                 blur: "blur";
@@ -274,12 +274,12 @@ export declare const SceneSchema: z.ZodObject<{
             }>>;
         }, z.core.$strict>, z.ZodObject<{
             op: z.ZodLiteral<"music">;
-            asset: z.ZodNullable<z.ZodString>;
+            asset: z.ZodNullable<z.ZodUnion<readonly [z.ZodString, z.ZodString]>>;
             fadeMs: z.ZodOptional<z.ZodNumber>;
             volume: z.ZodOptional<z.ZodNumber>;
         }, z.core.$strict>, z.ZodObject<{
             op: z.ZodLiteral<"sfx">;
-            asset: z.ZodString;
+            asset: z.ZodUnion<readonly [z.ZodString, z.ZodString]>;
             volume: z.ZodOptional<z.ZodNumber>;
         }, z.core.$strict>, z.ZodObject<{
             op: z.ZodLiteral<"enter">;
@@ -325,7 +325,7 @@ export declare const SceneSchema: z.ZodObject<{
         }, z.core.$strict>, z.ZodObject<{
             op: z.ZodLiteral<"show">;
             id: z.ZodString;
-            asset: z.ZodString;
+            asset: z.ZodUnion<readonly [z.ZodString, z.ZodString]>;
             slot: z.ZodOptional<z.ZodEnum<{
                 "far-left": "far-left";
                 left: "left";
@@ -438,13 +438,13 @@ export declare const SceneSchema: z.ZodObject<{
             durationMs: z.ZodOptional<z.ZodNumber>;
         }, z.core.$strict>>;
         text: z.ZodString;
-        voice: z.ZodOptional<z.ZodString>;
+        voice: z.ZodOptional<z.ZodUnion<readonly [z.ZodString, z.ZodString]>>;
         duckMusic: z.ZodOptional<z.ZodBoolean>;
         id: z.ZodString;
         when: z.ZodOptional<z.ZodType<import("./conditions").Condition, unknown, z.core.$ZodTypeInternals<import("./conditions").Condition, unknown>>>;
         stage: z.ZodOptional<z.ZodArray<z.ZodDiscriminatedUnion<[z.ZodObject<{
             op: z.ZodLiteral<"bg">;
-            asset: z.ZodString;
+            asset: z.ZodUnion<readonly [z.ZodString, z.ZodString]>;
             fadeMs: z.ZodOptional<z.ZodNumber>;
             style: z.ZodOptional<z.ZodEnum<{
                 blur: "blur";
@@ -453,12 +453,12 @@ export declare const SceneSchema: z.ZodObject<{
             }>>;
         }, z.core.$strict>, z.ZodObject<{
             op: z.ZodLiteral<"music">;
-            asset: z.ZodNullable<z.ZodString>;
+            asset: z.ZodNullable<z.ZodUnion<readonly [z.ZodString, z.ZodString]>>;
             fadeMs: z.ZodOptional<z.ZodNumber>;
             volume: z.ZodOptional<z.ZodNumber>;
         }, z.core.$strict>, z.ZodObject<{
             op: z.ZodLiteral<"sfx">;
-            asset: z.ZodString;
+            asset: z.ZodUnion<readonly [z.ZodString, z.ZodString]>;
             volume: z.ZodOptional<z.ZodNumber>;
         }, z.core.$strict>, z.ZodObject<{
             op: z.ZodLiteral<"enter">;
@@ -504,7 +504,7 @@ export declare const SceneSchema: z.ZodObject<{
         }, z.core.$strict>, z.ZodObject<{
             op: z.ZodLiteral<"show">;
             id: z.ZodString;
-            asset: z.ZodString;
+            asset: z.ZodUnion<readonly [z.ZodString, z.ZodString]>;
             slot: z.ZodOptional<z.ZodEnum<{
                 "far-left": "far-left";
                 left: "left";
@@ -669,13 +669,13 @@ export declare const SceneSchema: z.ZodObject<{
             }>>;
         }, z.core.$strict>>;
         text: z.ZodString;
-        voice: z.ZodOptional<z.ZodString>;
+        voice: z.ZodOptional<z.ZodUnion<readonly [z.ZodString, z.ZodString]>>;
         duckMusic: z.ZodOptional<z.ZodBoolean>;
         id: z.ZodString;
         when: z.ZodOptional<z.ZodType<import("./conditions").Condition, unknown, z.core.$ZodTypeInternals<import("./conditions").Condition, unknown>>>;
         stage: z.ZodOptional<z.ZodArray<z.ZodDiscriminatedUnion<[z.ZodObject<{
             op: z.ZodLiteral<"bg">;
-            asset: z.ZodString;
+            asset: z.ZodUnion<readonly [z.ZodString, z.ZodString]>;
             fadeMs: z.ZodOptional<z.ZodNumber>;
             style: z.ZodOptional<z.ZodEnum<{
                 blur: "blur";
@@ -684,12 +684,12 @@ export declare const SceneSchema: z.ZodObject<{
             }>>;
         }, z.core.$strict>, z.ZodObject<{
             op: z.ZodLiteral<"music">;
-            asset: z.ZodNullable<z.ZodString>;
+            asset: z.ZodNullable<z.ZodUnion<readonly [z.ZodString, z.ZodString]>>;
             fadeMs: z.ZodOptional<z.ZodNumber>;
             volume: z.ZodOptional<z.ZodNumber>;
         }, z.core.$strict>, z.ZodObject<{
             op: z.ZodLiteral<"sfx">;
-            asset: z.ZodString;
+            asset: z.ZodUnion<readonly [z.ZodString, z.ZodString]>;
             volume: z.ZodOptional<z.ZodNumber>;
         }, z.core.$strict>, z.ZodObject<{
             op: z.ZodLiteral<"enter">;
@@ -735,7 +735,7 @@ export declare const SceneSchema: z.ZodObject<{
         }, z.core.$strict>, z.ZodObject<{
             op: z.ZodLiteral<"show">;
             id: z.ZodString;
-            asset: z.ZodString;
+            asset: z.ZodUnion<readonly [z.ZodString, z.ZodString]>;
             slot: z.ZodOptional<z.ZodEnum<{
                 "far-left": "far-left";
                 left: "left";
@@ -841,7 +841,7 @@ export declare const SceneSchema: z.ZodObject<{
         when: z.ZodOptional<z.ZodType<import("./conditions").Condition, unknown, z.core.$ZodTypeInternals<import("./conditions").Condition, unknown>>>;
         stage: z.ZodOptional<z.ZodArray<z.ZodDiscriminatedUnion<[z.ZodObject<{
             op: z.ZodLiteral<"bg">;
-            asset: z.ZodString;
+            asset: z.ZodUnion<readonly [z.ZodString, z.ZodString]>;
             fadeMs: z.ZodOptional<z.ZodNumber>;
             style: z.ZodOptional<z.ZodEnum<{
                 blur: "blur";
@@ -850,12 +850,12 @@ export declare const SceneSchema: z.ZodObject<{
             }>>;
         }, z.core.$strict>, z.ZodObject<{
             op: z.ZodLiteral<"music">;
-            asset: z.ZodNullable<z.ZodString>;
+            asset: z.ZodNullable<z.ZodUnion<readonly [z.ZodString, z.ZodString]>>;
             fadeMs: z.ZodOptional<z.ZodNumber>;
             volume: z.ZodOptional<z.ZodNumber>;
         }, z.core.$strict>, z.ZodObject<{
             op: z.ZodLiteral<"sfx">;
-            asset: z.ZodString;
+            asset: z.ZodUnion<readonly [z.ZodString, z.ZodString]>;
             volume: z.ZodOptional<z.ZodNumber>;
         }, z.core.$strict>, z.ZodObject<{
             op: z.ZodLiteral<"enter">;
@@ -901,7 +901,7 @@ export declare const SceneSchema: z.ZodObject<{
         }, z.core.$strict>, z.ZodObject<{
             op: z.ZodLiteral<"show">;
             id: z.ZodString;
-            asset: z.ZodString;
+            asset: z.ZodUnion<readonly [z.ZodString, z.ZodString]>;
             slot: z.ZodOptional<z.ZodEnum<{
                 "far-left": "far-left";
                 left: "left";
@@ -994,7 +994,7 @@ export declare const SceneSchema: z.ZodObject<{
         when: z.ZodOptional<z.ZodType<import("./conditions").Condition, unknown, z.core.$ZodTypeInternals<import("./conditions").Condition, unknown>>>;
         stage: z.ZodOptional<z.ZodArray<z.ZodDiscriminatedUnion<[z.ZodObject<{
             op: z.ZodLiteral<"bg">;
-            asset: z.ZodString;
+            asset: z.ZodUnion<readonly [z.ZodString, z.ZodString]>;
             fadeMs: z.ZodOptional<z.ZodNumber>;
             style: z.ZodOptional<z.ZodEnum<{
                 blur: "blur";
@@ -1003,12 +1003,12 @@ export declare const SceneSchema: z.ZodObject<{
             }>>;
         }, z.core.$strict>, z.ZodObject<{
             op: z.ZodLiteral<"music">;
-            asset: z.ZodNullable<z.ZodString>;
+            asset: z.ZodNullable<z.ZodUnion<readonly [z.ZodString, z.ZodString]>>;
             fadeMs: z.ZodOptional<z.ZodNumber>;
             volume: z.ZodOptional<z.ZodNumber>;
         }, z.core.$strict>, z.ZodObject<{
             op: z.ZodLiteral<"sfx">;
-            asset: z.ZodString;
+            asset: z.ZodUnion<readonly [z.ZodString, z.ZodString]>;
             volume: z.ZodOptional<z.ZodNumber>;
         }, z.core.$strict>, z.ZodObject<{
             op: z.ZodLiteral<"enter">;
@@ -1054,7 +1054,7 @@ export declare const SceneSchema: z.ZodObject<{
         }, z.core.$strict>, z.ZodObject<{
             op: z.ZodLiteral<"show">;
             id: z.ZodString;
-            asset: z.ZodString;
+            asset: z.ZodUnion<readonly [z.ZodString, z.ZodString]>;
             slot: z.ZodOptional<z.ZodEnum<{
                 "far-left": "far-left";
                 left: "left";
@@ -1160,7 +1160,7 @@ export declare const SceneSchema: z.ZodObject<{
         when: z.ZodOptional<z.ZodType<import("./conditions").Condition, unknown, z.core.$ZodTypeInternals<import("./conditions").Condition, unknown>>>;
         stage: z.ZodOptional<z.ZodArray<z.ZodDiscriminatedUnion<[z.ZodObject<{
             op: z.ZodLiteral<"bg">;
-            asset: z.ZodString;
+            asset: z.ZodUnion<readonly [z.ZodString, z.ZodString]>;
             fadeMs: z.ZodOptional<z.ZodNumber>;
             style: z.ZodOptional<z.ZodEnum<{
                 blur: "blur";
@@ -1169,12 +1169,12 @@ export declare const SceneSchema: z.ZodObject<{
             }>>;
         }, z.core.$strict>, z.ZodObject<{
             op: z.ZodLiteral<"music">;
-            asset: z.ZodNullable<z.ZodString>;
+            asset: z.ZodNullable<z.ZodUnion<readonly [z.ZodString, z.ZodString]>>;
             fadeMs: z.ZodOptional<z.ZodNumber>;
             volume: z.ZodOptional<z.ZodNumber>;
         }, z.core.$strict>, z.ZodObject<{
             op: z.ZodLiteral<"sfx">;
-            asset: z.ZodString;
+            asset: z.ZodUnion<readonly [z.ZodString, z.ZodString]>;
             volume: z.ZodOptional<z.ZodNumber>;
         }, z.core.$strict>, z.ZodObject<{
             op: z.ZodLiteral<"enter">;
@@ -1220,7 +1220,7 @@ export declare const SceneSchema: z.ZodObject<{
         }, z.core.$strict>, z.ZodObject<{
             op: z.ZodLiteral<"show">;
             id: z.ZodString;
-            asset: z.ZodString;
+            asset: z.ZodUnion<readonly [z.ZodString, z.ZodString]>;
             slot: z.ZodOptional<z.ZodEnum<{
                 "far-left": "far-left";
                 left: "left";
@@ -1317,7 +1317,7 @@ export declare const SceneSchema: z.ZodObject<{
         when: z.ZodOptional<z.ZodType<import("./conditions").Condition, unknown, z.core.$ZodTypeInternals<import("./conditions").Condition, unknown>>>;
         stage: z.ZodOptional<z.ZodArray<z.ZodDiscriminatedUnion<[z.ZodObject<{
             op: z.ZodLiteral<"bg">;
-            asset: z.ZodString;
+            asset: z.ZodUnion<readonly [z.ZodString, z.ZodString]>;
             fadeMs: z.ZodOptional<z.ZodNumber>;
             style: z.ZodOptional<z.ZodEnum<{
                 blur: "blur";
@@ -1326,12 +1326,12 @@ export declare const SceneSchema: z.ZodObject<{
             }>>;
         }, z.core.$strict>, z.ZodObject<{
             op: z.ZodLiteral<"music">;
-            asset: z.ZodNullable<z.ZodString>;
+            asset: z.ZodNullable<z.ZodUnion<readonly [z.ZodString, z.ZodString]>>;
             fadeMs: z.ZodOptional<z.ZodNumber>;
             volume: z.ZodOptional<z.ZodNumber>;
         }, z.core.$strict>, z.ZodObject<{
             op: z.ZodLiteral<"sfx">;
-            asset: z.ZodString;
+            asset: z.ZodUnion<readonly [z.ZodString, z.ZodString]>;
             volume: z.ZodOptional<z.ZodNumber>;
         }, z.core.$strict>, z.ZodObject<{
             op: z.ZodLiteral<"enter">;
@@ -1377,7 +1377,7 @@ export declare const SceneSchema: z.ZodObject<{
         }, z.core.$strict>, z.ZodObject<{
             op: z.ZodLiteral<"show">;
             id: z.ZodString;
-            asset: z.ZodString;
+            asset: z.ZodUnion<readonly [z.ZodString, z.ZodString]>;
             slot: z.ZodOptional<z.ZodEnum<{
                 "far-left": "far-left";
                 left: "left";
@@ -1473,7 +1473,7 @@ export declare const SceneSchema: z.ZodObject<{
         when: z.ZodOptional<z.ZodType<import("./conditions").Condition, unknown, z.core.$ZodTypeInternals<import("./conditions").Condition, unknown>>>;
         stage: z.ZodOptional<z.ZodArray<z.ZodDiscriminatedUnion<[z.ZodObject<{
             op: z.ZodLiteral<"bg">;
-            asset: z.ZodString;
+            asset: z.ZodUnion<readonly [z.ZodString, z.ZodString]>;
             fadeMs: z.ZodOptional<z.ZodNumber>;
             style: z.ZodOptional<z.ZodEnum<{
                 blur: "blur";
@@ -1482,12 +1482,12 @@ export declare const SceneSchema: z.ZodObject<{
             }>>;
         }, z.core.$strict>, z.ZodObject<{
             op: z.ZodLiteral<"music">;
-            asset: z.ZodNullable<z.ZodString>;
+            asset: z.ZodNullable<z.ZodUnion<readonly [z.ZodString, z.ZodString]>>;
             fadeMs: z.ZodOptional<z.ZodNumber>;
             volume: z.ZodOptional<z.ZodNumber>;
         }, z.core.$strict>, z.ZodObject<{
             op: z.ZodLiteral<"sfx">;
-            asset: z.ZodString;
+            asset: z.ZodUnion<readonly [z.ZodString, z.ZodString]>;
             volume: z.ZodOptional<z.ZodNumber>;
         }, z.core.$strict>, z.ZodObject<{
             op: z.ZodLiteral<"enter">;
@@ -1533,7 +1533,7 @@ export declare const SceneSchema: z.ZodObject<{
         }, z.core.$strict>, z.ZodObject<{
             op: z.ZodLiteral<"show">;
             id: z.ZodString;
-            asset: z.ZodString;
+            asset: z.ZodUnion<readonly [z.ZodString, z.ZodString]>;
             slot: z.ZodOptional<z.ZodEnum<{
                 "far-left": "far-left";
                 left: "left";
@@ -1631,7 +1631,7 @@ export declare const SceneSchema: z.ZodObject<{
         when: z.ZodOptional<z.ZodType<import("./conditions").Condition, unknown, z.core.$ZodTypeInternals<import("./conditions").Condition, unknown>>>;
         stage: z.ZodOptional<z.ZodArray<z.ZodDiscriminatedUnion<[z.ZodObject<{
             op: z.ZodLiteral<"bg">;
-            asset: z.ZodString;
+            asset: z.ZodUnion<readonly [z.ZodString, z.ZodString]>;
             fadeMs: z.ZodOptional<z.ZodNumber>;
             style: z.ZodOptional<z.ZodEnum<{
                 blur: "blur";
@@ -1640,12 +1640,12 @@ export declare const SceneSchema: z.ZodObject<{
             }>>;
         }, z.core.$strict>, z.ZodObject<{
             op: z.ZodLiteral<"music">;
-            asset: z.ZodNullable<z.ZodString>;
+            asset: z.ZodNullable<z.ZodUnion<readonly [z.ZodString, z.ZodString]>>;
             fadeMs: z.ZodOptional<z.ZodNumber>;
             volume: z.ZodOptional<z.ZodNumber>;
         }, z.core.$strict>, z.ZodObject<{
             op: z.ZodLiteral<"sfx">;
-            asset: z.ZodString;
+            asset: z.ZodUnion<readonly [z.ZodString, z.ZodString]>;
             volume: z.ZodOptional<z.ZodNumber>;
         }, z.core.$strict>, z.ZodObject<{
             op: z.ZodLiteral<"enter">;
@@ -1691,7 +1691,7 @@ export declare const SceneSchema: z.ZodObject<{
         }, z.core.$strict>, z.ZodObject<{
             op: z.ZodLiteral<"show">;
             id: z.ZodString;
-            asset: z.ZodString;
+            asset: z.ZodUnion<readonly [z.ZodString, z.ZodString]>;
             slot: z.ZodOptional<z.ZodEnum<{
                 "far-left": "far-left";
                 left: "left";
@@ -1795,7 +1795,7 @@ export declare const SceneSchema: z.ZodObject<{
         when: z.ZodOptional<z.ZodType<import("./conditions").Condition, unknown, z.core.$ZodTypeInternals<import("./conditions").Condition, unknown>>>;
         stage: z.ZodOptional<z.ZodArray<z.ZodDiscriminatedUnion<[z.ZodObject<{
             op: z.ZodLiteral<"bg">;
-            asset: z.ZodString;
+            asset: z.ZodUnion<readonly [z.ZodString, z.ZodString]>;
             fadeMs: z.ZodOptional<z.ZodNumber>;
             style: z.ZodOptional<z.ZodEnum<{
                 blur: "blur";
@@ -1804,12 +1804,12 @@ export declare const SceneSchema: z.ZodObject<{
             }>>;
         }, z.core.$strict>, z.ZodObject<{
             op: z.ZodLiteral<"music">;
-            asset: z.ZodNullable<z.ZodString>;
+            asset: z.ZodNullable<z.ZodUnion<readonly [z.ZodString, z.ZodString]>>;
             fadeMs: z.ZodOptional<z.ZodNumber>;
             volume: z.ZodOptional<z.ZodNumber>;
         }, z.core.$strict>, z.ZodObject<{
             op: z.ZodLiteral<"sfx">;
-            asset: z.ZodString;
+            asset: z.ZodUnion<readonly [z.ZodString, z.ZodString]>;
             volume: z.ZodOptional<z.ZodNumber>;
         }, z.core.$strict>, z.ZodObject<{
             op: z.ZodLiteral<"enter">;
@@ -1855,7 +1855,7 @@ export declare const SceneSchema: z.ZodObject<{
         }, z.core.$strict>, z.ZodObject<{
             op: z.ZodLiteral<"show">;
             id: z.ZodString;
-            asset: z.ZodString;
+            asset: z.ZodUnion<readonly [z.ZodString, z.ZodString]>;
             slot: z.ZodOptional<z.ZodEnum<{
                 "far-left": "far-left";
                 left: "left";
@@ -1947,7 +1947,7 @@ export declare const SceneSchema: z.ZodObject<{
         when: z.ZodOptional<z.ZodType<import("./conditions").Condition, unknown, z.core.$ZodTypeInternals<import("./conditions").Condition, unknown>>>;
         stage: z.ZodOptional<z.ZodArray<z.ZodDiscriminatedUnion<[z.ZodObject<{
             op: z.ZodLiteral<"bg">;
-            asset: z.ZodString;
+            asset: z.ZodUnion<readonly [z.ZodString, z.ZodString]>;
             fadeMs: z.ZodOptional<z.ZodNumber>;
             style: z.ZodOptional<z.ZodEnum<{
                 blur: "blur";
@@ -1956,12 +1956,12 @@ export declare const SceneSchema: z.ZodObject<{
             }>>;
         }, z.core.$strict>, z.ZodObject<{
             op: z.ZodLiteral<"music">;
-            asset: z.ZodNullable<z.ZodString>;
+            asset: z.ZodNullable<z.ZodUnion<readonly [z.ZodString, z.ZodString]>>;
             fadeMs: z.ZodOptional<z.ZodNumber>;
             volume: z.ZodOptional<z.ZodNumber>;
         }, z.core.$strict>, z.ZodObject<{
             op: z.ZodLiteral<"sfx">;
-            asset: z.ZodString;
+            asset: z.ZodUnion<readonly [z.ZodString, z.ZodString]>;
             volume: z.ZodOptional<z.ZodNumber>;
         }, z.core.$strict>, z.ZodObject<{
             op: z.ZodLiteral<"enter">;
@@ -2007,7 +2007,7 @@ export declare const SceneSchema: z.ZodObject<{
         }, z.core.$strict>, z.ZodObject<{
             op: z.ZodLiteral<"show">;
             id: z.ZodString;
-            asset: z.ZodString;
+            asset: z.ZodUnion<readonly [z.ZodString, z.ZodString]>;
             slot: z.ZodOptional<z.ZodEnum<{
                 "far-left": "far-left";
                 left: "left";
@@ -2103,7 +2103,7 @@ export declare const SceneSchema: z.ZodObject<{
         when: z.ZodOptional<z.ZodType<import("./conditions").Condition, unknown, z.core.$ZodTypeInternals<import("./conditions").Condition, unknown>>>;
         stage: z.ZodOptional<z.ZodArray<z.ZodDiscriminatedUnion<[z.ZodObject<{
             op: z.ZodLiteral<"bg">;
-            asset: z.ZodString;
+            asset: z.ZodUnion<readonly [z.ZodString, z.ZodString]>;
             fadeMs: z.ZodOptional<z.ZodNumber>;
             style: z.ZodOptional<z.ZodEnum<{
                 blur: "blur";
@@ -2112,12 +2112,12 @@ export declare const SceneSchema: z.ZodObject<{
             }>>;
         }, z.core.$strict>, z.ZodObject<{
             op: z.ZodLiteral<"music">;
-            asset: z.ZodNullable<z.ZodString>;
+            asset: z.ZodNullable<z.ZodUnion<readonly [z.ZodString, z.ZodString]>>;
             fadeMs: z.ZodOptional<z.ZodNumber>;
             volume: z.ZodOptional<z.ZodNumber>;
         }, z.core.$strict>, z.ZodObject<{
             op: z.ZodLiteral<"sfx">;
-            asset: z.ZodString;
+            asset: z.ZodUnion<readonly [z.ZodString, z.ZodString]>;
             volume: z.ZodOptional<z.ZodNumber>;
         }, z.core.$strict>, z.ZodObject<{
             op: z.ZodLiteral<"enter">;
@@ -2163,7 +2163,7 @@ export declare const SceneSchema: z.ZodObject<{
         }, z.core.$strict>, z.ZodObject<{
             op: z.ZodLiteral<"show">;
             id: z.ZodString;
-            asset: z.ZodString;
+            asset: z.ZodUnion<readonly [z.ZodString, z.ZodString]>;
             slot: z.ZodOptional<z.ZodEnum<{
                 "far-left": "far-left";
                 left: "left";
@@ -2258,7 +2258,7 @@ export declare const SceneSchema: z.ZodObject<{
         when: z.ZodOptional<z.ZodType<import("./conditions").Condition, unknown, z.core.$ZodTypeInternals<import("./conditions").Condition, unknown>>>;
         stage: z.ZodOptional<z.ZodArray<z.ZodDiscriminatedUnion<[z.ZodObject<{
             op: z.ZodLiteral<"bg">;
-            asset: z.ZodString;
+            asset: z.ZodUnion<readonly [z.ZodString, z.ZodString]>;
             fadeMs: z.ZodOptional<z.ZodNumber>;
             style: z.ZodOptional<z.ZodEnum<{
                 blur: "blur";
@@ -2267,12 +2267,12 @@ export declare const SceneSchema: z.ZodObject<{
             }>>;
         }, z.core.$strict>, z.ZodObject<{
             op: z.ZodLiteral<"music">;
-            asset: z.ZodNullable<z.ZodString>;
+            asset: z.ZodNullable<z.ZodUnion<readonly [z.ZodString, z.ZodString]>>;
             fadeMs: z.ZodOptional<z.ZodNumber>;
             volume: z.ZodOptional<z.ZodNumber>;
         }, z.core.$strict>, z.ZodObject<{
             op: z.ZodLiteral<"sfx">;
-            asset: z.ZodString;
+            asset: z.ZodUnion<readonly [z.ZodString, z.ZodString]>;
             volume: z.ZodOptional<z.ZodNumber>;
         }, z.core.$strict>, z.ZodObject<{
             op: z.ZodLiteral<"enter">;
@@ -2318,7 +2318,7 @@ export declare const SceneSchema: z.ZodObject<{
         }, z.core.$strict>, z.ZodObject<{
             op: z.ZodLiteral<"show">;
             id: z.ZodString;
-            asset: z.ZodString;
+            asset: z.ZodUnion<readonly [z.ZodString, z.ZodString]>;
             slot: z.ZodOptional<z.ZodEnum<{
                 "far-left": "far-left";
                 left: "left";
@@ -2411,7 +2411,7 @@ export declare const SceneSchema: z.ZodObject<{
         when: z.ZodOptional<z.ZodType<import("./conditions").Condition, unknown, z.core.$ZodTypeInternals<import("./conditions").Condition, unknown>>>;
         stage: z.ZodOptional<z.ZodArray<z.ZodDiscriminatedUnion<[z.ZodObject<{
             op: z.ZodLiteral<"bg">;
-            asset: z.ZodString;
+            asset: z.ZodUnion<readonly [z.ZodString, z.ZodString]>;
             fadeMs: z.ZodOptional<z.ZodNumber>;
             style: z.ZodOptional<z.ZodEnum<{
                 blur: "blur";
@@ -2420,12 +2420,12 @@ export declare const SceneSchema: z.ZodObject<{
             }>>;
         }, z.core.$strict>, z.ZodObject<{
             op: z.ZodLiteral<"music">;
-            asset: z.ZodNullable<z.ZodString>;
+            asset: z.ZodNullable<z.ZodUnion<readonly [z.ZodString, z.ZodString]>>;
             fadeMs: z.ZodOptional<z.ZodNumber>;
             volume: z.ZodOptional<z.ZodNumber>;
         }, z.core.$strict>, z.ZodObject<{
             op: z.ZodLiteral<"sfx">;
-            asset: z.ZodString;
+            asset: z.ZodUnion<readonly [z.ZodString, z.ZodString]>;
             volume: z.ZodOptional<z.ZodNumber>;
         }, z.core.$strict>, z.ZodObject<{
             op: z.ZodLiteral<"enter">;
@@ -2471,7 +2471,7 @@ export declare const SceneSchema: z.ZodObject<{
         }, z.core.$strict>, z.ZodObject<{
             op: z.ZodLiteral<"show">;
             id: z.ZodString;
-            asset: z.ZodString;
+            asset: z.ZodUnion<readonly [z.ZodString, z.ZodString]>;
             slot: z.ZodOptional<z.ZodEnum<{
                 "far-left": "far-left";
                 left: "left";
@@ -2563,7 +2563,7 @@ export declare const SceneSchema: z.ZodObject<{
         when: z.ZodOptional<z.ZodType<import("./conditions").Condition, unknown, z.core.$ZodTypeInternals<import("./conditions").Condition, unknown>>>;
         stage: z.ZodOptional<z.ZodArray<z.ZodDiscriminatedUnion<[z.ZodObject<{
             op: z.ZodLiteral<"bg">;
-            asset: z.ZodString;
+            asset: z.ZodUnion<readonly [z.ZodString, z.ZodString]>;
             fadeMs: z.ZodOptional<z.ZodNumber>;
             style: z.ZodOptional<z.ZodEnum<{
                 blur: "blur";
@@ -2572,12 +2572,12 @@ export declare const SceneSchema: z.ZodObject<{
             }>>;
         }, z.core.$strict>, z.ZodObject<{
             op: z.ZodLiteral<"music">;
-            asset: z.ZodNullable<z.ZodString>;
+            asset: z.ZodNullable<z.ZodUnion<readonly [z.ZodString, z.ZodString]>>;
             fadeMs: z.ZodOptional<z.ZodNumber>;
             volume: z.ZodOptional<z.ZodNumber>;
         }, z.core.$strict>, z.ZodObject<{
             op: z.ZodLiteral<"sfx">;
-            asset: z.ZodString;
+            asset: z.ZodUnion<readonly [z.ZodString, z.ZodString]>;
             volume: z.ZodOptional<z.ZodNumber>;
         }, z.core.$strict>, z.ZodObject<{
             op: z.ZodLiteral<"enter">;
@@ -2623,7 +2623,7 @@ export declare const SceneSchema: z.ZodObject<{
         }, z.core.$strict>, z.ZodObject<{
             op: z.ZodLiteral<"show">;
             id: z.ZodString;
-            asset: z.ZodString;
+            asset: z.ZodUnion<readonly [z.ZodString, z.ZodString]>;
             slot: z.ZodOptional<z.ZodEnum<{
                 "far-left": "far-left";
                 left: "left";
@@ -2931,7 +2931,7 @@ export declare const StorySchema: z.ZodObject<{
         sets: z.ZodDefault<z.ZodArray<z.ZodString>>;
         hostEvents: z.ZodDefault<z.ZodArray<z.ZodString>>;
         characters: z.ZodDefault<z.ZodArray<z.ZodString>>;
-        assets: z.ZodDefault<z.ZodArray<z.ZodString>>;
+        assets: z.ZodDefault<z.ZodArray<z.ZodUnion<readonly [z.ZodString, z.ZodString]>>>;
     }, z.core.$strict>>;
     flags: z.ZodDefault<z.ZodRecord<z.ZodString, z.ZodObject<{
         type: z.ZodEnum<{
@@ -2961,7 +2961,7 @@ export declare const StorySchema: z.ZodObject<{
                 world: z.ZodOptional<z.ZodBoolean>;
                 music: z.ZodOptional<z.ZodBoolean>;
             }, z.core.$strict>>;
-            backgroundAsset: z.ZodOptional<z.ZodString>;
+            backgroundAsset: z.ZodOptional<z.ZodUnion<readonly [z.ZodString, z.ZodString]>>;
         }, z.core.$strict>;
         trigger: z.ZodOptional<z.ZodObject<{
             description: z.ZodOptional<z.ZodString>;
@@ -2992,7 +2992,7 @@ export declare const StorySchema: z.ZodObject<{
             when: z.ZodOptional<z.ZodType<import("./conditions").Condition, unknown, z.core.$ZodTypeInternals<import("./conditions").Condition, unknown>>>;
             stage: z.ZodOptional<z.ZodArray<z.ZodDiscriminatedUnion<[z.ZodObject<{
                 op: z.ZodLiteral<"bg">;
-                asset: z.ZodString;
+                asset: z.ZodUnion<readonly [z.ZodString, z.ZodString]>;
                 fadeMs: z.ZodOptional<z.ZodNumber>;
                 style: z.ZodOptional<z.ZodEnum<{
                     blur: "blur";
@@ -3001,12 +3001,12 @@ export declare const StorySchema: z.ZodObject<{
                 }>>;
             }, z.core.$strict>, z.ZodObject<{
                 op: z.ZodLiteral<"music">;
-                asset: z.ZodNullable<z.ZodString>;
+                asset: z.ZodNullable<z.ZodUnion<readonly [z.ZodString, z.ZodString]>>;
                 fadeMs: z.ZodOptional<z.ZodNumber>;
                 volume: z.ZodOptional<z.ZodNumber>;
             }, z.core.$strict>, z.ZodObject<{
                 op: z.ZodLiteral<"sfx">;
-                asset: z.ZodString;
+                asset: z.ZodUnion<readonly [z.ZodString, z.ZodString]>;
                 volume: z.ZodOptional<z.ZodNumber>;
             }, z.core.$strict>, z.ZodObject<{
                 op: z.ZodLiteral<"enter">;
@@ -3052,7 +3052,7 @@ export declare const StorySchema: z.ZodObject<{
             }, z.core.$strict>, z.ZodObject<{
                 op: z.ZodLiteral<"show">;
                 id: z.ZodString;
-                asset: z.ZodString;
+                asset: z.ZodUnion<readonly [z.ZodString, z.ZodString]>;
                 slot: z.ZodOptional<z.ZodEnum<{
                     "far-left": "far-left";
                     left: "left";
@@ -3144,7 +3144,7 @@ export declare const StorySchema: z.ZodObject<{
             when: z.ZodOptional<z.ZodType<import("./conditions").Condition, unknown, z.core.$ZodTypeInternals<import("./conditions").Condition, unknown>>>;
             stage: z.ZodOptional<z.ZodArray<z.ZodDiscriminatedUnion<[z.ZodObject<{
                 op: z.ZodLiteral<"bg">;
-                asset: z.ZodString;
+                asset: z.ZodUnion<readonly [z.ZodString, z.ZodString]>;
                 fadeMs: z.ZodOptional<z.ZodNumber>;
                 style: z.ZodOptional<z.ZodEnum<{
                     blur: "blur";
@@ -3153,12 +3153,12 @@ export declare const StorySchema: z.ZodObject<{
                 }>>;
             }, z.core.$strict>, z.ZodObject<{
                 op: z.ZodLiteral<"music">;
-                asset: z.ZodNullable<z.ZodString>;
+                asset: z.ZodNullable<z.ZodUnion<readonly [z.ZodString, z.ZodString]>>;
                 fadeMs: z.ZodOptional<z.ZodNumber>;
                 volume: z.ZodOptional<z.ZodNumber>;
             }, z.core.$strict>, z.ZodObject<{
                 op: z.ZodLiteral<"sfx">;
-                asset: z.ZodString;
+                asset: z.ZodUnion<readonly [z.ZodString, z.ZodString]>;
                 volume: z.ZodOptional<z.ZodNumber>;
             }, z.core.$strict>, z.ZodObject<{
                 op: z.ZodLiteral<"enter">;
@@ -3204,7 +3204,7 @@ export declare const StorySchema: z.ZodObject<{
             }, z.core.$strict>, z.ZodObject<{
                 op: z.ZodLiteral<"show">;
                 id: z.ZodString;
-                asset: z.ZodString;
+                asset: z.ZodUnion<readonly [z.ZodString, z.ZodString]>;
                 slot: z.ZodOptional<z.ZodEnum<{
                     "far-left": "far-left";
                     left: "left";
@@ -3317,13 +3317,13 @@ export declare const StorySchema: z.ZodObject<{
                 durationMs: z.ZodOptional<z.ZodNumber>;
             }, z.core.$strict>>;
             text: z.ZodString;
-            voice: z.ZodOptional<z.ZodString>;
+            voice: z.ZodOptional<z.ZodUnion<readonly [z.ZodString, z.ZodString]>>;
             duckMusic: z.ZodOptional<z.ZodBoolean>;
             id: z.ZodString;
             when: z.ZodOptional<z.ZodType<import("./conditions").Condition, unknown, z.core.$ZodTypeInternals<import("./conditions").Condition, unknown>>>;
             stage: z.ZodOptional<z.ZodArray<z.ZodDiscriminatedUnion<[z.ZodObject<{
                 op: z.ZodLiteral<"bg">;
-                asset: z.ZodString;
+                asset: z.ZodUnion<readonly [z.ZodString, z.ZodString]>;
                 fadeMs: z.ZodOptional<z.ZodNumber>;
                 style: z.ZodOptional<z.ZodEnum<{
                     blur: "blur";
@@ -3332,12 +3332,12 @@ export declare const StorySchema: z.ZodObject<{
                 }>>;
             }, z.core.$strict>, z.ZodObject<{
                 op: z.ZodLiteral<"music">;
-                asset: z.ZodNullable<z.ZodString>;
+                asset: z.ZodNullable<z.ZodUnion<readonly [z.ZodString, z.ZodString]>>;
                 fadeMs: z.ZodOptional<z.ZodNumber>;
                 volume: z.ZodOptional<z.ZodNumber>;
             }, z.core.$strict>, z.ZodObject<{
                 op: z.ZodLiteral<"sfx">;
-                asset: z.ZodString;
+                asset: z.ZodUnion<readonly [z.ZodString, z.ZodString]>;
                 volume: z.ZodOptional<z.ZodNumber>;
             }, z.core.$strict>, z.ZodObject<{
                 op: z.ZodLiteral<"enter">;
@@ -3383,7 +3383,7 @@ export declare const StorySchema: z.ZodObject<{
             }, z.core.$strict>, z.ZodObject<{
                 op: z.ZodLiteral<"show">;
                 id: z.ZodString;
-                asset: z.ZodString;
+                asset: z.ZodUnion<readonly [z.ZodString, z.ZodString]>;
                 slot: z.ZodOptional<z.ZodEnum<{
                     "far-left": "far-left";
                     left: "left";
@@ -3548,13 +3548,13 @@ export declare const StorySchema: z.ZodObject<{
                 }>>;
             }, z.core.$strict>>;
             text: z.ZodString;
-            voice: z.ZodOptional<z.ZodString>;
+            voice: z.ZodOptional<z.ZodUnion<readonly [z.ZodString, z.ZodString]>>;
             duckMusic: z.ZodOptional<z.ZodBoolean>;
             id: z.ZodString;
             when: z.ZodOptional<z.ZodType<import("./conditions").Condition, unknown, z.core.$ZodTypeInternals<import("./conditions").Condition, unknown>>>;
             stage: z.ZodOptional<z.ZodArray<z.ZodDiscriminatedUnion<[z.ZodObject<{
                 op: z.ZodLiteral<"bg">;
-                asset: z.ZodString;
+                asset: z.ZodUnion<readonly [z.ZodString, z.ZodString]>;
                 fadeMs: z.ZodOptional<z.ZodNumber>;
                 style: z.ZodOptional<z.ZodEnum<{
                     blur: "blur";
@@ -3563,12 +3563,12 @@ export declare const StorySchema: z.ZodObject<{
                 }>>;
             }, z.core.$strict>, z.ZodObject<{
                 op: z.ZodLiteral<"music">;
-                asset: z.ZodNullable<z.ZodString>;
+                asset: z.ZodNullable<z.ZodUnion<readonly [z.ZodString, z.ZodString]>>;
                 fadeMs: z.ZodOptional<z.ZodNumber>;
                 volume: z.ZodOptional<z.ZodNumber>;
             }, z.core.$strict>, z.ZodObject<{
                 op: z.ZodLiteral<"sfx">;
-                asset: z.ZodString;
+                asset: z.ZodUnion<readonly [z.ZodString, z.ZodString]>;
                 volume: z.ZodOptional<z.ZodNumber>;
             }, z.core.$strict>, z.ZodObject<{
                 op: z.ZodLiteral<"enter">;
@@ -3614,7 +3614,7 @@ export declare const StorySchema: z.ZodObject<{
             }, z.core.$strict>, z.ZodObject<{
                 op: z.ZodLiteral<"show">;
                 id: z.ZodString;
-                asset: z.ZodString;
+                asset: z.ZodUnion<readonly [z.ZodString, z.ZodString]>;
                 slot: z.ZodOptional<z.ZodEnum<{
                     "far-left": "far-left";
                     left: "left";
@@ -3720,7 +3720,7 @@ export declare const StorySchema: z.ZodObject<{
             when: z.ZodOptional<z.ZodType<import("./conditions").Condition, unknown, z.core.$ZodTypeInternals<import("./conditions").Condition, unknown>>>;
             stage: z.ZodOptional<z.ZodArray<z.ZodDiscriminatedUnion<[z.ZodObject<{
                 op: z.ZodLiteral<"bg">;
-                asset: z.ZodString;
+                asset: z.ZodUnion<readonly [z.ZodString, z.ZodString]>;
                 fadeMs: z.ZodOptional<z.ZodNumber>;
                 style: z.ZodOptional<z.ZodEnum<{
                     blur: "blur";
@@ -3729,12 +3729,12 @@ export declare const StorySchema: z.ZodObject<{
                 }>>;
             }, z.core.$strict>, z.ZodObject<{
                 op: z.ZodLiteral<"music">;
-                asset: z.ZodNullable<z.ZodString>;
+                asset: z.ZodNullable<z.ZodUnion<readonly [z.ZodString, z.ZodString]>>;
                 fadeMs: z.ZodOptional<z.ZodNumber>;
                 volume: z.ZodOptional<z.ZodNumber>;
             }, z.core.$strict>, z.ZodObject<{
                 op: z.ZodLiteral<"sfx">;
-                asset: z.ZodString;
+                asset: z.ZodUnion<readonly [z.ZodString, z.ZodString]>;
                 volume: z.ZodOptional<z.ZodNumber>;
             }, z.core.$strict>, z.ZodObject<{
                 op: z.ZodLiteral<"enter">;
@@ -3780,7 +3780,7 @@ export declare const StorySchema: z.ZodObject<{
             }, z.core.$strict>, z.ZodObject<{
                 op: z.ZodLiteral<"show">;
                 id: z.ZodString;
-                asset: z.ZodString;
+                asset: z.ZodUnion<readonly [z.ZodString, z.ZodString]>;
                 slot: z.ZodOptional<z.ZodEnum<{
                     "far-left": "far-left";
                     left: "left";
@@ -3873,7 +3873,7 @@ export declare const StorySchema: z.ZodObject<{
             when: z.ZodOptional<z.ZodType<import("./conditions").Condition, unknown, z.core.$ZodTypeInternals<import("./conditions").Condition, unknown>>>;
             stage: z.ZodOptional<z.ZodArray<z.ZodDiscriminatedUnion<[z.ZodObject<{
                 op: z.ZodLiteral<"bg">;
-                asset: z.ZodString;
+                asset: z.ZodUnion<readonly [z.ZodString, z.ZodString]>;
                 fadeMs: z.ZodOptional<z.ZodNumber>;
                 style: z.ZodOptional<z.ZodEnum<{
                     blur: "blur";
@@ -3882,12 +3882,12 @@ export declare const StorySchema: z.ZodObject<{
                 }>>;
             }, z.core.$strict>, z.ZodObject<{
                 op: z.ZodLiteral<"music">;
-                asset: z.ZodNullable<z.ZodString>;
+                asset: z.ZodNullable<z.ZodUnion<readonly [z.ZodString, z.ZodString]>>;
                 fadeMs: z.ZodOptional<z.ZodNumber>;
                 volume: z.ZodOptional<z.ZodNumber>;
             }, z.core.$strict>, z.ZodObject<{
                 op: z.ZodLiteral<"sfx">;
-                asset: z.ZodString;
+                asset: z.ZodUnion<readonly [z.ZodString, z.ZodString]>;
                 volume: z.ZodOptional<z.ZodNumber>;
             }, z.core.$strict>, z.ZodObject<{
                 op: z.ZodLiteral<"enter">;
@@ -3933,7 +3933,7 @@ export declare const StorySchema: z.ZodObject<{
             }, z.core.$strict>, z.ZodObject<{
                 op: z.ZodLiteral<"show">;
                 id: z.ZodString;
-                asset: z.ZodString;
+                asset: z.ZodUnion<readonly [z.ZodString, z.ZodString]>;
                 slot: z.ZodOptional<z.ZodEnum<{
                     "far-left": "far-left";
                     left: "left";
@@ -4039,7 +4039,7 @@ export declare const StorySchema: z.ZodObject<{
             when: z.ZodOptional<z.ZodType<import("./conditions").Condition, unknown, z.core.$ZodTypeInternals<import("./conditions").Condition, unknown>>>;
             stage: z.ZodOptional<z.ZodArray<z.ZodDiscriminatedUnion<[z.ZodObject<{
                 op: z.ZodLiteral<"bg">;
-                asset: z.ZodString;
+                asset: z.ZodUnion<readonly [z.ZodString, z.ZodString]>;
                 fadeMs: z.ZodOptional<z.ZodNumber>;
                 style: z.ZodOptional<z.ZodEnum<{
                     blur: "blur";
@@ -4048,12 +4048,12 @@ export declare const StorySchema: z.ZodObject<{
                 }>>;
             }, z.core.$strict>, z.ZodObject<{
                 op: z.ZodLiteral<"music">;
-                asset: z.ZodNullable<z.ZodString>;
+                asset: z.ZodNullable<z.ZodUnion<readonly [z.ZodString, z.ZodString]>>;
                 fadeMs: z.ZodOptional<z.ZodNumber>;
                 volume: z.ZodOptional<z.ZodNumber>;
             }, z.core.$strict>, z.ZodObject<{
                 op: z.ZodLiteral<"sfx">;
-                asset: z.ZodString;
+                asset: z.ZodUnion<readonly [z.ZodString, z.ZodString]>;
                 volume: z.ZodOptional<z.ZodNumber>;
             }, z.core.$strict>, z.ZodObject<{
                 op: z.ZodLiteral<"enter">;
@@ -4099,7 +4099,7 @@ export declare const StorySchema: z.ZodObject<{
             }, z.core.$strict>, z.ZodObject<{
                 op: z.ZodLiteral<"show">;
                 id: z.ZodString;
-                asset: z.ZodString;
+                asset: z.ZodUnion<readonly [z.ZodString, z.ZodString]>;
                 slot: z.ZodOptional<z.ZodEnum<{
                     "far-left": "far-left";
                     left: "left";
@@ -4196,7 +4196,7 @@ export declare const StorySchema: z.ZodObject<{
             when: z.ZodOptional<z.ZodType<import("./conditions").Condition, unknown, z.core.$ZodTypeInternals<import("./conditions").Condition, unknown>>>;
             stage: z.ZodOptional<z.ZodArray<z.ZodDiscriminatedUnion<[z.ZodObject<{
                 op: z.ZodLiteral<"bg">;
-                asset: z.ZodString;
+                asset: z.ZodUnion<readonly [z.ZodString, z.ZodString]>;
                 fadeMs: z.ZodOptional<z.ZodNumber>;
                 style: z.ZodOptional<z.ZodEnum<{
                     blur: "blur";
@@ -4205,12 +4205,12 @@ export declare const StorySchema: z.ZodObject<{
                 }>>;
             }, z.core.$strict>, z.ZodObject<{
                 op: z.ZodLiteral<"music">;
-                asset: z.ZodNullable<z.ZodString>;
+                asset: z.ZodNullable<z.ZodUnion<readonly [z.ZodString, z.ZodString]>>;
                 fadeMs: z.ZodOptional<z.ZodNumber>;
                 volume: z.ZodOptional<z.ZodNumber>;
             }, z.core.$strict>, z.ZodObject<{
                 op: z.ZodLiteral<"sfx">;
-                asset: z.ZodString;
+                asset: z.ZodUnion<readonly [z.ZodString, z.ZodString]>;
                 volume: z.ZodOptional<z.ZodNumber>;
             }, z.core.$strict>, z.ZodObject<{
                 op: z.ZodLiteral<"enter">;
@@ -4256,7 +4256,7 @@ export declare const StorySchema: z.ZodObject<{
             }, z.core.$strict>, z.ZodObject<{
                 op: z.ZodLiteral<"show">;
                 id: z.ZodString;
-                asset: z.ZodString;
+                asset: z.ZodUnion<readonly [z.ZodString, z.ZodString]>;
                 slot: z.ZodOptional<z.ZodEnum<{
                     "far-left": "far-left";
                     left: "left";
@@ -4352,7 +4352,7 @@ export declare const StorySchema: z.ZodObject<{
             when: z.ZodOptional<z.ZodType<import("./conditions").Condition, unknown, z.core.$ZodTypeInternals<import("./conditions").Condition, unknown>>>;
             stage: z.ZodOptional<z.ZodArray<z.ZodDiscriminatedUnion<[z.ZodObject<{
                 op: z.ZodLiteral<"bg">;
-                asset: z.ZodString;
+                asset: z.ZodUnion<readonly [z.ZodString, z.ZodString]>;
                 fadeMs: z.ZodOptional<z.ZodNumber>;
                 style: z.ZodOptional<z.ZodEnum<{
                     blur: "blur";
@@ -4361,12 +4361,12 @@ export declare const StorySchema: z.ZodObject<{
                 }>>;
             }, z.core.$strict>, z.ZodObject<{
                 op: z.ZodLiteral<"music">;
-                asset: z.ZodNullable<z.ZodString>;
+                asset: z.ZodNullable<z.ZodUnion<readonly [z.ZodString, z.ZodString]>>;
                 fadeMs: z.ZodOptional<z.ZodNumber>;
                 volume: z.ZodOptional<z.ZodNumber>;
             }, z.core.$strict>, z.ZodObject<{
                 op: z.ZodLiteral<"sfx">;
-                asset: z.ZodString;
+                asset: z.ZodUnion<readonly [z.ZodString, z.ZodString]>;
                 volume: z.ZodOptional<z.ZodNumber>;
             }, z.core.$strict>, z.ZodObject<{
                 op: z.ZodLiteral<"enter">;
@@ -4412,7 +4412,7 @@ export declare const StorySchema: z.ZodObject<{
             }, z.core.$strict>, z.ZodObject<{
                 op: z.ZodLiteral<"show">;
                 id: z.ZodString;
-                asset: z.ZodString;
+                asset: z.ZodUnion<readonly [z.ZodString, z.ZodString]>;
                 slot: z.ZodOptional<z.ZodEnum<{
                     "far-left": "far-left";
                     left: "left";
@@ -4510,7 +4510,7 @@ export declare const StorySchema: z.ZodObject<{
             when: z.ZodOptional<z.ZodType<import("./conditions").Condition, unknown, z.core.$ZodTypeInternals<import("./conditions").Condition, unknown>>>;
             stage: z.ZodOptional<z.ZodArray<z.ZodDiscriminatedUnion<[z.ZodObject<{
                 op: z.ZodLiteral<"bg">;
-                asset: z.ZodString;
+                asset: z.ZodUnion<readonly [z.ZodString, z.ZodString]>;
                 fadeMs: z.ZodOptional<z.ZodNumber>;
                 style: z.ZodOptional<z.ZodEnum<{
                     blur: "blur";
@@ -4519,12 +4519,12 @@ export declare const StorySchema: z.ZodObject<{
                 }>>;
             }, z.core.$strict>, z.ZodObject<{
                 op: z.ZodLiteral<"music">;
-                asset: z.ZodNullable<z.ZodString>;
+                asset: z.ZodNullable<z.ZodUnion<readonly [z.ZodString, z.ZodString]>>;
                 fadeMs: z.ZodOptional<z.ZodNumber>;
                 volume: z.ZodOptional<z.ZodNumber>;
             }, z.core.$strict>, z.ZodObject<{
                 op: z.ZodLiteral<"sfx">;
-                asset: z.ZodString;
+                asset: z.ZodUnion<readonly [z.ZodString, z.ZodString]>;
                 volume: z.ZodOptional<z.ZodNumber>;
             }, z.core.$strict>, z.ZodObject<{
                 op: z.ZodLiteral<"enter">;
@@ -4570,7 +4570,7 @@ export declare const StorySchema: z.ZodObject<{
             }, z.core.$strict>, z.ZodObject<{
                 op: z.ZodLiteral<"show">;
                 id: z.ZodString;
-                asset: z.ZodString;
+                asset: z.ZodUnion<readonly [z.ZodString, z.ZodString]>;
                 slot: z.ZodOptional<z.ZodEnum<{
                     "far-left": "far-left";
                     left: "left";
@@ -4674,7 +4674,7 @@ export declare const StorySchema: z.ZodObject<{
             when: z.ZodOptional<z.ZodType<import("./conditions").Condition, unknown, z.core.$ZodTypeInternals<import("./conditions").Condition, unknown>>>;
             stage: z.ZodOptional<z.ZodArray<z.ZodDiscriminatedUnion<[z.ZodObject<{
                 op: z.ZodLiteral<"bg">;
-                asset: z.ZodString;
+                asset: z.ZodUnion<readonly [z.ZodString, z.ZodString]>;
                 fadeMs: z.ZodOptional<z.ZodNumber>;
                 style: z.ZodOptional<z.ZodEnum<{
                     blur: "blur";
@@ -4683,12 +4683,12 @@ export declare const StorySchema: z.ZodObject<{
                 }>>;
             }, z.core.$strict>, z.ZodObject<{
                 op: z.ZodLiteral<"music">;
-                asset: z.ZodNullable<z.ZodString>;
+                asset: z.ZodNullable<z.ZodUnion<readonly [z.ZodString, z.ZodString]>>;
                 fadeMs: z.ZodOptional<z.ZodNumber>;
                 volume: z.ZodOptional<z.ZodNumber>;
             }, z.core.$strict>, z.ZodObject<{
                 op: z.ZodLiteral<"sfx">;
-                asset: z.ZodString;
+                asset: z.ZodUnion<readonly [z.ZodString, z.ZodString]>;
                 volume: z.ZodOptional<z.ZodNumber>;
             }, z.core.$strict>, z.ZodObject<{
                 op: z.ZodLiteral<"enter">;
@@ -4734,7 +4734,7 @@ export declare const StorySchema: z.ZodObject<{
             }, z.core.$strict>, z.ZodObject<{
                 op: z.ZodLiteral<"show">;
                 id: z.ZodString;
-                asset: z.ZodString;
+                asset: z.ZodUnion<readonly [z.ZodString, z.ZodString]>;
                 slot: z.ZodOptional<z.ZodEnum<{
                     "far-left": "far-left";
                     left: "left";
@@ -4826,7 +4826,7 @@ export declare const StorySchema: z.ZodObject<{
             when: z.ZodOptional<z.ZodType<import("./conditions").Condition, unknown, z.core.$ZodTypeInternals<import("./conditions").Condition, unknown>>>;
             stage: z.ZodOptional<z.ZodArray<z.ZodDiscriminatedUnion<[z.ZodObject<{
                 op: z.ZodLiteral<"bg">;
-                asset: z.ZodString;
+                asset: z.ZodUnion<readonly [z.ZodString, z.ZodString]>;
                 fadeMs: z.ZodOptional<z.ZodNumber>;
                 style: z.ZodOptional<z.ZodEnum<{
                     blur: "blur";
@@ -4835,12 +4835,12 @@ export declare const StorySchema: z.ZodObject<{
                 }>>;
             }, z.core.$strict>, z.ZodObject<{
                 op: z.ZodLiteral<"music">;
-                asset: z.ZodNullable<z.ZodString>;
+                asset: z.ZodNullable<z.ZodUnion<readonly [z.ZodString, z.ZodString]>>;
                 fadeMs: z.ZodOptional<z.ZodNumber>;
                 volume: z.ZodOptional<z.ZodNumber>;
             }, z.core.$strict>, z.ZodObject<{
                 op: z.ZodLiteral<"sfx">;
-                asset: z.ZodString;
+                asset: z.ZodUnion<readonly [z.ZodString, z.ZodString]>;
                 volume: z.ZodOptional<z.ZodNumber>;
             }, z.core.$strict>, z.ZodObject<{
                 op: z.ZodLiteral<"enter">;
@@ -4886,7 +4886,7 @@ export declare const StorySchema: z.ZodObject<{
             }, z.core.$strict>, z.ZodObject<{
                 op: z.ZodLiteral<"show">;
                 id: z.ZodString;
-                asset: z.ZodString;
+                asset: z.ZodUnion<readonly [z.ZodString, z.ZodString]>;
                 slot: z.ZodOptional<z.ZodEnum<{
                     "far-left": "far-left";
                     left: "left";
@@ -4982,7 +4982,7 @@ export declare const StorySchema: z.ZodObject<{
             when: z.ZodOptional<z.ZodType<import("./conditions").Condition, unknown, z.core.$ZodTypeInternals<import("./conditions").Condition, unknown>>>;
             stage: z.ZodOptional<z.ZodArray<z.ZodDiscriminatedUnion<[z.ZodObject<{
                 op: z.ZodLiteral<"bg">;
-                asset: z.ZodString;
+                asset: z.ZodUnion<readonly [z.ZodString, z.ZodString]>;
                 fadeMs: z.ZodOptional<z.ZodNumber>;
                 style: z.ZodOptional<z.ZodEnum<{
                     blur: "blur";
@@ -4991,12 +4991,12 @@ export declare const StorySchema: z.ZodObject<{
                 }>>;
             }, z.core.$strict>, z.ZodObject<{
                 op: z.ZodLiteral<"music">;
-                asset: z.ZodNullable<z.ZodString>;
+                asset: z.ZodNullable<z.ZodUnion<readonly [z.ZodString, z.ZodString]>>;
                 fadeMs: z.ZodOptional<z.ZodNumber>;
                 volume: z.ZodOptional<z.ZodNumber>;
             }, z.core.$strict>, z.ZodObject<{
                 op: z.ZodLiteral<"sfx">;
-                asset: z.ZodString;
+                asset: z.ZodUnion<readonly [z.ZodString, z.ZodString]>;
                 volume: z.ZodOptional<z.ZodNumber>;
             }, z.core.$strict>, z.ZodObject<{
                 op: z.ZodLiteral<"enter">;
@@ -5042,7 +5042,7 @@ export declare const StorySchema: z.ZodObject<{
             }, z.core.$strict>, z.ZodObject<{
                 op: z.ZodLiteral<"show">;
                 id: z.ZodString;
-                asset: z.ZodString;
+                asset: z.ZodUnion<readonly [z.ZodString, z.ZodString]>;
                 slot: z.ZodOptional<z.ZodEnum<{
                     "far-left": "far-left";
                     left: "left";
@@ -5137,7 +5137,7 @@ export declare const StorySchema: z.ZodObject<{
             when: z.ZodOptional<z.ZodType<import("./conditions").Condition, unknown, z.core.$ZodTypeInternals<import("./conditions").Condition, unknown>>>;
             stage: z.ZodOptional<z.ZodArray<z.ZodDiscriminatedUnion<[z.ZodObject<{
                 op: z.ZodLiteral<"bg">;
-                asset: z.ZodString;
+                asset: z.ZodUnion<readonly [z.ZodString, z.ZodString]>;
                 fadeMs: z.ZodOptional<z.ZodNumber>;
                 style: z.ZodOptional<z.ZodEnum<{
                     blur: "blur";
@@ -5146,12 +5146,12 @@ export declare const StorySchema: z.ZodObject<{
                 }>>;
             }, z.core.$strict>, z.ZodObject<{
                 op: z.ZodLiteral<"music">;
-                asset: z.ZodNullable<z.ZodString>;
+                asset: z.ZodNullable<z.ZodUnion<readonly [z.ZodString, z.ZodString]>>;
                 fadeMs: z.ZodOptional<z.ZodNumber>;
                 volume: z.ZodOptional<z.ZodNumber>;
             }, z.core.$strict>, z.ZodObject<{
                 op: z.ZodLiteral<"sfx">;
-                asset: z.ZodString;
+                asset: z.ZodUnion<readonly [z.ZodString, z.ZodString]>;
                 volume: z.ZodOptional<z.ZodNumber>;
             }, z.core.$strict>, z.ZodObject<{
                 op: z.ZodLiteral<"enter">;
@@ -5197,7 +5197,7 @@ export declare const StorySchema: z.ZodObject<{
             }, z.core.$strict>, z.ZodObject<{
                 op: z.ZodLiteral<"show">;
                 id: z.ZodString;
-                asset: z.ZodString;
+                asset: z.ZodUnion<readonly [z.ZodString, z.ZodString]>;
                 slot: z.ZodOptional<z.ZodEnum<{
                     "far-left": "far-left";
                     left: "left";
@@ -5290,7 +5290,7 @@ export declare const StorySchema: z.ZodObject<{
             when: z.ZodOptional<z.ZodType<import("./conditions").Condition, unknown, z.core.$ZodTypeInternals<import("./conditions").Condition, unknown>>>;
             stage: z.ZodOptional<z.ZodArray<z.ZodDiscriminatedUnion<[z.ZodObject<{
                 op: z.ZodLiteral<"bg">;
-                asset: z.ZodString;
+                asset: z.ZodUnion<readonly [z.ZodString, z.ZodString]>;
                 fadeMs: z.ZodOptional<z.ZodNumber>;
                 style: z.ZodOptional<z.ZodEnum<{
                     blur: "blur";
@@ -5299,12 +5299,12 @@ export declare const StorySchema: z.ZodObject<{
                 }>>;
             }, z.core.$strict>, z.ZodObject<{
                 op: z.ZodLiteral<"music">;
-                asset: z.ZodNullable<z.ZodString>;
+                asset: z.ZodNullable<z.ZodUnion<readonly [z.ZodString, z.ZodString]>>;
                 fadeMs: z.ZodOptional<z.ZodNumber>;
                 volume: z.ZodOptional<z.ZodNumber>;
             }, z.core.$strict>, z.ZodObject<{
                 op: z.ZodLiteral<"sfx">;
-                asset: z.ZodString;
+                asset: z.ZodUnion<readonly [z.ZodString, z.ZodString]>;
                 volume: z.ZodOptional<z.ZodNumber>;
             }, z.core.$strict>, z.ZodObject<{
                 op: z.ZodLiteral<"enter">;
@@ -5350,7 +5350,7 @@ export declare const StorySchema: z.ZodObject<{
             }, z.core.$strict>, z.ZodObject<{
                 op: z.ZodLiteral<"show">;
                 id: z.ZodString;
-                asset: z.ZodString;
+                asset: z.ZodUnion<readonly [z.ZodString, z.ZodString]>;
                 slot: z.ZodOptional<z.ZodEnum<{
                     "far-left": "far-left";
                     left: "left";
@@ -5442,7 +5442,7 @@ export declare const StorySchema: z.ZodObject<{
             when: z.ZodOptional<z.ZodType<import("./conditions").Condition, unknown, z.core.$ZodTypeInternals<import("./conditions").Condition, unknown>>>;
             stage: z.ZodOptional<z.ZodArray<z.ZodDiscriminatedUnion<[z.ZodObject<{
                 op: z.ZodLiteral<"bg">;
-                asset: z.ZodString;
+                asset: z.ZodUnion<readonly [z.ZodString, z.ZodString]>;
                 fadeMs: z.ZodOptional<z.ZodNumber>;
                 style: z.ZodOptional<z.ZodEnum<{
                     blur: "blur";
@@ -5451,12 +5451,12 @@ export declare const StorySchema: z.ZodObject<{
                 }>>;
             }, z.core.$strict>, z.ZodObject<{
                 op: z.ZodLiteral<"music">;
-                asset: z.ZodNullable<z.ZodString>;
+                asset: z.ZodNullable<z.ZodUnion<readonly [z.ZodString, z.ZodString]>>;
                 fadeMs: z.ZodOptional<z.ZodNumber>;
                 volume: z.ZodOptional<z.ZodNumber>;
             }, z.core.$strict>, z.ZodObject<{
                 op: z.ZodLiteral<"sfx">;
-                asset: z.ZodString;
+                asset: z.ZodUnion<readonly [z.ZodString, z.ZodString]>;
                 volume: z.ZodOptional<z.ZodNumber>;
             }, z.core.$strict>, z.ZodObject<{
                 op: z.ZodLiteral<"enter">;
@@ -5502,7 +5502,7 @@ export declare const StorySchema: z.ZodObject<{
             }, z.core.$strict>, z.ZodObject<{
                 op: z.ZodLiteral<"show">;
                 id: z.ZodString;
-                asset: z.ZodString;
+                asset: z.ZodUnion<readonly [z.ZodString, z.ZodString]>;
                 slot: z.ZodOptional<z.ZodEnum<{
                     "far-left": "far-left";
                     left: "left";
@@ -5613,7 +5613,7 @@ export declare const StorySchema: z.ZodObject<{
             startTime: z.ZodNumber;
             endTime: z.ZodOptional<z.ZodNumber>;
             label: z.ZodOptional<z.ZodString>;
-            src: z.ZodUnion<readonly [z.ZodLiteral<"">, z.ZodString]>;
+            src: z.ZodUnion<readonly [z.ZodLiteral<"">, z.ZodUnion<readonly [z.ZodString, z.ZodString]>]>;
             position: z.ZodOptional<z.ZodUnion<readonly [z.ZodEnum<{
                 "far-left": "far-left";
                 left: "left";
@@ -5745,7 +5745,7 @@ export declare const StorySchema: z.ZodObject<{
             startTime: z.ZodNumber;
             endTime: z.ZodOptional<z.ZodNumber>;
             label: z.ZodOptional<z.ZodString>;
-            src: z.ZodUnion<readonly [z.ZodLiteral<"">, z.ZodString]>;
+            src: z.ZodUnion<readonly [z.ZodLiteral<"">, z.ZodUnion<readonly [z.ZodString, z.ZodString]>]>;
             position: z.ZodOptional<z.ZodUnion<readonly [z.ZodEnum<{
                 "far-left": "far-left";
                 left: "left";
@@ -6066,7 +6066,7 @@ export declare const StorySchema: z.ZodObject<{
             endTime: z.ZodOptional<z.ZodNumber>;
             fadeOutMs: z.ZodOptional<z.ZodNumber>;
             label: z.ZodOptional<z.ZodString>;
-            src: z.ZodUnion<readonly [z.ZodLiteral<"">, z.ZodString]>;
+            src: z.ZodUnion<readonly [z.ZodLiteral<"">, z.ZodUnion<readonly [z.ZodString, z.ZodString]>]>;
             volume: z.ZodOptional<z.ZodNumber>;
         }, z.core.$strict>, z.ZodObject<{
             type: z.ZodLiteral<"voice">;
@@ -6074,7 +6074,7 @@ export declare const StorySchema: z.ZodObject<{
             endTime: z.ZodOptional<z.ZodNumber>;
             fadeOutMs: z.ZodOptional<z.ZodNumber>;
             label: z.ZodOptional<z.ZodString>;
-            src: z.ZodUnion<readonly [z.ZodLiteral<"">, z.ZodString]>;
+            src: z.ZodUnion<readonly [z.ZodLiteral<"">, z.ZodUnion<readonly [z.ZodString, z.ZodString]>]>;
             volume: z.ZodOptional<z.ZodNumber>;
             duckMusic: z.ZodOptional<z.ZodBoolean>;
         }, z.core.$strict>, z.ZodObject<{
@@ -6088,7 +6088,7 @@ export declare const StorySchema: z.ZodObject<{
             endTime: z.ZodOptional<z.ZodNumber>;
             fadeOutMs: z.ZodOptional<z.ZodNumber>;
             label: z.ZodOptional<z.ZodString>;
-            src: z.ZodUnion<readonly [z.ZodLiteral<"">, z.ZodString]>;
+            src: z.ZodUnion<readonly [z.ZodLiteral<"">, z.ZodUnion<readonly [z.ZodString, z.ZodString]>]>;
             fadeMs: z.ZodOptional<z.ZodNumber>;
             volume: z.ZodOptional<z.ZodNumber>;
         }, z.core.$strict>, z.ZodObject<{
@@ -6135,8 +6135,8 @@ export declare const StorySchema: z.ZodObject<{
         color: z.ZodOptional<z.ZodString>;
         label: z.ZodOptional<z.ZodString>;
         note: z.ZodOptional<z.ZodString>;
-        expressions: z.ZodDefault<z.ZodRecord<z.ZodString, z.ZodString>>;
-        faces: z.ZodOptional<z.ZodRecord<z.ZodString, z.ZodString>>;
+        expressions: z.ZodDefault<z.ZodRecord<z.ZodString, z.ZodUnion<readonly [z.ZodString, z.ZodString]>>>;
+        faces: z.ZodOptional<z.ZodRecord<z.ZodString, z.ZodUnion<readonly [z.ZodString, z.ZodString]>>>;
         expressionOrder: z.ZodOptional<z.ZodArray<z.ZodString>>;
         defaultExpression: z.ZodOptional<z.ZodString>;
         home: z.ZodOptional<z.ZodEnum<{

@@ -6,7 +6,7 @@ explanation. If you solve something new, add it here.
 ## Getting started
 
 **Which package do I install?** `npm i vortex-game-kit`. It includes the player (`/story`), the engine (`/engine`), the
-story format (`/schema`), the host protocol (`/protocol`), conformance tests (`/conformance`) and the importer
+story format (`/schema`), the animation runtime (`/animation`), the host protocol (`/protocol`), conformance tests (`/conformance`) and the importer
 `vortex-story-import`. Start with `docs/START-HERE.md`.
 
 **The story shows nothing / the player throws when it mounts.** Set `bundle` and `engine` (and the other properties) on

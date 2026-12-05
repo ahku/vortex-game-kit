@@ -31,7 +31,7 @@ export declare const BRIGHTNESS_MIN = 0.25;
 export declare const BRIGHTNESS_MAX = 2;
 export declare const StageOpSchema: z.ZodDiscriminatedUnion<[z.ZodObject<{
     op: z.ZodLiteral<"bg">;
-    asset: z.ZodString;
+    asset: z.ZodUnion<readonly [z.ZodString, z.ZodString]>;
     fadeMs: z.ZodOptional<z.ZodNumber>;
     style: z.ZodOptional<z.ZodEnum<{
         blur: "blur";
@@ -40,12 +40,12 @@ export declare const StageOpSchema: z.ZodDiscriminatedUnion<[z.ZodObject<{
     }>>;
 }, z.core.$strict>, z.ZodObject<{
     op: z.ZodLiteral<"music">;
-    asset: z.ZodNullable<z.ZodString>;
+    asset: z.ZodNullable<z.ZodUnion<readonly [z.ZodString, z.ZodString]>>;
     fadeMs: z.ZodOptional<z.ZodNumber>;
     volume: z.ZodOptional<z.ZodNumber>;
 }, z.core.$strict>, z.ZodObject<{
     op: z.ZodLiteral<"sfx">;
-    asset: z.ZodString;
+    asset: z.ZodUnion<readonly [z.ZodString, z.ZodString]>;
     volume: z.ZodOptional<z.ZodNumber>;
 }, z.core.$strict>, z.ZodObject<{
     op: z.ZodLiteral<"enter">;
@@ -91,7 +91,7 @@ export declare const StageOpSchema: z.ZodDiscriminatedUnion<[z.ZodObject<{
 }, z.core.$strict>, z.ZodObject<{
     op: z.ZodLiteral<"show">;
     id: z.ZodString;
-    asset: z.ZodString;
+    asset: z.ZodUnion<readonly [z.ZodString, z.ZodString]>;
     slot: z.ZodOptional<z.ZodEnum<{
         "far-left": "far-left";
         left: "left";

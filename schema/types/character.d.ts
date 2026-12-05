@@ -70,8 +70,8 @@ export declare const CharacterSchema: z.ZodObject<{
     color: z.ZodOptional<z.ZodString>;
     label: z.ZodOptional<z.ZodString>;
     note: z.ZodOptional<z.ZodString>;
-    expressions: z.ZodDefault<z.ZodRecord<z.ZodString, z.ZodString>>;
-    faces: z.ZodOptional<z.ZodRecord<z.ZodString, z.ZodString>>;
+    expressions: z.ZodDefault<z.ZodRecord<z.ZodString, z.ZodUnion<readonly [z.ZodString, z.ZodString]>>>;
+    faces: z.ZodOptional<z.ZodRecord<z.ZodString, z.ZodUnion<readonly [z.ZodString, z.ZodString]>>>;
     expressionOrder: z.ZodOptional<z.ZodArray<z.ZodString>>;
     defaultExpression: z.ZodOptional<z.ZodString>;
     home: z.ZodOptional<z.ZodEnum<{

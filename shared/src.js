@@ -8,8 +8,23 @@ var Id = z.string().regex(/^[A-Za-z][A-Za-z0-9_-]{0,63}$/, "must start with a le
 var StringKey = Id;
 /** Workspace asset key (a slug, resolved to a file by the host). Lower case only, so "Cathedral" and "cathedral" can never be two assets. */
 var AssetKey = z.string().regex(/^[a-z0-9][a-z0-9_./-]{0,127}$/, "asset keys use lower-case letters, digits, _ . / -");
+/** Whether a string has a control character (0–31 or 127); a regex for it trips the no-control-regex lint rule. */
+var hasControlChar = (value) => [...value].some((ch) => ch.charCodeAt(0) <= 31 || ch.charCodeAt(0) === 127);
+/**
+* A file's name as people write it (plan 037): any Unicode, 1 to 255 characters, folders separated by `/`, no control
+* characters, no spaces at either end, and not starting with `asset:`. Unique among the files of one folder, ignoring
+* case, so documents never rely on it; it is what a placeholder (a file not uploaded yet) is called.
+*/
+var AssetName = z.string().min(1).max(255).refine((value) => value === value.trim() && !hasControlChar(value) && !value.startsWith("asset:"), "a file name has no control characters, no spaces at the ends and does not start with \"asset:\"");
+/** The id of a file in a reference: `asset:<id>` (the ids the studio makes use letters, digits, `_` and `-`). */
+var ASSET_ID_REF = /^asset:([A-Za-z0-9_-]{1,64})$/;
+/**
+* What a document writes to point at a file (plan 037): `asset:<id>` for a file that exists, or a bare name for a
+* placeholder (and for documents made before ids, until they are converted). Older lower-case keys are valid names.
+*/
+var AssetRef = z.union([z.string().regex(ASSET_ID_REF), AssetName]);
 /** Asset reference that may be empty: an empty string is an unlinked placeholder. */
-var AssetRefOrEmpty = z.union([z.literal(""), AssetKey]);
+var AssetRefOrEmpty = z.union([z.literal(""), AssetRef]);
 /** Flag name. Dots allow namespacing, e.g. "monk.trusted". */
 var FlagName = z.string().regex(/^[A-Za-z][A-Za-z0-9_.-]{0,63}$/, "flag names start with a letter; letters, digits, _ . - allowed");
 var FlagValue = z.union([
@@ -35,7 +50,7 @@ var Pos = z.strictObject({
 	scale: z.number().positive().max(10).optional()
 });
 /** A color as #rrggbb. */
-var HexColor = z.string().regex(/^#[0-9a-fA-F]{6}$/, "use a color written as #rrggbb, such as #000000");
+var HexColor$1 = z.string().regex(/^#[0-9a-fA-F]{6}$/, "use a color written as #rrggbb, such as #000000");
 var DurationMs = z.number().int().min(0).max(6e5);
 var Unit = z.number().min(0).max(1);
 //#endregion
@@ -116,7 +131,7 @@ var EffectName = z.enum(EFFECT_NAMES);
 /** Rate multiplier: 1 is the normal pace, 2 twice as fast. */
 var Speed = z.number().min(.1).max(5);
 /** Scale multiplier for the effect's elements (drop length, flake size, glow spread...). 1 is normal. */
-var Size = z.number().min(.1).max(5);
+var Size$1 = z.number().min(.1).max(5);
 /**
 * The settings every effect can carry, in a stage `effect` operation and in a sequence `effect` item.
 * Which of them an effect actually honours is listed in EFFECT_SPECS, which is also what the editor
@@ -130,7 +145,7 @@ var effectSettingsShape = {
 	/** Pace multiplier: shake frequency, fall speed, flicker rate. */
 	speed: Speed.optional(),
 	/** Element size multiplier: streak length, flake size, glow spread. */
-	size: Size.optional()
+	size: Size$1.optional()
 };
 var strength = (label, def) => ({
 	label,
@@ -455,19 +470,19 @@ var Brightness = z.number().min(BRIGHTNESS_MIN).max(2);
 var StageOpSchema = z.discriminatedUnion("op", [
 	z.strictObject({
 		op: z.literal("bg"),
-		asset: AssetKey,
+		asset: AssetRef,
 		fadeMs: DurationMs.optional(),
 		style: BgStyleSchema.optional()
 	}),
 	z.strictObject({
 		op: z.literal("music"),
-		asset: AssetKey.nullable(),
+		asset: AssetRef.nullable(),
 		fadeMs: DurationMs.optional(),
 		volume: Unit.optional()
 	}),
 	z.strictObject({
 		op: z.literal("sfx"),
-		asset: AssetKey,
+		asset: AssetRef,
 		volume: Unit.optional()
 	}),
 	z.strictObject({
@@ -501,7 +516,7 @@ var StageOpSchema = z.discriminatedUnion("op", [
 	z.strictObject({
 		op: z.literal("show"),
 		id: Id,
-		asset: AssetKey,
+		asset: AssetRef,
 		slot: Slot.optional(),
 		pos: Pos.optional(),
 		layer: z.enum(["back", "front"]).optional(),
@@ -715,7 +730,7 @@ var SequenceItemSchema = z.discriminatedUnion("type", [
 		shadow: z.boolean().optional(),
 		/** Letter size as a share of the frame width, in percent. Omitted means 4. */
 		size: z.number().min(.5).max(30).optional(),
-		color: HexColor.optional(),
+		color: HexColor$1.optional(),
 		fadeInMs: DurationMs.optional(),
 		fadeOutMs: DurationMs.optional(),
 		enter: ImageMotionSchema.optional(),
@@ -731,7 +746,7 @@ var SequenceItemSchema = z.discriminatedUnion("type", [
 		endTime: Time.optional(),
 		label: z.string().max(120).optional(),
 		/** Omitted means black. */
-		color: HexColor.optional(),
+		color: HexColor$1.optional(),
 		/** How solid it gets at most. Omitted means 0.6. */
 		strength: Unit.optional(),
 		fadeInMs: DurationMs.optional(),
@@ -989,7 +1004,7 @@ var NarrationStepSchema = z.strictObject({
 	playback: DialogPlaybackSchema.optional(),
 	text: StringKey,
 	/** A spoken recording of the text (a narrator's voice). */
-	voice: AssetKey.optional(),
+	voice: AssetRef.optional(),
 	/** Music ducks while the voice plays unless this is false. */
 	duckMusic: z.boolean().optional()
 });
@@ -1016,7 +1031,7 @@ var LineStepSchema = z.strictObject({
 	/** What this line does with the speaker's large picture, and where and how. Absent: only the face shows. */
 	portrait: LinePortraitSchema.optional(),
 	text: StringKey,
-	voice: AssetKey.optional(),
+	voice: AssetRef.optional(),
 	/** Music ducks while the voice plays unless this is false. */
 	duckMusic: z.boolean().optional()
 });
@@ -1091,7 +1106,7 @@ var TransitionStepSchema = z.strictObject({
 	type: z.literal("transition"),
 	mode: TransitionModeSchema.default("through"),
 	/** The color the screen fades to: black, white or any #rrggbb. */
-	color: HexColor.default("#000000"),
+	color: HexColor$1.default("#000000"),
 	affects: z.array(TransitionChannelSchema).min(1).refine((list) => new Set(list).size === list.length, "list each part once").default(["picture", "music"]),
 	/** Fading out takes this long. Not used by `in`. */
 	outMs: TransitionMs.default(1e3),
@@ -1409,13 +1424,13 @@ var CharacterSchema = z.strictObject({
 	/** Internal note for authors: who the character is, reminders for a big project. Never published. */
 	note: z.string().max(2e3).optional(),
 	/** Expression name -> the large illustration shown on the stage. */
-	expressions: z.record(z.string().max(64), AssetKey).default({}),
+	expressions: z.record(z.string().max(64), AssetRef).default({}),
 	/**
 	* Expression name -> the small face shown in the dialog box next to the text. Optional and independent of
 	* `expressions`: a character can have either, both, or (with none) just a name. A face missing for an
 	* expression falls back to the default expression's face.
 	*/
-	faces: z.record(z.string().max(64), AssetKey).optional(),
+	faces: z.record(z.string().max(64), AssetRef).optional(),
 	/**
 	* The order expressions are listed in (a face-only expression and a stage-only one share no map to keep it).
 	* The first one is the character's default picture unless `defaultExpression` names another.
@@ -1700,7 +1715,7 @@ var TAG_BORDER_PRESETS = {
 	none: "rgb(0 0 0 / 0)"
 };
 /** A preset name from `presets`, or any #rrggbb color. */
-var colorChoice = (presets) => z.union([z.enum(Object.keys(presets)), HexColor]);
+var colorChoice = (presets) => z.union([z.enum(Object.keys(presets)), HexColor$1]);
 var CORNERS = [
 	"square",
 	"rounded",
@@ -1807,7 +1822,7 @@ function resolveNameTag(settings) {
 * file it is and what it should be, for the author to supply. Editor only: it is not in the published bundle.
 */
 var RequestedFileSchema = z.strictObject({
-	name: AssetKey,
+	name: AssetName,
 	/** What the file is for. Every role but `normal`, which is made from a picture, never supplied. */
 	role: z.enum([
 		"portrait",
@@ -1844,7 +1859,7 @@ var ContractSchema = z.strictObject({
 	sets: z.array(FlagName).default([]),
 	hostEvents: z.array(Id).default([]),
 	characters: z.array(Id).default([]),
-	assets: z.array(AssetKey).default([])
+	assets: z.array(AssetRef).default([])
 });
 /** How a triggered scene sits on screen: over the game (no background of its own) or with its own background. */
 var TRIGGER_PRESENTATIONS = ["overlay", "full"];
@@ -1881,7 +1896,7 @@ var SceneSchema = z.strictObject({
 		* changes the way a step's background does (the default fade). Absent: the background carries on from before.
 		* A scene the game starts over the game (`overlay`) ignores it.
 		*/
-		backgroundAsset: AssetKey.optional()
+		backgroundAsset: AssetRef.optional()
 	}),
 	/** Present: the game starts this scene by name; it is outside the story's order (and has no `after`). */
 	trigger: TriggerSchema.optional(),
@@ -2030,10 +2045,12 @@ var ASSET_ROLES = [
 	"sfx",
 	"voice",
 	"video",
-	"normal"
+	"animation",
+	"normal",
+	"frame"
 ];
 var isAssetRole = (value) => typeof value === "string" && ASSET_ROLES.includes(value);
-/** Whether a role belongs to images, audio or video. */
+/** Whether a role belongs to images, audio, video or an animation document (plan 035). */
 var ROLE_MEDIA = {
 	portrait: "image",
 	background: "image",
@@ -2043,13 +2060,21 @@ var ROLE_MEDIA = {
 	sfx: "audio",
 	voice: "audio",
 	video: "video",
-	normal: "image"
+	animation: "animation",
+	normal: "image",
+	frame: "image"
 };
 /**
 * Roles that pictures are not picked from: a normal map is made for a color picture in the relief editor and found
-* through it (plan 027), not chosen as a picture of its own. Pickers list it only when asked for by role.
+* through it (plan 027), not chosen as a picture of its own; a draft frame (`frame`, plan 035) is a picture dropped
+* onto a Sprite, kept with the animation that it came from (its origin) until it is made into a spritesheet or moved
+* to the library. Pickers list them only when asked for by role.
 */
-var HIDDEN_ROLES = ["normal"];
+var HIDDEN_ROLES = [
+	"normal",
+	"animation",
+	"frame"
+];
 /** The name prefix a role suggests (`char/<id>/` is used for portraits when the character is known). */
 var ROLE_PREFIX = {
 	portrait: "char/",
@@ -2060,19 +2085,23 @@ var ROLE_PREFIX = {
 	sfx: "sfx/",
 	voice: "voice/",
 	video: "video/",
-	normal: "nrm/"
+	animation: "anim/",
+	normal: "nrm/",
+	frame: "frame/"
 };
 /**
 * Where an asset came from, recorded once when the file is uploaded and never changed by tagging or sorting (plan 024).
-* `story` and `module` carry the id of that story or game; the name is saved with it so the list can still say where a
-* file came from after the story or game is renamed or removed. `guess` marks an origin worked out later, not seen.
+* `story` and `module` carry the id of that story or game, `animation` the id of the animation a draft frame belongs
+* to (plan 035); the name is saved with it so the list can still say where a file came from after the story or game is
+* renamed or removed. `guess` marks an origin worked out later, not seen.
 */
 var ASSET_ORIGIN_KINDS = [
 	"story",
 	"module",
 	"assets",
 	"import",
-	"ai"
+	"ai",
+	"animation"
 ];
 var ORIGIN_ID = /^[A-Za-z0-9][A-Za-z0-9_.-]{0,99}$/;
 function parseAssetOriginRequest(value) {
@@ -2103,7 +2132,7 @@ var AssetEntrySchema = z.strictObject({
 });
 var AssetManifestSchema = z.strictObject({
 	schemaVersion: z.literal(1),
-	assets: z.record(AssetKey, AssetEntrySchema),
+	assets: z.record(AssetRef, AssetEntrySchema),
 	/**
 	* The widths the studio asks for each kind of picture (its `IMAGE_SIZE`), so a game that downloads the files can ask
 	* for the same sizes (`?w=` on a file URL). A host that does not download files can ignore it.
@@ -2145,13 +2174,20 @@ var UPLOAD_TYPES = {
 var UPLOAD_ACCEPT = {
 	image: ".png,.jpg,.jpeg,.webp,image/png,image/jpeg,image/webp",
 	audio: ".mp3,.ogg,audio/mpeg,audio/ogg",
-	video: ".mp4,.webm,video/mp4,video/webm"
+	video: ".mp4,.webm,video/mp4,video/webm",
+	animation: ".json,application/json"
 };
-var UPLOAD_ACCEPT_ALL = Object.values(UPLOAD_ACCEPT).join(",");
+/** Every file a picker may take: pictures, sounds and video, never an animation document. */
+var UPLOAD_ACCEPT_ALL = [
+	UPLOAD_ACCEPT.image,
+	UPLOAD_ACCEPT.audio,
+	UPLOAD_ACCEPT.video
+].join(",");
 var UPLOAD_MAX_BYTES = {
 	image: 10485760,
 	audio: 26214400,
-	video: 104857600
+	video: 104857600,
+	animation: 2097152
 };
 /** A video above this size is slow to load on a phone; the picker warns about it. */
 var VIDEO_WARN_BYTES = 8388608;
@@ -2210,6 +2246,43 @@ function assetSlugFromName(name, taken, prefix = "") {
 	for (let n = 2; taken.has(slug); n++) slug = `${base}-${n}`;
 	return slug;
 }
+/** The longest name a file may have (the whole name, folders included). */
+var FILE_NAME_MAX = 120;
+/**
+* A file's name as the library stores it (plan 037): any Unicode, normalized (NFC), 1 to 120 characters, no control
+* characters, no spaces at the ends, not starting with `asset:`. A `/` is allowed for names made before folders
+* (`bg/forest`). Returns the normalized name, or null when it cannot be one.
+*/
+function cleanFileName(raw) {
+	const name = raw.normalize("NFC");
+	if (name.length > 120) return null;
+	return AssetName.safeParse(name).success ? name : null;
+}
+/** Names compare without regard to case, so "Forest" and "forest" are one name. */
+var nameKey = (name) => name.normalize("NFC").toLowerCase();
+/**
+* For matching a name an AI or a template wrote against a file's name: case, spaces, `-` and `_` do not count, so
+* `sin-body`, `Sin body` and `sin_body` are one name. A `/` still counts. Never used to decide that two files clash.
+*/
+var looseNameKey = (name) => nameKey(name).replace(/[\s_-]+/g, "");
+/**
+* The name for a new file made from its file name (plan 037): the name as written, without the extension, with
+* any Unicode kept. No role prefix. A name already `taken` (compared ignoring case) gets " 2", " 3" and so on.
+* `prefix` is only for names a caller asks for on purpose (`sprite/khang-`).
+*/
+function assetNameFromFile(fileName, taken, prefix = "") {
+	let base = Array.from(fileName.replace(/\.[A-Za-z0-9]{1,5}$/, "").normalize("NFC"), (ch) => hasControlChar(ch) ? " " : ch).join("").replace(/\//g, "-").replace(/\s+/g, " ").trim().slice(0, 120 - prefix.length - 4).trim();
+	if (base === "") base = "file";
+	base = prefix + base;
+	const used = new Set([...taken].map(nameKey));
+	let name = base;
+	for (let n = 2; used.has(nameKey(name)); n++) name = `${base} ${n}`;
+	return name;
+}
+/** `asset:<id>` for a file's id (plan 037). */
+var assetRefOf = (id) => `asset:${id}`;
+/** The file id inside an `asset:<id>` reference, or null for a bare name (a placeholder or an older name). */
+var assetIdOfRef = (ref) => ASSET_ID_REF.exec(ref)?.[1] ?? null;
 /** The places in a story or character where a value is an asset name. */
 var ASSET_FIELDS = /* @__PURE__ */ new Set([
 	"asset",
@@ -2422,6 +2495,2140 @@ var GraphicAppearanceSchema = z.strictObject({
 	opacity: z.number().min(0).max(1),
 	blendMode: z.enum(GRAPHIC_BLEND_MODES)
 });
+//#endregion
+//#region ../schema/src/lights.ts
+var DEFAULT_AMBIENT = {
+	color: "#ffffff",
+	intensity: 1
+};
+var MAX_INTENSITY = 4;
+var MAX_LIGHTS = 64;
+var DEFAULT_FLICKER_SPEED = 2;
+/** A new point light's reach and height, and a new sun's direction. */
+var POINT_DEFAULTS = {
+	radius: 200,
+	height: 40,
+	intensity: 1,
+	color: "#ffd9a0"
+};
+var SUN_DEFAULTS = {
+	angle: 315,
+	elevation: 45,
+	intensity: 1,
+	color: "#fff4e0"
+};
+var HEX = /^#[0-9a-fA-F]{6}$/;
+var isColor = (v) => typeof v === "string" && HEX.test(v);
+var LightColorSchema = z.string().regex(HEX);
+/**
+* A color typed or pasted by hand as `#rrggbb`: "#ff9d14", "FF9D14" and "#f90" all work. Null when it is not a color.
+*/
+function normalizeHex(text) {
+	const m = /^#?([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(text.trim());
+	if (!m) return null;
+	return `#${(m[1].length === 3 ? [...m[1]].map((c) => c + c).join("") : m[1]).toLowerCase()}`;
+}
+var AmbientSchema = z.strictObject({
+	color: LightColorSchema,
+	intensity: z.number().min(0).max(4)
+});
+/** The sun or moon of an animation (a map lists its own among its lights). */
+var SunSchema = z.strictObject({
+	enabled: z.boolean().optional(),
+	color: LightColorSchema,
+	intensity: z.number().min(0).max(4),
+	angle: z.number().min(-3600).max(3600),
+	elevation: z.number().min(0).max(90)
+});
+var clamp = (n, lo, hi) => Math.min(hi, Math.max(lo, n));
+var hexRgb = (hex) => [
+	parseInt(hex.slice(1, 3), 16),
+	parseInt(hex.slice(3, 5), 16),
+	parseInt(hex.slice(5, 7), 16)
+];
+/** A color made `by` times as bright (clamped), as `rgba()`. */
+var scaledColor = (hex, by, alpha = 1) => {
+	const [r, g, b] = hexRgb(hex).map((v) => Math.round(clamp(v * by, 0, 255)));
+	return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+};
+/**
+* The color everything is multiplied by before point lights: the ambient light, lifted by each sun (a low sun less),
+* as 0 to 255 per channel. The rough preview of a map and of an animation both start from it.
+*/
+function previewBase(ambient, suns) {
+	const amb = (Array.isArray(ambient) ? ambient : [ambient]).reduce((sum, a) => {
+		const [r, g, b] = hexRgb(a.color);
+		return [
+			sum[0] + r / 255 * a.intensity,
+			sum[1] + g / 255 * a.intensity,
+			sum[2] + b / 255 * a.intensity
+		];
+	}, [
+		0,
+		0,
+		0
+	]);
+	const sun = suns.reduce((sum, l) => {
+		const k = l.intensity * Math.max(.25, Math.sin(l.elevation * Math.PI / 180));
+		const [r, g, b] = hexRgb(l.color);
+		return [
+			sum[0] + r * k / 255,
+			sum[1] + g * k / 255,
+			sum[2] + b * k / 255
+		];
+	}, [
+		0,
+		0,
+		0
+	]);
+	return [
+		clamp(amb[0] + sun[0] * .8, 0, 1),
+		clamp(amb[1] + sun[1] * .8, 0, 1),
+		clamp(amb[2] + sun[2] * .8, 0, 1)
+	].map((v) => Math.round(v * 255));
+}
+/**
+* The color stops of a point light's glow in the rough preview: full at its place, gone at its reach. `soft` (a map's
+* lights, a candle) fades early, `linear` evenly, `sharp` holds most of the way out (a stage light).
+*/
+function previewGlowStops(color, intensity, falloff = "soft") {
+	const k = Math.min(1, intensity);
+	if (falloff === "linear") return [[0, scaledColor(color, k)], [1, scaledColor(color, k, 0)]];
+	if (falloff === "sharp") return [
+		[0, scaledColor(color, k)],
+		[.8, scaledColor(color, k, .9)],
+		[1, scaledColor(color, k, 0)]
+	];
+	return [
+		[0, scaledColor(color, k)],
+		[.45, scaledColor(color, k, .55)],
+		[1, scaledColor(color, k, 0)]
+	];
+}
+/** The kinds of light layer an animation has. */
+var LIGHT_KINDS = [
+	"ambient",
+	"point",
+	"spot",
+	"directional"
+];
+/** What a light layer is when its fields are left out: a dim night ambient, a warm lamp, a pale sun. */
+var LIGHT_DEFAULTS = {
+	ambient: {
+		color: "#5a6a9a",
+		intensity: .35
+	},
+	point: {
+		color: "#ffd9a0",
+		intensity: 1,
+		radius: 200,
+		height: 40,
+		falloff: "soft"
+	},
+	spot: {
+		color: "#fff2d6",
+		intensity: 1.5,
+		radius: 320,
+		height: 40,
+		falloff: "soft",
+		cone: 40,
+		softness: .3
+	},
+	directional: {
+		color: "#fff4e0",
+		intensity: 1,
+		elevation: 45
+	}
+};
+/** `#rrggbb` as one number (for a color track's keys), and back. */
+var colorToNumber = (hex) => parseInt(hex.slice(1, 7), 16) || 0;
+var numberToColor = (n) => `#${(Math.max(0, Math.min(16777215, Math.round(n))) >>> 0).toString(16).padStart(6, "0")}`;
+/**
+* The color is dark (its perceived brightness, by the sRGB weights, under half): what is drawn on it, an icon on a
+* light's bulb, wants to be light.
+*/
+function isDarkColor(hex) {
+	const [r, g, b] = hexRgb(hex);
+	return .2126 * r + .7152 * g + .0722 * b < 128;
+}
+//#endregion
+//#region ../schema/src/animationDoc.ts
+/**
+* The Animation document (plan 035): a symbol with nodes, clips and states, kept as an asset. Names carry a `Doc`
+* or `Anim` prefix so they never collide with the Sequence `Animation` schema in sequence.ts.
+*
+* Time is in ms. Positions are pixels of the animation's own space. Angles are degrees.
+*/
+var ANIMATION_DOC_FORMAT = "vortex-animation";
+var ANIMATION_DOC_VERSION = 1;
+/** The Sequence easings plus `hold` (jump at the end of the segment). New names can be added without a version change. */
+/**
+* How a segment between two keys is shaped. `in`, `out`, `inOut`: cubic. `hold`: stays until the next key. `back`:
+* goes a little past the next key and settles back; `bounce`: reaches it and bounces like a dropped ball; `elastic`:
+* springs past it and rings. New names can be added without a version change; a runtime that does not know one plays
+* it linear.
+*/
+var AnimEasingSchema = z.enum([
+	"linear",
+	"in",
+	"out",
+	"inOut",
+	"hold",
+	"back",
+	"bounce",
+	"elastic"
+]);
+var ANIM_EASINGS = AnimEasingSchema.options;
+/**
+* A custom curve for a segment, as CSS `cubic-bezier(x1, y1, x2, y2)`: the first handle shapes how it leaves this key,
+* the second how it reaches the next. x stays in 0 to 1 (time runs forward); y may go past 0 and 1 to overshoot. It
+* takes the place of `ease`.
+*/
+var AnimCurveSchema = z.tuple([
+	z.number().min(0).max(1),
+	z.number().min(-2).max(3),
+	z.number().min(0).max(1),
+	z.number().min(-2).max(3)
+]);
+var ANIM_TRACKS = [
+	"x",
+	"y",
+	"rotation",
+	"scale",
+	"scaleY",
+	"opacity",
+	"skew",
+	"order",
+	"intensity",
+	"radius",
+	"cone",
+	"color",
+	"facing",
+	"blend",
+	"trail",
+	"blur",
+	"motionBlur",
+	"tint",
+	"flash",
+	"focus",
+	"bloom",
+	"shake",
+	"progress",
+	"visible"
+];
+var AnimKeyframeSchema = z.strictObject({
+	t: z.number().min(0).max(36e5),
+	value: z.number().min(-1e5).max(1e5),
+	/** Shapes the segment that starts at this keyframe. Omitted means linear. */
+	ease: AnimEasingSchema.optional(),
+	/** A custom curve for that segment, in place of `ease`. */
+	curve: AnimCurveSchema.optional()
+});
+var track = z.array(AnimKeyframeSchema).max(500);
+/**
+* A color track's keys hold the color itself as one number (`0xrrggbb`, see `colorToNumber`), not a change from the
+* rest, and are blended channel by channel, so every key tool (moving, easing, copying) works on them too.
+*/
+var colorTrack = z.array(AnimKeyframeSchema.extend({ value: z.number().int().min(0).max(16777215) })).max(500);
+/**
+* A nested animation's State keys: from `t` on it plays the state named `state` of the animation inside, switching as a
+* game switches (the state's fade from the one before, its Then go to, each state from its own start). Held until the
+* next key. A key naming the state already playing lets it play on, unless it has `restart`: then that state starts
+* again from its beginning (an attack, then another), fading from itself over its blend.
+*/
+var AnimStateKeySchema = z.strictObject({
+	t: z.number().min(0).max(36e5),
+	state: Id,
+	restart: z.literal(true).optional()
+});
+/** Sparse tracks of one node. A track adds to the node's rest value (x, y, rotation, skew) or multiplies it (scale, scaleY, opacity). */
+var AnimNodeTracksSchema = z.strictObject({
+	x: track.optional(),
+	y: track.optional(),
+	rotation: track.optional(),
+	scale: track.optional(),
+	scaleY: track.optional(),
+	opacity: track.optional(),
+	skew: track.optional(),
+	/**
+	* Draw order: how many places a layer moves in front of (positive) or behind (negative) the other layers in its
+	* parent, from where the layer list puts it (the far arm passing behind the body). Whole numbers, held until the next
+	* key; the rest is 0. A runtime that does not know it draws the layer list's order.
+	*/
+	order: track.optional(),
+	/** A light's strength and reach, added to its own (plan 035, "Lighting"). */
+	intensity: track.optional(),
+	radius: track.optional(),
+	/** A spot light's cone width, added to its own. */
+	cone: track.optional(),
+	/** A light's color, as a color track: the keys are the colors shown. */
+	color: colorTrack.optional(),
+	/**
+	* A nested animation's facing: 1 right, -1 left (mirrored when it was drawn facing the other way, as its game would). The keys are the
+	* facing itself, held until the next key.
+	*/
+	facing: track.optional(),
+	/**
+	* How the layer is blended with what is drawn under it, keyed as the mode's place in `ANIM_BLEND_MODES` (0 Normal,
+	* 1 Add, 2 Screen, 3 Multiply). The keys are the mode itself, held until the next key: a layer never fades between
+	* modes.
+	*/
+	blend: track.optional(),
+	/**
+	* How strongly an Afterimage (a `trail` behavior) shows, 0 to 1: the keys are the strength itself (left out: 1), so
+	* a trail can show only while the layer dashes.
+	*/
+	trail: track.optional(),
+	/** A layer's soft blur in pixels, added to its own (`blur`): out of focus and back. */
+	blur: track.optional(),
+	/** How strongly a layer is smeared along its movement, added to its own (`motionBlur`). */
+	motionBlur: track.optional(),
+	/** A layer's tint, as a color track: the keys are the colors its own colors are multiplied by. */
+	tint: colorTrack.optional(),
+	/** How strongly a layer is filled with its flash color, 0 to 1, added to its own (`flash`): a hit flash. */
+	flash: track.optional(),
+	/** Where a Tilt-shift's sharp band is, in pixels added to its `focus` (the focus moving down or up). */
+	focus: track.optional(),
+	/** How strongly a Bloom shows, 0 to 1: the keys are the strength itself (left out: 1), as an Afterimage's. */
+	bloom: track.optional(),
+	/** How strongly a Shake shakes, 0 to 1: the keys are the strength itself (left out: 1); keyed 1 to 0, an impact. */
+	shake: track.optional(),
+	/**
+	* Where a layer that follows a path is along it, as a share of its length (plan 035, "Paths"): the keys are the place
+	* itself (with none, the constraint's `progress`); 0 its start, 1 its end; past 1 on a closed path, another lap.
+	*/
+	progress: track.optional(),
+	/**
+	* In/out bars: whether the layer is drawn, 1 or 0, held until the next key (a layer that comes in later has a 0 key
+	* at the clip's start). With none it is always drawn; hidden, what is inside it is hidden too.
+	*/
+	visible: track.optional(),
+	/** A nested animation's State keys (see `AnimStateKeySchema`). */
+	state: z.array(AnimStateKeySchema).max(500).optional()
+});
+/**
+* How a layer is blended with what is drawn under it (plan 035, "Effects"): `normal` paints over it; `add` adds its
+* light (glows, sparks, fire); `screen` lightens more softly (mist, light rays); `multiply` darkens (shadows, stains).
+* A group or nested animation draws what is inside it together first, then blends the result. New modes can be added
+* without a version change; a runtime that does not know one draws it Normal. A track keys a mode by its place here.
+*/
+var ANIM_BLEND_MODES = [
+	"normal",
+	"add",
+	"screen",
+	"multiply"
+];
+var AnimBlendSchema = z.enum(ANIM_BLEND_MODES);
+var HexColor = z.string().regex(/^#[0-9a-fA-F]{6}$/);
+/**
+* The blend, blurs and colors of a picture, sprite, group or nested animation (plan 035, "Effects"). `blend` left out:
+* `normal`. `tint` (`#rrggbb`, left out: white) multiplies the colors of the layer and everything in it (a red rage, a
+* dusk); `flash` (0 to 1) fills them with `flashColor` (left out: white) that far, their shapes kept, over any light (a
+* hit flash). Both are keyable, and a group's apply to what is in it on top of their own.
+* `blur` blurs the layer and everything in it evenly every way, in pixels of the animation it is in (out of focus).
+* `motionBlur` smears it along the way it moves at that moment, the longer the faster: at 1 over the distance it moved
+* in the last 50 ms (`MOTION_BLUR_SHUTTER`), at 2 twice that. Both are keyable (their tracks add to them). A runtime that
+* does not know them draws the layer sharp.
+*/
+var effectFields = {
+	blend: AnimBlendSchema.exclude(["normal"]).optional(),
+	blur: z.number().min(0).max(200).optional(),
+	motionBlur: z.number().min(0).max(4).optional(),
+	tint: HexColor.optional(),
+	flash: z.number().min(0).max(1).optional(),
+	flashColor: HexColor.optional(),
+	/**
+	* A mask (plan 035, "Effects": reveals): the layer is not drawn, and the other layers in the group it is in show only
+	* where it is opaque (its opacity counts: a soft edge, a fade). Moving or scaling it reveals them. Only inside a group;
+	* at the top it is drawn as any layer. A runtime that does not know it draws it as a layer.
+	*/
+	mask: z.literal(true).optional()
+};
+/** At a Motion blur of 1, a layer is smeared over the distance it moved in this many ms. */
+var MOTION_BLUR_SHUTTER = 50;
+/**
+* Behaviors (level 0): declarative, a pure function of time and parameters, so they scrub for free.
+* `sway` turns the node by `amount` degrees on a sine of `period` ms. Down a chain of swaying nodes each one lags the
+* one above by `lag` radians, so a tail or a row of leaves ripples. `amountParam` scales the amount by a parameter.
+*/
+/**
+* Behaviors: motion worked out as the animation plays, on top of its keys, in every clip and state, steered by
+* parameters a game sets (plan 035, "Behaviors and expressions"). Pure functions of time and parameters, so they scrub.
+* New kinds can be added without a version change; a runtime that does not know one skips it.
+*/
+var AnimBehaviorSchema = z.discriminatedUnion("type", [
+	z.strictObject({
+		type: z.literal("sway"),
+		amount: z.number().min(-360).max(360),
+		period: z.number().min(10).max(6e5),
+		lag: z.number().min(-20).max(20).optional(),
+		phase: z.number().min(-20).max(20).optional(),
+		amountParam: Id.optional(),
+		push: z.number().min(-360).max(360).optional()
+	}),
+	z.strictObject({
+		type: z.literal("bob"),
+		amount: z.number().min(-1e4).max(1e4),
+		period: z.number().min(10).max(6e5),
+		tilt: z.number().min(-360).max(360).optional(),
+		phase: z.number().min(-20).max(20).optional()
+	}),
+	z.strictObject({
+		type: z.literal("spin"),
+		rate: z.number().min(-1e5).max(1e5),
+		param: Id.optional()
+	}),
+	z.strictObject({
+		type: z.literal("flicker"),
+		amount: z.number().min(0).max(1),
+		period: z.number().min(10).max(6e5),
+		noise: z.boolean().optional(),
+		/** What wavers: the opacity (default), the size, or a light layer's intensity. */
+		target: z.enum([
+			"opacity",
+			"scale",
+			"intensity"
+		]).optional()
+	}),
+	z.strictObject({
+		type: z.literal("wave"),
+		amount: z.number().min(0).max(2),
+		period: z.number().min(10).max(6e5),
+		waves: z.number().min(0).max(20).optional(),
+		pin: z.enum([
+			"left",
+			"right",
+			"top",
+			"bottom"
+		]).optional(),
+		phase: z.number().min(-20).max(20).optional(),
+		amountParam: Id.optional()
+	}),
+	z.strictObject({
+		type: z.literal("scroll"),
+		speedX: z.number().min(-1e5).max(1e5),
+		speedY: z.number().min(-1e5).max(1e5),
+		tile: z.enum([
+			"x",
+			"y",
+			"both"
+		]).optional(),
+		param: Id.optional()
+	}),
+	z.strictObject({
+		type: z.literal("spring"),
+		stiffness: z.number().min(.05).max(50),
+		damping: z.number().min(0).max(1),
+		gravity: z.number().min(-1e5).max(1e5).optional(),
+		air: z.number().min(0).max(1e3).optional(),
+		param: Id.optional()
+	}),
+	z.strictObject({
+		type: z.literal("trail"),
+		count: z.number().int().min(1).max(8),
+		gap: z.number().min(5).max(2e3),
+		opacity: z.number().min(0).max(1),
+		fade: z.number().min(0).max(1).optional(),
+		tint: z.string().regex(/^#[0-9a-fA-F]{6}$/).optional(),
+		blend: AnimBlendSchema.exclude(["normal"]).optional()
+	}),
+	z.strictObject({
+		type: z.literal("tiltShift"),
+		focus: z.number().min(-1e5).max(1e5),
+		band: z.number().min(0).max(1e5),
+		blur: z.number().min(0).max(100)
+	}),
+	z.strictObject({
+		type: z.literal("shake"),
+		amount: z.number().min(0).max(1e3),
+		turn: z.number().min(0).max(180).optional(),
+		rate: z.number().min(.1).max(60)
+	}),
+	z.strictObject({
+		type: z.literal("bloom"),
+		threshold: z.number().min(0).max(1),
+		strength: z.number().min(0).max(4),
+		radius: z.number().min(1).max(100)
+	})
+]);
+/** Pixels a second of moving air for each unit of the `wind` parameter (-3 to 3: a gale at 3). */
+var WIND_SPEED = 100;
+/** The parameter a behavior listens to, and the field that names it: a sway's wind, a spin's distance. */
+/**
+* What a Scroll follows to move with the camera (plan 035, "The camera"): with a camera layer, its `speedX` and
+* `speedY` are shares of how far the camera has moved along x and y (-0.5: half as far, the other way). Not a parameter
+* a game sets; an animation without a camera may have a parameter of this name.
+*/
+var CAMERA_PARAM = "camera";
+function behaviorParam(b) {
+	if ((b.type === "sway" || b.type === "wave") && b.amountParam !== void 0) return {
+		id: b.amountParam,
+		field: "amountParam"
+	};
+	if ((b.type === "spin" || b.type === "scroll" || b.type === "spring") && b.param !== void 0) return {
+		id: b.param,
+		field: "param"
+	};
+}
+var point = z.tuple([z.number().min(-1).max(2), z.number().min(-1).max(2)]);
+var nodeBase = {
+	id: Id,
+	parent: Id.optional(),
+	/** Rest place of the pivot in the parent's space. */
+	x: z.number().min(-1e5).max(1e5).optional(),
+	y: z.number().min(-1e5).max(1e5).optional(),
+	rotation: z.number().min(-3600).max(3600).optional(),
+	scale: z.number().min(-1e3).max(1e3).optional(),
+	scaleY: z.number().min(-1e3).max(1e3).optional(),
+	/** Where the node turns and scales, as a fraction of its size (0,0 top left; 1,1 bottom right). Default 0.5, 0.5. */
+	pivot: point.optional(),
+	/** Drawn size in pixels. Images and sprites may omit it and use the picture's own size. */
+	size: z.tuple([z.number().min(1).max(1e5), z.number().min(1).max(1e5)]).optional(),
+	opacity: z.number().min(0).max(1).optional(),
+	/** Editor only: the layer cannot be picked or moved on the stage (and neither can what is inside a locked group). */
+	locked: z.boolean().optional(),
+	/** Editor only: the layer is not drawn on the stage (a hidden group hides what is inside). The game still plays it. */
+	hidden: z.boolean().optional(),
+	behaviors: z.array(AnimBehaviorSchema).max(8).optional(),
+	/**
+	* Glow: how much of the layer's own colors show whatever the lights (0 to 1, default 0), so a flame, a lit window or
+	* magic stays bright at night. Only a lit animation (one with a light layer) uses it.
+	*/
+	emissive: z.number().min(0).max(1).optional()
+};
+/**
+* What a bone or anchor is in a body (plan 035): generators (the walk) find bones by role, whatever they are called, as
+* 3D rigs map their bones to a humanoid's roles. The names are the Human preset's (the Skeleton template's) ids; "-l" is
+* the left of the screen. Roles for other bodies (four legs, wings, a tail) can be added without a version change.
+*/
+var BONE_ROLES = [
+	"root",
+	"hips",
+	"spine",
+	"neck",
+	"head",
+	"shoulder-l",
+	"arm-l",
+	"forearm-l",
+	"hand-l",
+	"shoulder-r",
+	"arm-r",
+	"forearm-r",
+	"hand-r",
+	"hip-l",
+	"thigh-l",
+	"shin-l",
+	"foot-l",
+	"hip-r",
+	"thigh-r",
+	"shin-r",
+	"foot-r"
+];
+var BoneRoleSchema = z.enum(BONE_ROLES);
+/**
+* A mesh over a picture: points as shares of the picture's width and height (0, 0 top left; 1, 1 bottom right; a little
+* past the edges is allowed), so a picture repainted at another size still fits, and triangles of three point indexes.
+* A picture with a mesh is drawn triangle by triangle, so it can bend where its points move.
+*/
+/**
+* A mesh bound to bones (weights): `bones` lists the bones it follows, and for each mesh point, in order, up to four
+* influences `[bone index, x, y, weight]`, where x, y is the point in that bone's own pixels when it was bound. A
+* bound point is where its bones carry it, the weights adding to 1. So turning the bones bends the picture.
+*/
+var AnimMeshBindSchema = z.strictObject({
+	bones: z.array(Id).min(1).max(32),
+	points: z.array(z.array(z.tuple([
+		z.number().int().min(0),
+		z.number().min(-1e5).max(1e5),
+		z.number().min(-1e5).max(1e5),
+		z.number().min(0).max(1)
+	])).min(1).max(4)).max(2e3)
+});
+var AnimMeshSchema = z.strictObject({
+	points: z.array(z.tuple([z.number().min(-.5).max(1.5), z.number().min(-.5).max(1.5)])).min(3).max(2e3),
+	triangles: z.array(z.tuple([
+		z.number().int().min(0),
+		z.number().int().min(0),
+		z.number().int().min(0)
+	])).min(1).max(4e3),
+	/** Bound to bones (weights): the points follow them. */
+	bind: AnimMeshBindSchema.optional()
+}).refine((m) => m.triangles.every((t) => t.every((i) => i < m.points.length)), { message: "A triangle names a point the mesh does not have." }).refine((m) => !m.bind || m.bind.points.length === m.points.length && m.bind.points.every((p) => p.every(([b]) => b < m.bind.bones.length)), { message: "A bound mesh needs an influence list for every point, naming its own bones." });
+/**
+* One frame of a Sprite: a picture, or one cell of a spritesheet (`cell`, counted from 0 across then down, as the
+* sheet's frames are; the sheet's grid is the asset's own). A picture that is not a sheet ignores `cell`.
+*/
+/**
+* A Sprite frame's motion (plan 035, "Sprite motion between frames"): where its art moves to, around the Sprite's own
+* origin (its pivot), whatever the picture's size, so pictures of different sizes lunge, turn and fade together. Kept
+* apart from the frame's alignment, which lines pictures up and never tweens. Left out: 0, 0, 0 degrees, 1, 1, solid.
+* The transform moves the art alone, as alignment does; `opacity` fades the layer as its own opacity does.
+*/
+var AnimFrameMotionSchema = z.strictObject({
+	x: z.number().min(-1e5).max(1e5).optional(),
+	y: z.number().min(-1e5).max(1e5).optional(),
+	/** Degrees, clockwise; not wrapped, so 0 to 360 turns once. */
+	rotation: z.number().min(-36e3).max(36e3).optional(),
+	scaleX: z.number().min(0).max(100).optional(),
+	scaleY: z.number().min(0).max(100).optional(),
+	/** 0 (invisible) to 1 (solid). */
+	opacity: z.number().min(0).max(1).optional()
+});
+var AnimSpriteFrameSchema = z.strictObject({
+	src: AssetRef,
+	cell: z.number().int().min(0).max(4095).optional(),
+	/** How long the frame shows, in ms. */
+	duration: z.number().min(1).max(6e4),
+	/** Alignment in the Sprite's local pixels; the source file is never changed. */
+	x: z.number().min(-1e5).max(1e5).optional(),
+	y: z.number().min(-1e5).max(1e5).optional(),
+	scaleX: z.number().min(.01).max(100).optional(),
+	scaleY: z.number().min(.01).max(100).optional(),
+	motion: AnimFrameMotionSchema.optional(),
+	/**
+	* How this frame changes into the next while it shows: its motion, tint and flash, and the next picture when
+	* `crossfade` is on. Left out (or `hold`): it holds, and the next frame cuts in. In Loop the last frame changes into
+	* the first; in Once it holds; in Ping-pong the way back uses the same segment, mirrored.
+	*/
+	tween: AnimEasingSchema.optional(),
+	/** A custom curve for that change, in place of `tween`. */
+	curve: AnimCurveSchema.optional(),
+	/** The next picture dissolves in over this one while it shows, shaped like the tween (linear when there is none). */
+	crossfade: z.boolean().optional(),
+	/**
+	* How long the crossfade takes, in ms: it runs over the end of the frame and is done as the next frame comes in (the
+	* whole frame when longer). Left out: the whole time the frame shows.
+	*/
+	crossfadeDuration: z.number().min(1).max(6e4).optional(),
+	/** This frame's tint and flash (`#rrggbb`; 0 to 1 of `flashColor`, white when left out), on the layer's own. */
+	tint: HexColor.optional(),
+	flash: z.number().min(0).max(1).optional(),
+	flashColor: HexColor.optional()
+});
+/** A sprite layer that draws cells of a spritesheet asset. What is set here overrides the asset's own setting. */
+var AnimSpriteSheetSchema = z.strictObject({
+	src: AssetRef,
+	fps: z.number().min(.1).max(120).optional(),
+	playback: z.enum([
+		"loop",
+		"once",
+		"ping-pong"
+	]).optional(),
+	/** Frames to skip at the start (0 starts on the sheet's first frame), so layers of one sheet can be out of step. */
+	offset: z.number().int().min(0).max(4096).optional()
+});
+/** At most this many particles alive in one emitter: its rate times its longest lifetime, or its bursts, stay under it. */
+var MAX_PARTICLES = 256;
+/** At most this many colors in an emitter's mix. */
+var MAX_PARTICLE_COLORS = 8;
+/** A from-and-to pair over a particle's life: at its birth, then at its end, eased linearly between. */
+var overLife = (min, max) => z.tuple([z.number().min(min).max(max), z.number().min(min).max(max)]);
+/**
+* The built-in particle shapes: a hard `circle`, a `glow` (a soft dot fading out to its edge, for sparks and light),
+* `square`, `diamond`, `hexagon` and a five-pointed `star`.
+*/
+var PARTICLE_FORMS = [
+	"glow",
+	"circle",
+	"square",
+	"diamond",
+	"hexagon",
+	"star"
+];
+/**
+* An emitter's particle settings (plan 035, "Emitter (a layer)"). Particles are born `rate` a second, or `burst` at a
+* time (at the start, then every `every` ms), and live `lifetime` ms, give or take `lifetimeSpread` of it (0 to 1).
+* Each leaves at `speed` px/s (give or take `speedSpread`), `direction` degrees (0 right, 90 up) within `spread`
+* degrees, from a point on the emitter's `shape` (`point`, a `line` `area[0]` px long along its x, or a `box` of
+* `area`, centered on its place), then falls with `gravity` (px/s², down) and drifts with `wind` (px/s², right). Over
+* its life its `lifeOpacity` (0 to 1), `lifeScale` (of its size) and `lifeTurn` (degrees) go from the first to the second.
+* Random numbers come from `seed` and the particle's number, so the same particles show every time: no simulation.
+* A particle stays where it was born (the emitter's place, turn and scale at its birth), unless `follow`: then it moves
+* with the emitter (an aura). A particle is the picture (or animation) `src`, drawn at the layer's `size` (left out: its
+* own size), or a built-in `form` in `color` (or a mix of `colors`), drawn at `size` (left out: 16 px), with no
+* picture needed.
+*/
+var emitterFields = {
+	src: AssetRef.optional(),
+	/** A built-in shape for each particle, in place of a picture: what a spark, a snowflake or a bubble needs. */
+	form: z.enum(PARTICLE_FORMS).optional(),
+	/** A `form`'s color (`#rrggbb`). Left out: white. */
+	color: z.string().regex(/^#[0-9a-fA-F]{6}$/).optional(),
+	/**
+	* A `form`'s colors, mixed (in place of `color`): each particle is one of them, picked at random from its seed by
+	* `share`, weighed against the others' (70 and 30, or 7 and 3, give the same mix): embers that are mostly orange and
+	* a few yellow.
+	*/
+	colors: z.array(z.strictObject({
+		color: z.string().regex(/^#[0-9a-fA-F]{6}$/),
+		share: z.number().min(0).max(100)
+	})).min(2).max(8).optional(),
+	/**
+	* What a particle is: the picture `src` (left out), or the animation `src` names (a Library animation or `part:<id>`),
+	* each copy playing `clip` (left out: the clip with the name of the one playing here) from its own start, so ghosts
+	* drift with their own motion. An animation used as a particle may not hold an emitter itself.
+	*/
+	particles: z.literal("animation").optional(),
+	clip: Id.optional(),
+	rate: z.number().min(0).max(1e3).optional(),
+	burst: z.number().int().min(1).max(256).optional(),
+	every: z.number().min(1).max(36e5).optional(),
+	lifetime: z.number().min(1).max(6e4),
+	lifetimeSpread: z.number().min(0).max(1).optional(),
+	speed: z.number().min(0).max(1e5).optional(),
+	speedSpread: z.number().min(0).max(1).optional(),
+	direction: z.number().min(-3600).max(3600).optional(),
+	spread: z.number().min(0).max(360).optional(),
+	gravity: z.number().min(-1e5).max(1e5).optional(),
+	wind: z.number().min(-1e5).max(1e5).optional(),
+	lifeOpacity: overLife(0, 1).optional(),
+	lifeScale: overLife(0, 100).optional(),
+	lifeTurn: overLife(-3600, 3600).optional(),
+	shape: z.enum([
+		"point",
+		"line",
+		"box"
+	]).optional(),
+	area: z.tuple([z.number().min(0).max(1e5), z.number().min(0).max(1e5)]).optional(),
+	seed: z.number().int().min(0).max(2 ** 31 - 1).optional(),
+	follow: z.literal(true).optional()
+};
+/**
+* How many particles of an emitter can be alive at once: its rate times its longest lifetime, or its burst times the
+* bursts that overlap. Left without a rate or a burst: none.
+*/
+function emitterCapacity(e) {
+	const longest = e.lifetime * (1 + (e.lifetimeSpread ?? 0));
+	if (e.burst !== void 0) {
+		const overlap = e.every !== void 0 ? Math.ceil(longest / e.every) : 1;
+		return e.burst * overlap;
+	}
+	return Math.ceil((e.rate ?? 0) * longest / 1e3);
+}
+/** Most points a path may have. */
+var MAX_PATH_POINTS = 64;
+var AnimNodeSchema = z.discriminatedUnion("type", [
+	z.strictObject({
+		...nodeBase,
+		type: z.literal("group"),
+		...effectFields,
+		/**
+		* Where the group turns and scales, in the group's own pixels, which is also where its children are placed from:
+		* a child at (0, 0) sits on the group's origin, and the origin point is what `x` and `y` put in the parent's
+		* space. Default 0, 0 (so `x` and `y` are the origin). A group has no size, so unlike a picture's `pivot` this is
+		* in pixels, not a share of the size.
+		*/
+		origin: z.tuple([z.number().min(-1e5).max(1e5), z.number().min(-1e5).max(1e5)]).optional()
+	}),
+	z.strictObject({
+		...nodeBase,
+		type: z.literal("anchor"),
+		role: BoneRoleSchema.optional()
+	}),
+	z.strictObject({
+		...nodeBase,
+		type: z.literal("bone"),
+		/**
+		* How long the bone is, in pixels. A bone starts at its place (`x`, `y`) and points along its own x axis, turned by
+		* its rotation, so its tip is at (length, 0) in its own pixels. Children are placed from the bone's start; one
+		* that sits at x = length is at the tip, which is where the next bone of a chain goes.
+		*/
+		length: z.number().min(1).max(1e5),
+		/** How the editor draws the bone (`#rrggbb`), so the two sides of a body can be told apart. Left out: the default blue. The player ignores it. */
+		color: z.string().regex(/^#[0-9a-fA-F]{6}$/).optional(),
+		/** What the bone is in the body (`thigh-l`), for generators. One node per role. */
+		role: BoneRoleSchema.optional()
+	}),
+	z.strictObject({
+		...nodeBase,
+		type: z.literal("instance"),
+		...effectFields,
+		/** The animation (an asset name) drawn here, from its own 0, 0. `size` scales it; without it it keeps its own size. */
+		src: AssetRef,
+		/** The clip it plays. Left out, it plays the clip with the same name as the one playing here, if it has one. */
+		clip: Id.optional(),
+		/** Ms it runs ahead of the animation it is in, so four copies of one horse need not step together. */
+		phase: z.number().min(-36e5).max(36e5).optional(),
+		/** The skins it wears (see `wearSkins`), in order. */
+		wear: z.array(Id).max(16).optional(),
+		/**
+		* Which way it faces when nothing is keyed. Left out: right. The animation inside is mirrored when this differs
+		* from the way it was drawn facing (its `faces`), as its game would mirror it.
+		*/
+		facing: z.enum(["right", "left"]).optional(),
+		/**
+		* A plain clip (no State keys): ms into the animation it is in when it begins. Before then it shows its first frame,
+		* or nothing with `beforeStart: 'hidden'`. Counted from when the clip here started playing, or from the start of
+		* each time round in a looping clip that starts its nested animations over (`nestedOnLoop`).
+		*/
+		start: z.number().min(0).max(36e5).optional(),
+		beforeStart: z.enum(["first", "hidden"]).optional(),
+		/**
+		* A plain clip: how many times it plays, then it holds where the last time ended, or `forever`; a ping-pong clip
+		* counts each way. Left out: as the clip's own loop says.
+		*/
+		repeat: z.union([z.number().int().min(1).max(1e4), z.literal("forever")]).optional(),
+		/** How fast it plays (0.5 half speed, 2 double); its States' times and fades too. Left out: 1. */
+		speed: z.number().min(0).max(100).optional()
+	}),
+	z.strictObject({
+		...nodeBase,
+		type: z.literal("image"),
+		...effectFields,
+		src: AssetRef,
+		/** Makes this picture a slot: a named place a skin can put another picture in (`weapon`, `head`). */
+		slot: Id.optional(),
+		/** A mesh over the picture, so it can bend (plan 035, "Meshes"). */
+		mesh: AnimMeshSchema.optional()
+	}),
+	z.strictObject({
+		...nodeBase,
+		type: z.literal("light"),
+		/**
+		* `ambient` lights everything alike; `point` is a lamp at its place, fading out at `radius`; `spot` is a cone of
+		* light from its place, shining the way the layer is turned, `cone` degrees wide (a flashlight, headlights, a
+		* beam); `directional` is the sun, the moon or a rim light, coming the way the layer is turned (0 from the left, as
+		* a bone points), standing `elevation` degrees high. An animation is lit as soon as it has a light layer (plan 035,
+		* "Lighting").
+		*/
+		kind: z.enum(LIGHT_KINDS),
+		/** `#rrggbb`. Default per kind (`LIGHT_DEFAULTS`). */
+		color: LightColorSchema.optional(),
+		intensity: z.number().min(0).max(4).optional(),
+		/** A point light's reach, in pixels. */
+		radius: z.number().min(1).max(1e5).optional(),
+		/** How a point light fades toward its reach: `soft` (a candle), `linear`, or `sharp` (a stage light). */
+		falloff: z.enum([
+			"soft",
+			"linear",
+			"sharp"
+		]).optional(),
+		/** How high a point light stands above the pictures, in pixels (it matters with a painted relief). */
+		height: z.number().min(0).max(1e5).optional(),
+		/** How high a directional light stands, in degrees (90 overhead; a low one rakes across a relief). */
+		elevation: z.number().min(0).max(90).optional(),
+		/** A spot light's width, in degrees, and how soft its edge is (0 a hard edge, 1 soft all the way in). */
+		cone: z.number().min(1).max(179).optional(),
+		softness: z.number().min(0).max(1).optional()
+	}),
+	z.strictObject({
+		...nodeBase,
+		type: z.literal("emitter"),
+		...effectFields,
+		...emitterFields
+	}),
+	z.strictObject({
+		...nodeBase,
+		type: z.literal("path"),
+		/**
+		* The points the path passes through, in its own pixels (plan 035, "Paths"). A layer follows it with a `path`
+		* constraint. It draws nothing in the player, as a bone or an anchor.
+		*/
+		points: z.array(z.tuple([z.number().min(-1e5).max(1e5), z.number().min(-1e5).max(1e5)])).min(2).max(64),
+		/** Joins the last point to the first. */
+		closed: z.literal(true).optional(),
+		/** Straight lines between the points. Left out: a smooth curve through them. */
+		straight: z.literal(true).optional()
+	}),
+	z.strictObject({
+		...nodeBase,
+		type: z.literal("sprite"),
+		...effectFields,
+		/** Authoring/export canvas around the Sprite's local origin; does not resize its pictures. */
+		frameCanvas: z.tuple([z.number().int().min(1).max(1e5), z.number().int().min(1).max(1e5)]).optional(),
+		/** The Sprite's local origin within its authoring canvas; saved when lining up or resizing. */
+		frameOrigin: z.tuple([z.number().min(-1e7).max(1e7), z.number().min(-1e7).max(1e7)]).optional(),
+		/** Legacy authoring default, kept for old files. Studio now adds loose frames at 200 ms. */
+		frameDuration: z.number().min(1).max(6e4).optional(),
+		/** Playback overrides for authored frames; sheets retain their own fps/offset overrides. */
+		frameOffset: z.number().int().min(0).max(4095).optional(),
+		randomStart: z.boolean().optional(),
+		/** Sprite source playback (for edited sheets; loose frames use `playback`). */
+		framePlayback: z.enum([
+			"loop",
+			"once",
+			"ping-pong"
+		]).optional(),
+		/** Per-clip placement overrides; absent follows the Sprite's settings. */
+		spriteOverrides: z.record(Id, z.strictObject({
+			playback: z.enum([
+				"loop",
+				"once",
+				"ping-pong"
+			]).optional(),
+			offset: z.number().int().min(0).max(4095).optional(),
+			randomStart: z.boolean().optional(),
+			fps: z.number().min(.1).max(120).optional()
+		})).optional(),
+		/** Visible duration in each containing clip. Left out: the sequence's current natural length. */
+		spriteLengths: z.record(Id, z.number().min(1).max(36e5)).optional(),
+		/** Where it starts playing in each containing clip, in ms (its clip bar moved). Left out: at the clip's start. */
+		spriteStarts: z.record(Id, z.number().min(0).max(36e5)).optional(),
+		/** A list of pictures, one per frame. A sprite has this or a `sheet`. */
+		frames: z.array(AnimSpriteFrameSchema).min(1).max(256).optional(),
+		/** One spritesheet picture. Its grid, speed and playback are the asset's own (set in the graphic editor). */
+		sheet: AnimSpriteSheetSchema.optional(),
+		/** Plays the frame list; a sheet uses its own playback unless `sheet.playback` says otherwise. */
+		playback: z.enum([
+			"loop",
+			"once",
+			"ping-pong"
+		]).default("loop"),
+		/** A mesh over each frame (its points are shares of the frame, so one mesh fits every frame), so it can bend. */
+		mesh: AnimMeshSchema.optional()
+	}),
+	z.strictObject({
+		...nodeBase,
+		type: z.literal("camera"),
+		/**
+		* What a camera follows (plan 035, "The camera"): the `target` layer's place (its pivot), `lag` ms ago, so the camera
+		* trails behind as a person filming would. `offset` is where the target sits in the frame, in the frame's pixels
+		* from its middle (`[-200, 0]`: left of the middle, with room ahead of it). Following, the camera's own place is
+		* left out; its turn and zoom stay its own (it does not turn with the target).
+		*/
+		follow: z.strictObject({
+			target: Id,
+			offset: z.tuple([z.number().min(-1e5).max(1e5), z.number().min(-1e5).max(1e5)]).optional(),
+			lag: z.number().min(0).max(1e4).optional()
+		}).optional(),
+		/**
+		* A layer whose edges the camera never looks past (the background), as it is placed at rest. A frame wider than the
+		* layer is kept on its middle.
+		*/
+		bounds: Id.optional()
+	})
+]);
+var AnimParamSchema = z.strictObject({
+	id: Id,
+	default: z.number(),
+	min: z.number().optional(),
+	max: z.number().optional()
+});
+var AnimLoopSchema = z.enum([
+	"loop",
+	"ping-pong",
+	"once",
+	"hold"
+]);
+/**
+* A key of a mesh's bend (FFD): at `t`, how far each point of the picture's mesh is moved from where it rests, as shares
+* of the picture (as the points are), in the order of the mesh's points. Between keys each point moves eased by the
+* earlier key's `ease`, as a track does.
+*/
+var AnimDeformKeySchema = z.strictObject({
+	t: z.number().min(0).max(36e5),
+	offsets: z.array(z.tuple([z.number().min(-10).max(10), z.number().min(-10).max(10)])).max(2e3),
+	ease: AnimEasingSchema.optional(),
+	curve: AnimCurveSchema.optional()
+});
+var AnimClipSchema = z.strictObject({
+	id: Id,
+	loop: AnimLoopSchema,
+	/** Length in ms. */
+	length: z.number().min(1).max(36e5),
+	/**
+	* A looping clip: what the nested animations in it do each time round. `restart`: they start over with it (their
+	* Start waits again, their Repeat counts again, their State keys play from the first), as the timeline shows, for a
+	* clip that tells a story. `play-on` (and left out): they keep running across the loop and their Start delays them
+	* only the first time, for a backdrop (wheels, horses). Other loops ignore it. New clips are made with `restart`.
+	*/
+	nestedOnLoop: z.enum(["restart", "play-on"]).optional(),
+	/** Tracks by node id. */
+	tracks: z.record(Id, AnimNodeTracksSchema),
+	markers: z.array(z.strictObject({
+		t: z.number().min(0).max(36e5),
+		name: Id
+	})).max(200).optional(),
+	/** Bends of meshed pictures, by node id: keys of point offsets (FFD). */
+	deform: z.record(Id, z.array(AnimDeformKeySchema).max(500)).optional(),
+	/**
+	* The frames of Sprite layers in this clip, by node id (plan 035, "Frame animation"): laid end to end from the clip's
+	* start, each for its `duration`; the last holds to the clip's end, and the clip's loop plays them round. A Sprite
+	* omitted here plays its own `frames` or `sheet` at its own speed. An explicit empty list shows nothing.
+	*/
+	frames: z.record(Id, z.array(AnimSpriteFrameSchema).max(256)).optional(),
+	/**
+	* Travel speed in pixels a second (0 standing, 120 walking, -120 walking back), keyed and eased like a track. The
+	* player adds it up over time (exactly, through the easings) into the `distance` parameter, so everything that follows
+	* `distance` (Scroll, Parallax, Wheel spin) speeds up, slows and reverses with it. A `distance` set from outside (a
+	* game) wins.
+	*/
+	travel: track.optional(),
+	/**
+	* Parameter values keyed over the clip (wind rising, then dropping), by parameter id: the keys are the values
+	* themselves, held or eased. A value set from outside wins.
+	*/
+	params: z.record(Id, track).optional(),
+	/**
+	* The generators that made this clip's motion and the settings they were made with (an editor's note, so Generate
+	* opens with them again; players ignore it): `by` the generator (`run`, `follow`), `layer` the one it worked on, for
+	* a generator that works on a layer.
+	*/
+	generated: z.array(z.strictObject({
+		by: z.string().min(1).max(40),
+		layer: Id.optional(),
+		settings: z.record(z.string().max(40), z.union([z.number().min(-1e6).max(1e6), z.string().max(80)]))
+	})).max(32).optional()
+});
+var AnimStateSchema = z.strictObject({
+	id: Id,
+	clip: Id,
+	/** Ms to fade from the state before into this one (0 or left out: a cut). */
+	blend: z.number().min(0).max(1e4).optional(),
+	/** The state to go to when this state's clip has played to its end (a clip that loops never ends). */
+	next: Id.optional(),
+	/**
+	* How fast the character travels in this state, in pixels a second the way it faces (0 standing, about 120 walking,
+	* 400 running; going back is the Facing key's job, so never below 0). A clip holding this animation and keying its states, with no travel speed keyed,
+	* travels at it (see `stateTravelDistance`). Walk and Run write it from their stride.
+	*/
+	speed: z.number().min(0).max(1e5).optional(),
+	/** Other clips that play at the same time and take over some nodes (and what hangs under them) from `clip`. */
+	layers: z.array(z.strictObject({
+		clip: Id,
+		nodes: z.array(Id).min(1).max(256)
+	})).max(8).optional()
+});
+/**
+* A skin is a look: the picture for some slots, whether the sprite is mirrored, and small changes to the rest pose of
+* some nodes (a front view with the shoulders closer together). A game wears one or several, the last one winning.
+*/
+var AnimSkinSchema = z.strictObject({
+	id: Id,
+	/** Mirror left to right (a side view that also serves for the other way). Left out: the skins before decide. */
+	mirror: z.boolean().optional(),
+	pictures: z.record(Id, AssetRef).optional(),
+	/** Added to a node's rest place and turn. */
+	rest: z.record(Id, z.strictObject({
+		x: z.number().min(-1e5).max(1e5).optional(),
+		y: z.number().min(-1e5).max(1e5).optional(),
+		rotation: z.number().min(-3600).max(3600).optional()
+	})).optional()
+});
+/**
+* What an animation is made for. `standard` allows everything; `sprite` is a game object (named so in the Studio,
+* to keep "sprite" for the layer: a character, a door, a tree with states), which takes no camera, screen effects or scrolling, and no sound, video or text layers once the format has
+* them; `effect` is something a game or scene spawns, plays once and removes (a sword slice, a hit spark), which takes
+* none of those either, nor states, skins, travel or a ground line, but may have emitters; `frames` is a **Sprite**
+* (the library's frame animation, plan 035 step 5): one Sprite layer and nothing else, edited in the focused Sprite
+* editor and inserted into scenes as any animation is. Nothing is removed for the profile: `profileIssues` (in the
+* animation package) names what it does not allow.
+*/
+var ANIMATION_PROFILES = [
+	"standard",
+	"sprite",
+	"effect",
+	"frames"
+];
+/**
+* Gravity for a character about 200 pixels tall: real gravity at about 110 pixels to the metre, a little stronger, as
+* games make it so jumps feel quick.
+*/
+var DEFAULT_GRAVITY = 1200;
+/** How high a jump goes, in pixels, when the animation says nothing. */
+var DEFAULT_JUMP = 60;
+var gravityOf = (doc) => doc.physics?.gravity ?? 1200;
+var jumpHeightOf = (doc) => doc.physics?.jump ?? 60;
+/** The profile of a document; one that names none is standard. */
+var animationProfile = (doc) => doc.profile ?? "standard";
+/**
+* A two-bone IK constraint (a leg: thigh and shin; an arm: arm and forearm). Every time the pose is worked out, the two
+* bones are turned so the tip of the lower one reaches the `target` node, wherever that is then. The target is a node
+* of its own (an anchor placed outside the body, so moving the hips does not move it): moving or keying it moves the
+* limb. `bend` is the side the joint bends to (1 or -1, as the solver counts), and `mix` how much of the constraint
+* applies, from 0 (the bones keep their own turns) to 1 (the default).
+*/
+var AnimIkConstraintSchema = z.strictObject({
+	id: Id,
+	type: z.literal("ik"),
+	/** The upper bone, then the lower one, which must be inside the upper. */
+	bones: z.tuple([Id, Id]),
+	target: Id,
+	bend: z.union([z.literal(1), z.literal(-1)]),
+	mix: z.number().min(0).max(1).optional(),
+	/**
+	* A bone inside the lower one (a foot) that keeps the turn of the target: it is turned so its direction in the picture
+	* is the target's, however the leg bends. Turn the target to turn the foot (a heel lifting in a kick).
+	*/
+	foot: Id.optional()
+});
+/**
+* A layer that follows a path (plan 035, "Paths"): `node` sits on the `path` layer at a share of the path's length (0
+* its start, 1 its end): the layer's keyed `progress` track, or with no keys this `progress`. A closed path wraps
+* round (0 to 3 is three laps); an open one stops at its ends. The layer's own x and y are added on top, in its
+* parent's pixels (0, 0 sits on the path), and with `turn` it turns with the path, its own rotation added.
+*/
+var AnimPathConstraintSchema = z.strictObject({
+	id: Id,
+	type: z.literal("path"),
+	node: Id,
+	path: Id,
+	progress: z.number().min(-1e3).max(1e3).optional(),
+	turn: z.literal(true).optional()
+});
+var AnimConstraintSchema = z.discriminatedUnion("type", [AnimIkConstraintSchema, AnimPathConstraintSchema]);
+/** The IK constraints of a document (the others make layers follow paths). */
+var ikConstraintsOf = (doc) => (doc.constraints ?? []).filter((c) => c.type === "ik");
+/** Every layer a constraint names. */
+var constraintNodes = (c) => c.type === "ik" ? [
+	...c.bones,
+	c.target,
+	...c.foot ? [c.foot] : []
+] : [c.node, c.path];
+/**
+* Nested animations (plan 038): an animation can keep other animations inside itself, in `parts`, and an instance plays
+* one by a `src` of `part:<id>`. A part is a whole animation with its own layers, clips and (its own) parts, so it has
+* its own timeline; it is saved with the file it is in, and is not an asset until it is exported to the Library.
+*/
+var PART_PREFIX = "part:";
+/** The `src` of an instance that plays the part `id`. */
+var partRef = (id) => `${PART_PREFIX}${id}`;
+/** The part id an instance `src` names, or null when it names a Library animation. */
+var partIdOf = (src) => src.startsWith("part:") ? src.slice(5) : null;
+/** How many animations may be inside each other (the root is the first). */
+var MAX_PART_DEPTH = 5;
+var MAX_PARTS = 32;
+var AnimationDocSchema = z.strictObject({
+	format: z.literal(ANIMATION_DOC_FORMAT),
+	version: z.literal(1),
+	size: z.strictObject({
+		w: z.number().min(1).max(1e5),
+		h: z.number().min(1).max(1e5)
+	}),
+	/** Left out means `standard`. */
+	profile: z.enum(ANIMATION_PROFILES).optional(),
+	/** Images retained by the frame editor independently of timeline occurrences. */
+	frameSources: z.array(AssetRef).max(1e4).optional(),
+	/**
+	* A ground line: the y, in the animation's pixels, that things stand on. Left out means there is none. It is a
+	* reference in the editor (drawn on the stage, a snap target, what Land works to), not something the player draws.
+	*/
+	ground: z.number().min(-1e5).max(1e5).optional(),
+	/**
+	* How far below the ground line Land puts the lowest point of the art, in pixels (negative: above it). Art has
+	* soft edges, shadows and empty margins, so what looks like standing is set here once, by eye.
+	*/
+	groundOffset: z.number().min(-1e3).max(1e3).optional(),
+	/**
+	* Which way the character was drawn facing. Left out: right. An animation placed in another faces right when told
+	* Right and left when told Left whichever way it was drawn, mirrored as needed.
+	*/
+	faces: z.enum(["right", "left"]).optional(),
+	/** Optional frame rate for snapping in the editor. Playback is by time, never by frame. */
+	fps: z.number().min(1).max(240).optional(),
+	/**
+	* How the character moves in the world, for the generators, the editor's preview and the game alike: `gravity` in
+	* pixels per second squared (left out: `DEFAULT_GRAVITY`), and `jump`, how high a jump goes in pixels (left out:
+	* `DEFAULT_JUMP`). A jump that leaves the moving to the game plays its states while the game launches the character
+	* fast enough to reach `jump` and lets `gravity` bring it down.
+	*/
+	physics: z.strictObject({
+		gravity: z.number().min(1).max(1e5).optional(),
+		jump: z.number().min(0).max(1e5).optional()
+	}).optional(),
+	params: z.array(AnimParamSchema).max(64).optional(),
+	/** The layers. An animation may have none yet (Blank starts empty). */
+	nodes: z.array(AnimNodeSchema).max(2e3),
+	clips: z.array(AnimClipSchema).max(64).optional(),
+	states: z.array(AnimStateSchema).max(64).optional(),
+	skins: z.array(AnimSkinSchema).max(64).optional(),
+	constraints: z.array(AnimConstraintSchema).max(64).optional(),
+	/** The animations kept inside this one, by id (see `PART_PREFIX`). */
+	get parts() {
+		return z.record(Id, AnimationDocSchema).optional();
+	}
+}).superRefine((doc, ctx) => {
+	const issue = (message, path) => ctx.addIssue({
+		code: "custom",
+		message,
+		path
+	});
+	if (Object.keys(doc.parts ?? {}).length > 32) issue(`At most 32 animations inside one.`, ["parts"]);
+	if (partDepth(doc) > 5) issue(`Animations can be nested 5 deep at most.`, ["parts"]);
+	doc.nodes.forEach((node, i) => {
+		const id = node.type === "instance" || node.type === "emitter" && node.particles === "animation" ? partIdOf(node.src ?? "") : null;
+		if (id !== null && !(doc.parts && id in doc.parts)) issue(`The animation "${id}" is not inside this one.`, [
+			"nodes",
+			i,
+			"src"
+		]);
+		if ((id !== null && node.type === "emitter" ? doc.parts?.[id] : void 0)?.nodes.some((n) => n.type === "emitter")) issue(`The animation "${id}" holds an emitter, so it cannot be a particle.`, [
+			"nodes",
+			i,
+			"src"
+		]);
+	});
+	const nodes = /* @__PURE__ */ new Map();
+	doc.nodes.forEach((node, i) => {
+		if (nodes.has(node.id)) issue(`Node "${node.id}" is used twice.`, [
+			"nodes",
+			i,
+			"id"
+		]);
+		nodes.set(node.id, node);
+	});
+	const roles = /* @__PURE__ */ new Set();
+	doc.nodes.forEach((node, i) => {
+		const role = node.type === "bone" || node.type === "anchor" ? node.role : void 0;
+		if (role === void 0) return;
+		if (roles.has(role)) issue(`The role "${role}" is on two nodes.`, [
+			"nodes",
+			i,
+			"role"
+		]);
+		roles.add(role);
+	});
+	doc.nodes.forEach((node, i) => {
+		if (node.type === "sprite" && !node.frames && !node.sheet && doc.profile !== "frames" && !doc.clips?.some((clip) => clip.frames?.[node.id] !== void 0)) issue(`Sprite "${node.id}" needs frames or a sheet.`, ["nodes", i]);
+		if (node.type === "emitter" && node.form === void 0 && node.src === void 0) issue(`Emitter "${node.id}" needs a picture, an animation or a shape.`, ["nodes", i]);
+		if (node.type === "emitter" && node.particles === "animation" && node.src === void 0) issue(`Emitter "${node.id}" needs the animation its particles are.`, [
+			"nodes",
+			i,
+			"src"
+		]);
+		if (node.type === "emitter" && emitterCapacity(node) > 256) issue(`Emitter "${node.id}" would keep more than 256 particles alive.`, ["nodes", i]);
+		if (node.type === "emitter" && node.parent !== void 0 && nodes.get(node.parent)?.type === "emitter") issue("An emitter holds no layers.", [
+			"nodes",
+			i,
+			"parent"
+		]);
+		if (node.parent !== void 0 && nodes.get(node.parent)?.type === "camera") issue("A camera holds no layers.", [
+			"nodes",
+			i,
+			"parent"
+		]);
+		if (node.type !== "camera") return;
+		if (doc.nodes.findIndex((n) => n.type === "camera") !== i) issue("An animation has one camera.", ["nodes", i]);
+		const target = node.follow?.target;
+		if (target !== void 0 && (target === node.id || !nodes.has(target))) issue(`The camera cannot follow "${target}".`, [
+			"nodes",
+			i,
+			"follow",
+			"target"
+		]);
+		if (node.bounds !== void 0 && (node.bounds === node.id || !nodes.has(node.bounds))) issue(`The camera cannot be kept inside "${node.bounds}".`, [
+			"nodes",
+			i,
+			"bounds"
+		]);
+	});
+	const hasCamera = doc.nodes.some((n) => n.type === "camera");
+	const params = /* @__PURE__ */ new Set();
+	(doc.params ?? []).forEach((p, i) => {
+		if (params.has(p.id)) issue(`Parameter "${p.id}" is used twice.`, [
+			"params",
+			i,
+			"id"
+		]);
+		params.add(p.id);
+	});
+	doc.nodes.forEach((node, i) => {
+		if (node.parent !== void 0 && !nodes.has(node.parent)) issue(`Parent "${node.parent}" does not exist.`, [
+			"nodes",
+			i,
+			"parent"
+		]);
+		node.behaviors?.forEach((b, j) => {
+			const param = behaviorParam(b);
+			const byCamera = b.type === "scroll" && b.param === "camera" && hasCamera;
+			if (param && !params.has(param.id) && !byCamera) issue(`Parameter "${param.id}" does not exist.`, [
+				"nodes",
+				i,
+				"behaviors",
+				j,
+				param.field
+			]);
+		});
+		const seen = /* @__PURE__ */ new Set([node.id]);
+		for (let p = node.parent; p !== void 0; p = nodes.get(p)?.parent) {
+			if (seen.has(p)) {
+				issue(`Node "${node.id}" is its own ancestor.`, [
+					"nodes",
+					i,
+					"parent"
+				]);
+				break;
+			}
+			seen.add(p);
+		}
+	});
+	const slots = /* @__PURE__ */ new Set();
+	doc.nodes.forEach((node, i) => {
+		if (node.type !== "image" || node.slot === void 0) return;
+		if (slots.has(node.slot)) issue(`Slot "${node.slot}" is used twice.`, [
+			"nodes",
+			i,
+			"slot"
+		]);
+		slots.add(node.slot);
+	});
+	const skins = /* @__PURE__ */ new Set();
+	(doc.skins ?? []).forEach((skin, i) => {
+		if (skins.has(skin.id)) issue(`Skin "${skin.id}" is used twice.`, [
+			"skins",
+			i,
+			"id"
+		]);
+		skins.add(skin.id);
+		for (const slot of Object.keys(skin.pictures ?? {})) if (!slots.has(slot)) issue(`Slot "${slot}" does not exist.`, [
+			"skins",
+			i,
+			"pictures",
+			slot
+		]);
+		for (const id of Object.keys(skin.rest ?? {})) if (!nodes.has(id)) issue(`Node "${id}" does not exist.`, [
+			"skins",
+			i,
+			"rest",
+			id
+		]);
+	});
+	const constraints = /* @__PURE__ */ new Set();
+	(doc.constraints ?? []).forEach((c, i) => {
+		if (constraints.has(c.id)) issue(`Constraint "${c.id}" is used twice.`, [
+			"constraints",
+			i,
+			"id"
+		]);
+		constraints.add(c.id);
+		if (c.type === "path") {
+			for (const id of [c.node, c.path]) if (!nodes.has(id)) issue(`Node "${id}" does not exist.`, ["constraints", i]);
+			if (nodes.has(c.path) && nodes.get(c.path)?.type !== "path") issue(`"${c.path}" is not a path.`, [
+				"constraints",
+				i,
+				"path"
+			]);
+			if (c.node === c.path) issue("A path cannot follow itself.", [
+				"constraints",
+				i,
+				"node"
+			]);
+			for (let p = nodes.get(c.path)?.parent; p !== void 0; p = nodes.get(p)?.parent) if (p === c.node) {
+				issue("The path cannot be inside the layer that follows it.", [
+					"constraints",
+					i,
+					"path"
+				]);
+				break;
+			}
+			if ((doc.constraints ?? []).some((o, j) => j < i && o.type === "path" && o.node === c.node)) issue(`"${c.node}" already follows a path.`, [
+				"constraints",
+				i,
+				"node"
+			]);
+			return;
+		}
+		const [upper, lower] = c.bones;
+		for (const id of [
+			upper,
+			lower,
+			c.target
+		]) if (!nodes.has(id)) issue(`Node "${id}" does not exist.`, ["constraints", i]);
+		if (nodes.get(upper)?.type !== "bone" || nodes.get(lower)?.type !== "bone") issue("An IK constraint turns bones.", [
+			"constraints",
+			i,
+			"bones"
+		]);
+		else if (nodes.get(lower)?.parent !== upper) issue(`Bone "${lower}" must be inside "${upper}".`, [
+			"constraints",
+			i,
+			"bones"
+		]);
+		if (c.foot !== void 0 && nodes.get(c.foot)?.parent !== lower) issue(`Bone "${c.foot}" must be inside "${lower}".`, [
+			"constraints",
+			i,
+			"foot"
+		]);
+		for (let p = nodes.get(c.target)?.parent; p !== void 0; p = nodes.get(p)?.parent) if (p === upper || p === lower) {
+			issue("The target cannot be inside the bones it moves.", [
+				"constraints",
+				i,
+				"target"
+			]);
+			break;
+		}
+	});
+	const clips = /* @__PURE__ */ new Set();
+	(doc.clips ?? []).forEach((clip, i) => {
+		if (clips.has(clip.id)) issue(`Clip "${clip.id}" is used twice.`, [
+			"clips",
+			i,
+			"id"
+		]);
+		clips.add(clip.id);
+		for (const id of Object.keys(clip.tracks)) if (!nodes.has(id)) issue(`Node "${id}" does not exist.`, [
+			"clips",
+			i,
+			"tracks",
+			id
+		]);
+		for (const id of Object.keys(clip.params ?? {})) if (!params.has(id)) issue(`Parameter "${id}" does not exist.`, [
+			"clips",
+			i,
+			"params",
+			id
+		]);
+		for (const id of Object.keys(clip.frames ?? {})) if (nodes.get(id)?.type !== "sprite") issue(`Sprite "${id}" does not exist.`, [
+			"clips",
+			i,
+			"frames",
+			id
+		]);
+	});
+	(doc.states ?? []).forEach((state, i) => {
+		if (!clips.has(state.clip)) issue(`Clip "${state.clip}" does not exist.`, [
+			"states",
+			i,
+			"clip"
+		]);
+		state.layers?.forEach((layer, j) => {
+			if (!clips.has(layer.clip)) issue(`Clip "${layer.clip}" does not exist.`, [
+				"states",
+				i,
+				"layers",
+				j,
+				"clip"
+			]);
+			layer.nodes.forEach((id, k) => {
+				if (!nodes.has(id)) issue(`Node "${id}" does not exist.`, [
+					"states",
+					i,
+					"layers",
+					j,
+					"nodes",
+					k
+				]);
+			});
+		});
+		if (state.next !== void 0 && !(doc.states ?? []).some((s) => s.id === state.next)) issue(`State "${state.next}" does not exist.`, [
+			"states",
+			i,
+			"next"
+		]);
+	});
+});
+/** How many animations are inside each other from this one down: 1 with no parts. */
+function partDepth(doc) {
+	let deepest = 0;
+	for (const part of Object.values(doc.parts ?? {})) deepest = Math.max(deepest, partDepth(part));
+	return 1 + deepest;
+}
+/**
+* Every asset name an animation uses: its pictures (image layers, emitters' particles, sprite frames and sheets, the
+* frames each clip gives a sprite, skin pictures) and the animations inside it (instances). A picture missed here
+* would look unused and could be deleted (a draft frame, plan 035), so every place a picture is named is read. For usage tracking: what may not be deleted while this animation holds it.
+*/
+function animationAssetRefs(doc) {
+	if (doc.format === "vortex-frame-animation") return [.../* @__PURE__ */ new Set([...doc.frameSources ?? [], ...doc.frames.map((frame) => frame.src)])];
+	const found = new Set(doc.frameSources);
+	for (const node of doc.nodes) {
+		if (node.type === "emitter" && (node.form !== void 0 || node.src === void 0)) continue;
+		if ((node.type === "instance" || node.type === "emitter") && partIdOf(node.src) !== null) continue;
+		if (node.type === "image" || node.type === "instance" || node.type === "emitter") found.add(node.src);
+		else if (node.type === "sprite") {
+			if (node.sheet) found.add(node.sheet.src);
+			for (const frame of node.frames ?? []) found.add(frame.src);
+		}
+	}
+	for (const clip of doc.clips ?? []) for (const frames of Object.values(clip.frames ?? {})) for (const frame of frames) found.add(frame.src);
+	for (const skin of doc.skins ?? []) for (const src of Object.values(skin.pictures ?? {})) found.add(src);
+	for (const part of Object.values(doc.parts ?? {})) for (const src of animationAssetRefs(part)) found.add(src);
+	return [...found];
+}
+/**
+* A copy of the animation with the asset references in `map` (reference to reference) replaced, and how many were. The
+* places are the ones `animationAssetRefs` reads: picture and instance sources, a sprite's sheet and frames (its own and
+* each clip's), and what a skin puts in a slot. The original is not changed.
+*/
+function mapAnimationAssetRefs(doc, map) {
+	const next = structuredClone(doc);
+	let changed = 0;
+	const swap = (ref) => {
+		const to = map.get(ref);
+		if (to === void 0 || to === ref) return ref;
+		changed++;
+		return to;
+	};
+	const walk = (d) => {
+		if (d.frameSources) d.frameSources = d.frameSources.map(swap);
+		for (const node of d.nodes) {
+			if (node.type === "emitter" && (node.form !== void 0 || node.src === void 0)) continue;
+			if ((node.type === "instance" || node.type === "emitter") && partIdOf(node.src) !== null) continue;
+			if (node.type === "image" || node.type === "instance" || node.type === "emitter") node.src = swap(node.src);
+			else if (node.type === "sprite") {
+				if (node.sheet) node.sheet.src = swap(node.sheet.src);
+				for (const frame of node.frames ?? []) frame.src = swap(frame.src);
+			}
+		}
+		for (const clip of d.clips ?? []) for (const frames of Object.values(clip.frames ?? {})) for (const frame of frames) frame.src = swap(frame.src);
+		for (const skin of d.skins ?? []) for (const slot of Object.keys(skin.pictures ?? {})) skin.pictures[slot] = swap(skin.pictures[slot]);
+		for (const part of Object.values(d.parts ?? {})) walk(part);
+	};
+	if (next.format === "vortex-frame-animation") {
+		if (next.frameSources) next.frameSources = next.frameSources.map(swap);
+		for (const frame of next.frames) frame.src = swap(frame.src);
+	} else walk(next);
+	return {
+		doc: next,
+		changed
+	};
+}
+/** The colors the editor offers for bones; the first is how an uncolored bone is drawn. */
+var BONE_COLORS = {
+	blue: "#6eaaff",
+	green: "#4ade80",
+	red: "#f87171",
+	yellow: "#facc15",
+	violet: "#a78bfa"
+};
+/** The color a skeleton gives a bone by its name: "-l" (left of the screen) green, "-r" red, the middle yellow. */
+function defaultBoneColor(id) {
+	if (/-l(-|$)/.test(id)) return BONE_COLORS.green;
+	if (/-r(-|$)/.test(id)) return BONE_COLORS.red;
+	return BONE_COLORS.yellow;
+}
+//#endregion
+//#region ../schema/src/frameAnimationDoc.ts
+var Point = z.tuple([z.number().min(-1e5).max(1e5), z.number().min(-1e5).max(1e5)]);
+var Size = z.tuple([z.number().min(1).max(1e5), z.number().min(1).max(1e5)]);
+/** A frame sequence is a file of its own: no layers, clips, states or scene transforms. */
+var FrameAnimationDocSchema = z.strictObject({
+	format: z.literal("vortex-frame-animation"),
+	version: z.literal(1),
+	canvas: Size,
+	origin: Point,
+	frames: z.array(AnimSpriteFrameSchema).max(256),
+	/** Source images retained for authoring, even when no timeline frame currently uses them. */
+	frameSources: z.array(AnimSpriteFrameSchema.shape.src).max(1e4).optional(),
+	playback: z.enum([
+		"loop",
+		"once",
+		"ping-pong"
+	]),
+	randomStart: z.boolean().optional(),
+	fps: z.number().min(1).max(240).optional(),
+	pivot: z.tuple([z.number().min(0).max(1), z.number().min(0).max(1)]).optional(),
+	/** Optional common drawing size, retained when converting a legacy Frames layer. */
+	imageSize: Size.optional()
+});
+var AnimationAssetDocSchema = z.union([FrameAnimationDocSchema, AnimationDocSchema]);
+function emptyFrameAnimation(canvas = [256, 256]) {
+	return {
+		format: "vortex-frame-animation",
+		version: 1,
+		canvas,
+		origin: [canvas[0] / 2, canvas[1] / 2],
+		frames: [],
+		playback: "loop"
+	};
+}
+function frameAnimationLength(doc) {
+	const total = doc.frames.reduce((sum, frame) => sum + frame.duration, 0);
+	return doc.playback === "ping-pong" && doc.frames.length > 1 ? 2 * total - doc.frames[0].duration - doc.frames.at(-1).duration : total;
+}
+/** Render/import adapter only. This scene is never the stored Frame animation file or its editor's state. */
+function frameAnimationView(doc) {
+	return {
+		format: "vortex-animation",
+		version: 1,
+		profile: "frames",
+		...doc.frameSources ? { frameSources: doc.frameSources } : {},
+		size: {
+			w: doc.canvas[0],
+			h: doc.canvas[1]
+		},
+		...doc.fps === void 0 ? {} : { fps: doc.fps },
+		nodes: [frameAnimationNode(doc)],
+		clips: [{
+			id: "main",
+			length: Math.max(1, Math.min(36e5, frameAnimationLength(doc))),
+			loop: doc.playback === "once" ? "once" : "loop",
+			tracks: {}
+		}]
+	};
+}
+function frameAnimationNode(doc) {
+	return {
+		id: "frames",
+		type: "sprite",
+		playback: doc.playback,
+		x: doc.origin[0],
+		y: doc.origin[1],
+		frameCanvas: doc.canvas,
+		frameOrigin: doc.origin,
+		...doc.frames.length ? { frames: doc.frames } : {},
+		...doc.randomStart === void 0 ? {} : { randomStart: doc.randomStart },
+		...doc.pivot ? { pivot: doc.pivot } : {},
+		...doc.imageSize ? { size: doc.imageSize } : {}
+	};
+}
+/** Lossless conversion of the former single-layer `frames` documents. Rich scenes are never silently flattened. */
+function legacyFrameAnimation(doc) {
+	if (doc.profile !== "frames" || doc.nodes.length !== 1 || (doc.clips?.length ?? 0) > 1 || doc.parts || doc.constraints?.length || doc.states?.length || doc.skins?.length || doc.params?.length) return null;
+	const node = doc.nodes[0];
+	const clip = doc.clips?.[0];
+	if (node.type !== "sprite" || node.mesh || node.parent || clip && Object.keys(clip.tracks).length) return null;
+	const rootFields = /* @__PURE__ */ new Set([
+		"format",
+		"version",
+		"profile",
+		"size",
+		"nodes",
+		"clips",
+		"fps",
+		"frameSources"
+	]);
+	const nodeFields = /* @__PURE__ */ new Set([
+		"id",
+		"type",
+		"playback",
+		"frames",
+		"sheet",
+		"frameCanvas",
+		"frameOrigin",
+		"x",
+		"y",
+		"pivot",
+		"size",
+		"framePlayback",
+		"randomStart"
+	]);
+	const clipFields = /* @__PURE__ */ new Set([
+		"id",
+		"loop",
+		"length",
+		"tracks",
+		"frames",
+		"nestedOnLoop"
+	]);
+	if (Object.keys(doc).some((key) => !rootFields.has(key)) || Object.keys(node).some((key) => !nodeFields.has(key)) || clip && Object.keys(clip).some((key) => !clipFields.has(key))) return null;
+	const frames = clip?.frames?.[node.id] ?? node.frames ?? [];
+	if (!frames.length && node.sheet) return null;
+	const canvas = node.frameCanvas ?? [doc.size.w, doc.size.h];
+	return {
+		...emptyFrameAnimation([...canvas]),
+		origin: node.frameOrigin ? [...node.frameOrigin] : [canvas[0] / 2, canvas[1] / 2],
+		frames: frames.map((frame) => ({ ...frame })),
+		...doc.frameSources ? { frameSources: [...doc.frameSources] } : {},
+		playback: node.framePlayback ?? node.sheet?.playback ?? node.playback,
+		...node.randomStart === void 0 ? {} : { randomStart: node.randomStart },
+		...doc.fps === void 0 ? {} : { fps: doc.fps },
+		...node.pivot ? { pivot: [...node.pivot] } : {},
+		...node.size ? { imageSize: [...node.size] } : {}
+	};
+}
+function animationView(doc) {
+	return doc.format === "vortex-frame-animation" ? frameAnimationView(doc) : doc;
+}
+function parseAnimationAsset(text) {
+	try {
+		const parsed = AnimationAssetDocSchema.safeParse(JSON.parse(text));
+		return parsed.success ? parsed.data : null;
+	} catch {
+		return null;
+	}
+}
+//#endregion
+//#region ../schema/src/animationClipboard.ts
+/** What copying layers or keys in the animation editor puts on the clipboard, as JSON text (plan 035). */
+var LayerClipboardSchema = z.strictObject({
+	format: z.literal("vortex-animation-layers"),
+	version: z.literal(1),
+	nodes: z.array(AnimNodeSchema).min(1).max(2e3),
+	clips: z.array(z.strictObject({
+		id: Id,
+		length: z.number().min(1).max(36e5),
+		loop: AnimLoopSchema,
+		tracks: z.record(Id, AnimNodeTracksSchema),
+		/** The copied Sprites' frames in this clip, by node id. */
+		frames: z.record(Id, z.array(AnimSpriteFrameSchema).min(1).max(256)).optional()
+	})).max(64),
+	/** The animations kept inside the copied animation layers (instances of `part:<id>`), by id. */
+	parts: z.record(Id, AnimationDocSchema).optional()
+});
+var KeyClipboardSchema = z.strictObject({
+	format: z.literal("vortex-animation-keys"),
+	version: z.literal(1),
+	keys: z.array(z.strictObject({
+		node: Id,
+		track: z.enum(ANIM_TRACKS),
+		/** ms after the earliest copied key. */
+		dt: z.number().min(0).max(36e5),
+		value: z.number(),
+		ease: AnimEasingSchema.optional(),
+		curve: AnimCurveSchema.optional()
+	})).max(2e3),
+	/** A mesh's bend keys (FFD): every point's offset, as shares of the picture. */
+	bends: z.array(z.strictObject({
+		node: Id,
+		dt: z.number().min(0).max(36e5),
+		offsets: z.array(z.tuple([z.number().min(-10).max(10), z.number().min(-10).max(10)])).max(2e3),
+		ease: AnimEasingSchema.optional(),
+		curve: AnimCurveSchema.optional()
+	})).max(500).optional(),
+	/** A nested animation's State keys: the state each names. */
+	states: z.array(z.strictObject({
+		node: Id,
+		dt: z.number().min(0).max(36e5),
+		state: Id,
+		restart: z.literal(true).optional()
+	})).max(500).optional()
+}).refine((b) => b.keys.length > 0 || !!b.bends?.length || !!b.states?.length, { message: "Nothing was copied." });
+//#endregion
+//#region ../schema/src/animationTemplates.ts
+/**
+* The starting points of the New animation menu (plan 035). Each is a small, valid document with no pictures yet:
+* the editor fills it in. Names avoid "Scene", which stories and plan 032 already use.
+*/
+var ANIMATION_TEMPLATES = [
+	"blank",
+	"character",
+	"skeleton",
+	"prop",
+	"composition",
+	"sinRig"
+];
+var isAnimationTemplate = (value) => typeof value === "string" && ANIMATION_TEMPLATES.includes(value);
+var head = {
+	format: ANIMATION_DOC_FORMAT,
+	version: 1
+};
+/**
+* Gives every bone of a skeleton its side's color (see `defaultBoneColor`), and every bone and anchor whose id is a role
+* that role, so generators find them by role (the Human preset).
+*/
+function coloredBones(nodes) {
+	const isRole = (id) => BONE_ROLES.includes(id);
+	return nodes.map((n) => {
+		const role = (n.type === "bone" || n.type === "anchor") && isRole(n.id) ? { role: n.id } : {};
+		return n.type === "bone" ? {
+			...n,
+			color: defaultBoneColor(n.id),
+			...role
+		} : n.type === "anchor" ? {
+			...n,
+			...role
+		} : n;
+	});
+}
+/**
+* A test rig: the skeleton with Sin's armor pieces already on their bones, so the editor can be tried without setting
+* each picture up by hand. The pictures are named by library name (`obj/sin-body` and so on); with those files in the
+* library as Objects they show, and without them they draw as colored boxes. Rotation is what turns an upright picture to hang
+* the way its bone points; the pivot is the joint it turns about. Sin faces left in his pictures; the skeleton's
+* "-l" is the left of the screen.
+*/
+function sinRig(skeleton) {
+	const base = structuredClone(skeleton);
+	const part = (id, parent, rotation, pivot, more = {}) => ({
+		id,
+		parent,
+		type: "image",
+		src: `obj/${id}`,
+		...more.x ? { x: more.x } : {},
+		rotation,
+		scale: more.scale ?? .16,
+		pivot
+	});
+	const top = [.5, 0];
+	const bottom = [.5, 1];
+	const parts = [
+		part("sin-left-thigh", "thigh-l", -90, top),
+		part("sin-left-lower-leg", "shin-l", -90, top),
+		part("sin-right-thigh", "thigh-r", -90, top),
+		part("sin-right-lower-leg", "shin-r", -90, top),
+		part("sin-body", "spine", 90, bottom, {
+			x: -24,
+			scale: .2
+		}),
+		part("sin-head", "head", 90, bottom, { x: -14 }),
+		part("sin-left-upper-arm", "arm-l", -100, top),
+		part("sin-left-forearm", "forearm-l", -100, top),
+		part("sin-right-upper-arm", "arm-r", -80, top),
+		part("sin-right-forearm", "forearm-r", -80, top),
+		{ ...part("sin-sword", "hand-r", -170, [.1, .5]) }
+	];
+	const feet = base.nodes.map((n) => n.id === "foot-l" || n.id === "foot-r" ? {
+		...n,
+		rotation: 90,
+		length: 26
+	} : n);
+	return {
+		...base,
+		nodes: [...feet, ...parts]
+	};
+}
+var BASE_DOCS = {
+	blank: {
+		...head,
+		size: {
+			w: 640,
+			h: 360
+		},
+		nodes: []
+	},
+	character: {
+		...head,
+		size: {
+			w: 640,
+			h: 360
+		},
+		fps: 24,
+		nodes: [
+			{
+				id: "root",
+				type: "group",
+				x: 320,
+				y: 300
+			},
+			{
+				id: "body",
+				parent: "root",
+				type: "group",
+				y: -140
+			},
+			{
+				id: "torso",
+				parent: "body",
+				type: "image",
+				src: "placeholder/torso",
+				size: [44, 80]
+			},
+			{
+				id: "head",
+				parent: "body",
+				type: "group",
+				y: -40
+			},
+			{
+				id: "head-box",
+				parent: "head",
+				type: "image",
+				src: "placeholder/head",
+				size: [36, 40],
+				pivot: [.5, 1]
+			},
+			{
+				id: "arm-l",
+				parent: "body",
+				type: "group",
+				x: -26,
+				y: -34
+			},
+			{
+				id: "arm-l-box",
+				parent: "arm-l",
+				type: "image",
+				src: "placeholder/arm",
+				size: [14, 56],
+				pivot: [.5, .1]
+			},
+			{
+				id: "arm-r",
+				parent: "body",
+				type: "group",
+				x: 26,
+				y: -34
+			},
+			{
+				id: "arm-r-box",
+				parent: "arm-r",
+				type: "image",
+				src: "placeholder/arm",
+				size: [14, 56],
+				pivot: [.5, .1]
+			},
+			{
+				id: "leg-l",
+				parent: "body",
+				type: "group",
+				x: -10,
+				y: 40
+			},
+			{
+				id: "leg-l-box",
+				parent: "leg-l",
+				type: "image",
+				src: "placeholder/leg",
+				size: [16, 64],
+				pivot: [.5, .1]
+			},
+			{
+				id: "leg-r",
+				parent: "body",
+				type: "group",
+				x: 10,
+				y: 40
+			},
+			{
+				id: "leg-r-box",
+				parent: "leg-r",
+				type: "image",
+				src: "placeholder/leg",
+				size: [16, 64],
+				pivot: [.5, .1]
+			}
+		],
+		clips: [{
+			id: "idle",
+			loop: "loop",
+			length: 1e3,
+			tracks: {}
+		}, {
+			id: "walk",
+			loop: "loop",
+			length: 1e3,
+			tracks: {}
+		}],
+		states: [{
+			id: "idle",
+			clip: "idle"
+		}, {
+			id: "walk",
+			clip: "walk"
+		}]
+	},
+	skeleton: {
+		...head,
+		size: {
+			w: 640,
+			h: 360
+		},
+		fps: 24,
+		nodes: coloredBones([
+			{
+				id: "root",
+				type: "bone",
+				x: 320,
+				y: 200,
+				length: 12
+			},
+			{
+				id: "hips",
+				parent: "root",
+				type: "bone",
+				rotation: -90,
+				length: 24
+			},
+			{
+				id: "spine",
+				parent: "hips",
+				type: "bone",
+				x: 24,
+				length: 50
+			},
+			{
+				id: "neck",
+				parent: "spine",
+				type: "bone",
+				x: 50,
+				length: 14
+			},
+			{
+				id: "head",
+				parent: "neck",
+				type: "bone",
+				x: 14,
+				length: 30
+			},
+			{
+				id: "arm-l",
+				parent: "spine",
+				type: "bone",
+				x: 44,
+				y: -9,
+				rotation: -170,
+				length: 40
+			},
+			{
+				id: "forearm-l",
+				parent: "arm-l",
+				type: "bone",
+				x: 40,
+				length: 36
+			},
+			{
+				id: "hand-l",
+				parent: "forearm-l",
+				type: "anchor",
+				x: 36
+			},
+			{
+				id: "arm-r",
+				parent: "spine",
+				type: "bone",
+				x: 44,
+				y: 9,
+				rotation: 170,
+				length: 40
+			},
+			{
+				id: "forearm-r",
+				parent: "arm-r",
+				type: "bone",
+				x: 40,
+				length: 36
+			},
+			{
+				id: "hand-r",
+				parent: "forearm-r",
+				type: "anchor",
+				x: 36
+			},
+			{
+				id: "thigh-l",
+				parent: "hips",
+				type: "bone",
+				y: -9,
+				rotation: 180,
+				length: 48
+			},
+			{
+				id: "shin-l",
+				parent: "thigh-l",
+				type: "bone",
+				x: 48,
+				length: 46
+			},
+			{
+				id: "foot-l",
+				parent: "shin-l",
+				type: "bone",
+				x: 46,
+				rotation: 90,
+				length: 22
+			},
+			{
+				id: "thigh-r",
+				parent: "hips",
+				type: "bone",
+				y: 9,
+				rotation: 180,
+				length: 48
+			},
+			{
+				id: "shin-r",
+				parent: "thigh-r",
+				type: "bone",
+				x: 48,
+				length: 46
+			},
+			{
+				id: "foot-r",
+				parent: "shin-r",
+				type: "bone",
+				x: 46,
+				rotation: -90,
+				length: 22
+			}
+		]),
+		clips: [{
+			id: "idle",
+			loop: "loop",
+			length: 1e3,
+			tracks: {}
+		}, {
+			id: "walk",
+			loop: "loop",
+			length: 1e3,
+			tracks: {}
+		}],
+		states: [{
+			id: "idle",
+			clip: "idle"
+		}, {
+			id: "walk",
+			clip: "walk"
+		}]
+	},
+	prop: {
+		...head,
+		size: {
+			w: 320,
+			h: 320
+		},
+		nodes: [
+			{
+				id: "root",
+				type: "group",
+				x: 160,
+				y: 300
+			},
+			{
+				id: "part",
+				parent: "root",
+				type: "group"
+			},
+			{
+				id: "part-box",
+				parent: "part",
+				type: "image",
+				src: "placeholder/part",
+				size: [80, 120],
+				pivot: [.5, 1]
+			}
+		],
+		clips: [{
+			id: "idle",
+			loop: "loop",
+			length: 1e3,
+			tracks: {}
+		}, {
+			id: "active",
+			loop: "once",
+			length: 1e3,
+			tracks: {}
+		}],
+		states: [{
+			id: "idle",
+			clip: "idle"
+		}, {
+			id: "active",
+			clip: "active"
+		}]
+	},
+	composition: {
+		...head,
+		size: {
+			w: 1280,
+			h: 720
+		},
+		fps: 30,
+		nodes: [{
+			id: "root",
+			type: "group"
+		}, {
+			id: "camera",
+			parent: "root",
+			type: "anchor",
+			x: 640,
+			y: 360
+		}],
+		clips: [{
+			id: "main",
+			loop: "once",
+			length: 5e3,
+			tracks: {}
+		}],
+		states: [{
+			id: "main",
+			clip: "main"
+		}]
+	}
+};
+var TEMPLATE_DOCS = {
+	...BASE_DOCS,
+	sinRig: sinRig(BASE_DOCS.skeleton)
+};
+/** A fresh copy of a template, so callers can change it freely. */
+function animationTemplate(name) {
+	return structuredClone(TEMPLATE_DOCS[name]);
+}
+/** Reads text as an animation document: the parsed document, or null when it is not valid JSON or not a valid document. */
+function parseAnimationDoc(text) {
+	const parsed = parseAnimationAsset(text);
+	return parsed ? animationView(parsed) : null;
+}
 //#endregion
 //#region ../schema/src/characterChanges.ts
 /**
@@ -3446,4 +5653,4 @@ function storyDraftJsonSchema() {
 	};
 }
 //#endregion
-export { ROLE_PREFIX as $, Slot as $i, ExprChangeSchema as $n, BRIGHTNESS_MAX as $r, SCENE_CARD_MIN_MS as $t, applyCharacterChanges as A, toneLookFor as Ai, mergeCharacters as An, automaticLineMode as Ar, SceneSchema as At, spriteStartOffset as B, conditionFlags as Bi, effectiveWhen as Bn, resolveDialogPlayback as Br, BoxStyleSchema as Bt, StoryDocumentSchema as C, PortraitShowSchema as Ci, characterFullName as Cn, NarrationPresentationSchema as Cr, translationEntry as Ct, CollectionSchema as D, resolvePortraitSettings as Di, fitOf as Dn, TEXT_ALIGNMENTS as Dr, FlagDeclSchema as Dt, CollectionNodeSchema as E, resolvePortraitEmphasis as Ei, faceOf as En, SpeakerBadgeSchema as Er, DEFAULT_TRIGGER_PRESENTATION as Et, GraphicSizeSchema as F, Speed as Fi, stagePictureOf as Fn, resolveNarrationPresentation as Fr, storyScenes as Ft, ASSET_ROLES as G, FlagName as Gi, AutoplayEndStepSchema as Gn, ImageFitSchema as Gr, DEFAULT_SCENE_GAP_MS as Gt, ASSET_NOTE_MAX as H, AssetKey as Hi, leaveTarget as Hn, EASINGS as Hr, CornersSchema as Ht, SpriteSheetSchema as I, effectSettingsShape as Ii, TRANSITION_DEFAULTS as In, AutoplaySettingsSchema as Ir, triggerPresentation as It, AssetManifestSchema as J, Id as Ji, ChoiceStepSchema as Jn, SequenceDefaultsSchema as Jr, DEFAULT_SCENE_TITLE_MS as Jt, AssetEntrySchema as K, FlagValue as Ki, AutoplayStartStepSchema as Kn, ImageFocusSchema as Kr, DEFAULT_SCENE_START as Kt, spriteCell as L, resolveEffect as Li, resolveTransition as Ln, DEFAULT_AUTOPLAY_DELAY_MS as Lr, triggeredScenes as Lt, parseCharacterChanges as M, EFFECT_SPECS as Mi, portraitOf as Mn, patchNarrationPresentation as Mr, TRIGGER_PRESENTATIONS as Mt, GRAPHIC_BLEND_MODES as N, EffectName as Ni, publicCharacter as Nn, presentationForNewStep as Nr, TriggerPresentationSchema as Nt, FlagRegistrySchema as O, showsDialog as Oi, headOf as On, TEXT_POSITIONS as Or, MAX_REQUESTED_FILES as Ot, GraphicAppearanceSchema as P, Size as Pi, stageArtOf as Pn, resolveLinePresentation as Pr, TriggerSchema as Pt, ROLE_MEDIA as Q, SLOTS as Qi, EventStepSchema as Qn, BG_STYLES as Qr, NameTagStyleSchema as Qt, spriteFrame as R, ConditionSchema as Ri, transitionLength as Rn, DialogPlaybackSchema as Rr, BACKGROUND_PRESETS as Rt, MAX_DOCUMENT_BYTES as S, PortraitSettingsSchema as Si, autoFlip as Sn, NARRATION_MODES as Sr, textOf as St, ExportBundleSchema as T, TONE_LOOK as Ti, expressionNames as Tn, SPEAKER_BADGES as Tr, ContractSchema as Tt, ASSET_ORIGIN_KINDS as U, AssetRefOrEmpty as Ui, routeChain as Un, EasingSchema as Ur, DEFAULT_NAME_TAG as Ut, ASSET_KINDS as V, conditionUsesCompleted as Vi, forkBlockEnd as Vn, AnimationSchema as Vr, CORNERS as Vt, ASSET_PREFIX as W, DurationMs as Wi, routeIndex as Wn, IMAGE_FOCUS as Wr, DEFAULT_SCENE_FADE_MS as Wt, IMAGE_SIZE as X, Pos as Xi, EXPR_CHANGES as Xn, SequenceItemSchema as Xr, DEFAULT_TEXT_SPEED as Xt, HIDDEN_ROLES as Y, LangCode as Yi, DelayStepSchema as Yn, SequenceIdSchema as Yr, DEFAULT_STYLES as Yt, IMAGE_WIDTHS as Z, SCHEMA_VERSION as Zi, EndStepSchema as Zn, SequenceSchema as Zr, DEFAULT_TEXT_STYLE as Zt, validateStory as _, PORTRAIT_TONES as _i, CharacterSchema as _n, DEFAULT_NARRATION_PRESENTATION as _r, StringTableSchema as _t, stepReference as a, DEFAULT_PORTRAIT_POSITION as ai, TAG_BORDER_PRESETS as an, LineStepSchema as ar, assetSlugFromName as at, migrateStoryDocument as b, PortraitLayerSchema as bi, LooksSchema as bn, LineEntranceSchema as br, findStaleTranslations as bt, resolveSceneReset as c, FaceSideSchema as ci, TEXT_SPEED_CPS as cn, SequenceStepSchema as cr, formatAssetOriginRequest as ct, renameCharacterRefs as d, PORTRAIT_ANIMATIONS as di, TextStyleSchema as dn, TRANSITION_CHANNELS as dr, parseAssetOriginRequest as dt, StringKey as ea, BRIGHTNESS_MIN as ei, SCENE_STARTS as en, ForkRouteSchema as er, UPLOAD_ACCEPT as et, standInCharacters as f, PORTRAIT_IF_TAKEN as fi, cpsOf as fn, TRANSITION_MODES as fr, parseByteRange as ft, hasErrors as g, PORTRAIT_SHOWS as gi, CharacterHeadSchema as gn, DEFAULT_LINE_PRESENTATION as gr, StringEntrySchema as gt, eventResultFlag as h, PORTRAIT_POSITIONS as hi, CharacterFitSchema as hn, TransitionStepSchema as hr, sniffUploadType as ht, stageReference as i, ToneMood as ii, TAG_BACKGROUND_PRESETS as in, LeaveStepSchema as ir, VIDEO_WARN_BYTES as it, describeCharacterChanges as j, EFFECT_NAMES as ji, nameForLanguage as jn, lineModeIsAutomatic as jr, StorySchema as jt, ThemeSchema as k, showsStage as ki, looksOf as kn, TextPositionSchema as kr, RequestedFileSchema as kt, sceneResetOps as l, LinePortraitSchema as li, TEXT_STYLES as ln, SetStepSchema as lr, isAssetPrefix as lt, deriveContract as m, PORTRAIT_PICTURES as mi, resolveNameTag as mn, TransitionModeSchema as mr, snapImageWidth as mt, sequenceDraftJsonSchema as n, StageOpSchema as ni, SceneStartSchema as nn, GotoStepSchema as nr, UPLOAD_MAX_BYTES as nt, storyDraftJsonSchema as o, DEFAULT_PORTRAIT_SETTINGS as oi, TEXT_PRESETS as on, MarkStepSchema as or, collectAssetRoles as ot, branchingEventSteps as p, PORTRAIT_LAYERS as pi, resolveBoxStyle as pn, TransitionChannelSchema as pr, renameAssetRefs as pt, AssetKind as q, HexColor as qi, ChoiceOptionSchema as qn, ImageMotionSchema as qr, DEFAULT_SCENE_TITLE_GAP_MS as qt, sequenceItemReference as r, TONE_MOODS as ri, StorySettingsSchema as rn, HoldEndStepSchema as rr, UPLOAD_TYPES as rt, autoplayBlockAt as s, FACE_SIDES as si, TEXT_SPEEDS as sn, NarrationStepSchema as sr, forEachAssetRef as st, describeType as t, Unit as ta, BgStyleSchema as ti, SceneResetSchema as tn, ForkStepSchema as tr, UPLOAD_ACCEPT_ALL as tt, referencedCharacters as u, MAX_DIM_EXTRA as ui, TextSpeedSchema as un, StepSchema as ur, isAssetRole as ut, STORY_MIGRATIONS as v, PortraitAnimationSchema as vi, DEFAULT_HEAD as vn, LINE_ENTRANCES as vr, extractMarkupTags as vt, newStoryDocument as w, PortraitToneSchema as wi, characterIdFromName as wn, PresentationDefaultsSchema as wr, hashText as wt, parseStory as x, PortraitPictureSchema as xi, PortraitCropSchema as xn, LinePresentationSchema as xr, markupMatches as xt, SchemaVersionError as y, PortraitIfTakenSchema as yi, LOOKS as yn, LINE_MODES as yr, findMissingTranslations as yt, spriteFrameRect as z, SetOpSchema as zi, applyRoutes as zn, resolveAutoplaySettings as zr, BORDER_PRESETS as zt };
+export { ANIM_TRACKS as $, FaceSideSchema as $a, SequenceStepSchema as $i, isAssetRole as $n, TEXT_SPEED_CPS as $r, DEFAULT_FLICKER_SPEED as $t, applyCharacterChanges as A, resolveAutoplaySettings as Aa, applyRoutes as Ai, AssetEntrySchema as An, SetOpSchema as Ao, BORDER_PRESETS as Ar, MAX_PARTICLE_COLORS as At, FrameAnimationDocSchema as B, SequenceIdSchema as Ba, DelayStepSchema as Bi, UPLOAD_ACCEPT_ALL as Bn, FlagValue as Bo, DEFAULT_STYLES as Br, behaviorParam as Bt, StoryDocumentSchema as C, patchNarrationPresentation as Ca, portraitOf as Ci, spriteFrameRect as Cn, EFFECT_SPECS as Co, TRIGGER_PRESENTATIONS as Cr, BONE_COLORS as Ct, CollectionSchema as D, AutoplaySettingsSchema as Da, TRANSITION_DEFAULTS as Di, ASSET_ORIGIN_KINDS as Dn, effectSettingsShape as Do, triggerPresentation as Dr, DEFAULT_GRAVITY as Dt, CollectionNodeSchema as E, resolveNarrationPresentation as Ea, stagePictureOf as Ei, ASSET_NOTE_MAX as En, Speed as Eo, storyScenes as Er, CAMERA_PARAM as Et, isAnimationTemplate as F, IMAGE_FOCUS as Fa, routeIndex as Fi, IMAGE_SIZE as Fn, AssetName as Fo, DEFAULT_SCENE_FADE_MS as Fr, PARTICLE_FORMS as Ft, frameAnimationView as G, BRIGHTNESS_MIN as Ga, ForkRouteSchema as Gi, assetNameFromFile as Gn, SCHEMA_VERSION as Go, SCENE_STARTS as Gr, ikConstraintsOf as Gt, emptyFrameAnimation as H, SequenceSchema as Ha, EndStepSchema as Hi, UPLOAD_TYPES as Hn, Id as Ho, DEFAULT_TEXT_STYLE as Hr, defaultBoneColor as Ht, parseAnimationDoc as I, ImageFitSchema as Ia, AutoplayEndStepSchema as Ii, IMAGE_WIDTHS as In, AssetRef as Io, DEFAULT_SCENE_GAP_MS as Ir, PART_PREFIX as It, ANIMATION_DOC_FORMAT as J, TONE_MOODS as Ja, HoldEndStepSchema as Ji, cleanFileName as Jn, StringKey as Jo, StorySettingsSchema as Jr, partDepth as Jt, legacyFrameAnimation as K, BgStyleSchema as Ka, ForkStepSchema as Ki, assetRefOf as Kn, SLOTS as Ko, SceneResetSchema as Kr, jumpHeightOf as Kt, KeyClipboardSchema as L, ImageFocusSchema as La, AutoplayStartStepSchema as Li, ROLE_MEDIA as Ln, AssetRefOrEmpty as Lo, DEFAULT_SCENE_START as Lr, WIND_SPEED as Lt, parseCharacterChanges as M, AnimationSchema as Ma, forkBlockEnd as Mi, AssetManifestSchema as Mn, conditionUsesCompleted as Mo, CORNERS as Mr, MAX_PART_DEPTH as Mt, ANIMATION_TEMPLATES as N, EASINGS as Na, leaveTarget as Ni, FILE_NAME_MAX as Nn, ASSET_ID_REF as No, CornersSchema as Nr, MAX_PATH_POINTS as Nt, FlagRegistrySchema as O, DEFAULT_AUTOPLAY_DELAY_MS as Oa, resolveTransition as Oi, ASSET_PREFIX as On, resolveEffect as Oo, triggeredScenes as Or, DEFAULT_JUMP as Ot, animationTemplate as P, EasingSchema as Pa, routeChain as Pi, HIDDEN_ROLES as Pn, AssetKey as Po, DEFAULT_NAME_TAG as Pr, MOTION_BLUR_SHUTTER as Pt, ANIM_EASINGS as Q, FACE_SIDES as Qa, NarrationStepSchema as Qi, isAssetPrefix as Qn, TEXT_SPEEDS as Qr, DEFAULT_AMBIENT as Qt, LayerClipboardSchema as R, ImageMotionSchema as Ra, ChoiceOptionSchema as Ri, ROLE_PREFIX as Rn, DurationMs as Ro, DEFAULT_SCENE_TITLE_GAP_MS as Rr, animationAssetRefs as Rt, MAX_DOCUMENT_BYTES as S, lineModeIsAutomatic as Sa, nameForLanguage as Si, spriteFrame as Sn, EFFECT_NAMES as So, StorySchema as Sr, AnimationDocSchema as St, ExportBundleSchema as T, resolveLinePresentation as Ta, stageArtOf as Ti, ASSET_KINDS as Tn, Size$1 as To, TriggerSchema as Tr, BoneRoleSchema as Tt, frameAnimationLength as U, BG_STYLES as Ua, EventStepSchema as Ui, VIDEO_WARN_BYTES as Un, LangCode as Uo, NameTagStyleSchema as Ur, emitterCapacity as Ut, animationView as V, SequenceItemSchema as Va, EXPR_CHANGES as Vi, UPLOAD_MAX_BYTES as Vn, HexColor$1 as Vo, DEFAULT_TEXT_SPEED as Vr, constraintNodes as Vt, frameAnimationNode as W, BRIGHTNESS_MAX as Wa, ExprChangeSchema as Wi, assetIdOfRef as Wn, Pos as Wo, SCENE_CARD_MIN_MS as Wr, gravityOf as Wt, ANIMATION_PROFILES as X, DEFAULT_PORTRAIT_POSITION as Xa, LineStepSchema as Xi, forEachAssetRef as Xn, hasControlChar as Xo, TAG_BORDER_PRESETS as Xr, partRef as Xt, ANIMATION_DOC_VERSION as Y, ToneMood as Ya, LeaveStepSchema as Yi, collectAssetRoles as Yn, Unit as Yo, TAG_BACKGROUND_PRESETS as Yr, partIdOf as Yt, ANIM_BLEND_MODES as Z, DEFAULT_PORTRAIT_SETTINGS as Za, MarkStepSchema as Zi, formatAssetOriginRequest as Zn, TEXT_PRESETS as Zr, AmbientSchema as Zt, validateStory as _, SpeakerBadgeSchema as _a, faceOf as _i, GRAPHIC_BLEND_MODES as _n, resolvePortraitEmphasis as _o, DEFAULT_TRIGGER_PRESENTATION as _r, AnimSkinSchema as _t, stepReference as a, TransitionModeSchema as aa, resolveNameTag as ai, POINT_DEFAULTS as an, PORTRAIT_PICTURES as ao, snapImageWidth as ar, AnimDeformKeySchema as at, migrateStoryDocument as b, TextPositionSchema as ba, looksOf as bi, SpriteSheetSchema as bn, showsStage as bo, RequestedFileSchema as br, AnimStateKeySchema as bt, resolveSceneReset as c, DEFAULT_NARRATION_PRESENTATION as ca, CharacterSchema as ci, colorToNumber as cn, PORTRAIT_TONES as co, StringTableSchema as cr, AnimIkConstraintSchema as ct, renameCharacterRefs as d, LineEntranceSchema as da, LooksSchema as di, isDarkColor as dn, PortraitLayerSchema as do, findStaleTranslations as dr, AnimMeshBindSchema as dt, SetStepSchema as ea, TEXT_STYLES as ei, LIGHT_DEFAULTS as en, LinePortraitSchema as eo, looseNameKey as er, AnimBehaviorSchema as et, standInCharacters as f, LinePresentationSchema as fa, PortraitCropSchema as fi, normalizeHex as fn, PortraitPictureSchema as fo, markupMatches as fr, AnimMeshSchema as ft, hasErrors as g, SPEAKER_BADGES as ga, expressionNames as gi, scaledColor as gn, TONE_LOOK as go, ContractSchema as gr, AnimPathConstraintSchema as gt, eventResultFlag as h, PresentationDefaultsSchema as ha, characterIdFromName as hi, previewGlowStops as hn, PortraitToneSchema as ho, hashText as hr, AnimParamSchema as ht, stageReference as i, TransitionChannelSchema as ia, resolveBoxStyle as ii, MAX_LIGHTS as in, PORTRAIT_LAYERS as io, renameAssetRefs as ir, AnimCurveSchema as it, describeCharacterChanges as j, resolveDialogPlayback as ja, effectiveWhen as ji, AssetKind as jn, conditionFlags as jo, BoxStyleSchema as jr, MAX_PARTS as jt, ThemeSchema as k, DialogPlaybackSchema as ka, transitionLength as ki, ASSET_ROLES as kn, ConditionSchema as ko, BACKGROUND_PRESETS as kr, MAX_PARTICLES as kt, sceneResetOps as l, LINE_ENTRANCES as la, DEFAULT_HEAD as li, hexRgb as ln, PortraitAnimationSchema as lo, extractMarkupTags as lr, AnimKeyframeSchema as lt, deriveContract as m, NarrationPresentationSchema as ma, characterFullName as mi, previewBase as mn, PortraitShowSchema as mo, translationEntry as mr, AnimNodeTracksSchema as mt, sequenceDraftJsonSchema as n, TRANSITION_CHANNELS as na, TextStyleSchema as ni, LightColorSchema as nn, PORTRAIT_ANIMATIONS as no, parseAssetOriginRequest as nr, AnimClipSchema as nt, storyDraftJsonSchema as o, TransitionStepSchema as oa, CharacterFitSchema as oi, SUN_DEFAULTS as on, PORTRAIT_POSITIONS as oo, sniffUploadType as or, AnimEasingSchema as ot, branchingEventSteps as p, NARRATION_MODES as pa, autoFlip as pi, numberToColor as pn, PortraitSettingsSchema as po, textOf as pr, AnimNodeSchema as pt, parseAnimationAsset as q, StageOpSchema as qa, GotoStepSchema as qi, assetSlugFromName as qn, Slot as qo, SceneStartSchema as qr, mapAnimationAssetRefs as qt, sequenceItemReference as r, TRANSITION_MODES as ra, cpsOf as ri, MAX_INTENSITY as rn, PORTRAIT_IF_TAKEN as ro, parseByteRange as rr, AnimConstraintSchema as rt, autoplayBlockAt as s, DEFAULT_LINE_PRESENTATION as sa, CharacterHeadSchema as si, SunSchema as sn, PORTRAIT_SHOWS as so, StringEntrySchema as sr, AnimFrameMotionSchema as st, describeType as t, StepSchema as ta, TextSpeedSchema as ti, LIGHT_KINDS as tn, MAX_DIM_EXTRA as to, nameKey as tr, AnimBlendSchema as tt, referencedCharacters as u, LINE_MODES as ua, LOOKS as ui, isColor as un, PortraitIfTakenSchema as uo, findMissingTranslations as ur, AnimLoopSchema as ut, STORY_MIGRATIONS as v, TEXT_ALIGNMENTS as va, fitOf as vi, GraphicAppearanceSchema as vn, resolvePortraitSettings as vo, FlagDeclSchema as vr, AnimSpriteFrameSchema as vt, newStoryDocument as w, presentationForNewStep as wa, publicCharacter as wi, spriteStartOffset as wn, EffectName as wo, TriggerPresentationSchema as wr, BONE_ROLES as wt, parseStory as x, automaticLineMode as xa, mergeCharacters as xi, spriteCell as xn, toneLookFor as xo, SceneSchema as xr, AnimStateSchema as xt, SchemaVersionError as y, TEXT_POSITIONS as ya, headOf as yi, GraphicSizeSchema as yn, showsDialog as yo, MAX_REQUESTED_FILES as yr, AnimSpriteSheetSchema as yt, AnimationAssetDocSchema as z, SequenceDefaultsSchema as za, ChoiceStepSchema as zi, UPLOAD_ACCEPT as zn, FlagName as zo, DEFAULT_SCENE_TITLE_MS as zr, animationProfile as zt };
