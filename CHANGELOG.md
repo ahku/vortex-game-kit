@@ -1,14 +1,7 @@
 # Changelog
 
-## 0.23.0
+## 0.24.0
 
-- **Terrain and regions can be free-form.** `ShapeEditorConstraints.convex` is now a boolean in the layer editor
-  description. `convex: false` lets an author draw any simple polygon (dents allowed, edges may not cross), with the
-  game's own `maxPoints` (up to 100). Only `terrain` and `regions` may declare it: they are tested for what is inside
-  them, never collided with. Collision walls, sections and rectangular collections still need `convex: true` and a
-  descriptor that declares `false` for them is refused. Every existing descriptor says `true` and reads as before; a
-  Studio built against 0.22 refuses a descriptor that declares `false`, so a game raises its kit version first. No
-  protocol or map-schema version changes.
 - **A game can say which graphics it draws.** The layer editor description has a new optional list `graphics`:
   `sheet` (uniform grid spritesheets), `sliced` (sprite atlases) and `frames` (standalone Frame animations). Without the
   list, `animation` in `pictureFields` still means grid sheets only, and an explicit empty list means none of them. An
@@ -20,6 +13,16 @@
   spritesheet can hold its start frame with `sheet.animated: false`. A runtime that does not know Frame keys plays the
   layer as if it had none. Both are described in `docs/START-HERE.md`. `PLAYER_CONTRACT` stays 1, and stories play as
   before.
+
+## 0.23.0
+
+- **Terrain and regions can be free-form.** `ShapeEditorConstraints.convex` is now a boolean in the layer editor
+  description. `convex: false` lets an author draw any simple polygon (dents allowed, edges may not cross), with the
+  game's own `maxPoints` (up to 100). Only `terrain` and `regions` may declare it: they are tested for what is inside
+  them, never collided with. Collision walls, sections and rectangular collections still need `convex: true` and a
+  descriptor that declares `false` for them is refused. Every existing descriptor says `true` and reads as before; a
+  Studio built against 0.22 refuses a descriptor that declares `false`, so a game raises its kit version first. No
+  protocol or map-schema version changes.
 
 ## 0.22.2
 
