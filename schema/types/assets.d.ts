@@ -21,7 +21,7 @@ export type AssetKind = z.infer<typeof AssetKind>;
  * What an uploaded file is for. One role per asset; it decides which pickers offer it first and what name is
  * suggested, but it never locks the file: any image can still be used wherever an image fits.
  */
-export declare const ASSET_ROLES: readonly ["portrait", "background", "scene", "object", "music", "sfx", "voice", "video", "animation", "normal", "frame"];
+export declare const ASSET_ROLES: readonly ["portrait", "background", "scene", "object", "music", "sfx", "voice", "video", "animation", "timeline", "normal", "frame"];
 export type AssetRole = (typeof ASSET_ROLES)[number];
 export declare const isAssetRole: (value: unknown) => value is AssetRole;
 /** Whether a role belongs to images, audio, video or an animation document (plan 035). */
@@ -149,7 +149,7 @@ export declare const UPLOAD_ACCEPT_ALL: string;
  * What an asset holds. Pictures, sounds and video are uploaded files whose type is judged from their bytes
  * (`UPLOAD_TYPES`); an `animation` is a JSON document written by the Animation editor (plan 035).
  */
-export type MediaKind = (typeof UPLOAD_TYPES)[UploadMime]['media'] | 'animation';
+export type MediaKind = (typeof UPLOAD_TYPES)[UploadMime]['media'] | 'animation' | 'scene';
 /** The media an upload can be: what `UPLOAD_TYPES` knows, which is never an animation. */
 export type UploadMedia = (typeof UPLOAD_TYPES)[UploadMime]['media'];
 export declare const UPLOAD_MAX_BYTES: Record<MediaKind, number>;

@@ -114,6 +114,21 @@ export type View = ({
     trigger: 'auto' | 'onClick';
     skipPrompt?: string;
 }
+/**
+ * A scene (plan 036) plays over the stage. The host finds the scene by its `asset` name and plays it (to its end, or to
+ * the first event named `until`); with `blocking` it calls `sceneDone()` when it has finished or was skipped, without
+ * it the view is followed at once by the next step's and the scene plays on as an overlay.
+ */
+ | {
+    kind: 'scene';
+    stepId: string;
+    asset: string;
+    blocking: boolean;
+    /** While it plays and waits, the dialog box of the step before it stays on screen. */
+    keepDialog: boolean;
+    skippable: boolean;
+    until?: string;
+}
 /** Nothing to show for `ms`; the host waits, then calls `delayDone()` (at once when `skippable` and the player skips). */
  | {
     kind: 'delay';
@@ -291,6 +306,8 @@ export interface Engine {
     resume(outcome: string): void;
     /** The host's sequence player finished (or was skipped); the engine moves on. */
     sequenceDone(): void;
+    /** The host's scene player finished (or was skipped); the engine moves on. */
+    sceneDone(): void;
     /** The host waited out a `delay` view (or the player skipped it); the engine moves on. */
     delayDone(): void;
     /** The host played out a `transition` view (or the player skipped it); the engine moves on. */

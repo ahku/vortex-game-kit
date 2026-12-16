@@ -134,8 +134,14 @@ export declare const AnimationAssetDocSchema: z.ZodUnion<readonly [z.ZodObject<{
         origin: z.ZodOptional<z.ZodTuple<[z.ZodNumber, z.ZodNumber], null>>;
         blend: z.ZodOptional<z.ZodEnum<{
             add: "add";
+            overlay: "overlay";
             multiply: "multiply";
             screen: "screen";
+            darken: "darken";
+            lighten: "lighten";
+            "soft-light": "soft-light";
+            "hard-light": "hard-light";
+            difference: "difference";
         }>>;
         blur: z.ZodOptional<z.ZodNumber>;
         motionBlur: z.ZodOptional<z.ZodNumber>;
@@ -154,6 +160,9 @@ export declare const AnimationAssetDocSchema: z.ZodUnion<readonly [z.ZodObject<{
         pivot: z.ZodOptional<z.ZodTuple<[z.ZodNumber, z.ZodNumber], null>>;
         size: z.ZodOptional<z.ZodTuple<[z.ZodNumber, z.ZodNumber], null>>;
         opacity: z.ZodOptional<z.ZodNumber>;
+        label: z.ZodOptional<z.ZodString>;
+        drawRank: z.ZodOptional<z.ZodNumber>;
+        autoName: z.ZodOptional<z.ZodBoolean>;
         locked: z.ZodOptional<z.ZodBoolean>;
         hidden: z.ZodOptional<z.ZodBoolean>;
         behaviors: z.ZodOptional<z.ZodArray<z.ZodDiscriminatedUnion<[z.ZodObject<{
@@ -223,8 +232,14 @@ export declare const AnimationAssetDocSchema: z.ZodUnion<readonly [z.ZodObject<{
             tint: z.ZodOptional<z.ZodString>;
             blend: z.ZodOptional<z.ZodEnum<{
                 add: "add";
+                overlay: "overlay";
                 multiply: "multiply";
                 screen: "screen";
+                darken: "darken";
+                lighten: "lighten";
+                "soft-light": "soft-light";
+                "hard-light": "hard-light";
+                difference: "difference";
             }>>;
         }, z.core.$strict>, z.ZodObject<{
             type: z.ZodLiteral<"tiltShift">;
@@ -278,6 +293,9 @@ export declare const AnimationAssetDocSchema: z.ZodUnion<readonly [z.ZodObject<{
         pivot: z.ZodOptional<z.ZodTuple<[z.ZodNumber, z.ZodNumber], null>>;
         size: z.ZodOptional<z.ZodTuple<[z.ZodNumber, z.ZodNumber], null>>;
         opacity: z.ZodOptional<z.ZodNumber>;
+        label: z.ZodOptional<z.ZodString>;
+        drawRank: z.ZodOptional<z.ZodNumber>;
+        autoName: z.ZodOptional<z.ZodBoolean>;
         locked: z.ZodOptional<z.ZodBoolean>;
         hidden: z.ZodOptional<z.ZodBoolean>;
         behaviors: z.ZodOptional<z.ZodArray<z.ZodDiscriminatedUnion<[z.ZodObject<{
@@ -347,8 +365,14 @@ export declare const AnimationAssetDocSchema: z.ZodUnion<readonly [z.ZodObject<{
             tint: z.ZodOptional<z.ZodString>;
             blend: z.ZodOptional<z.ZodEnum<{
                 add: "add";
+                overlay: "overlay";
                 multiply: "multiply";
                 screen: "screen";
+                darken: "darken";
+                lighten: "lighten";
+                "soft-light": "soft-light";
+                "hard-light": "hard-light";
+                difference: "difference";
             }>>;
         }, z.core.$strict>, z.ZodObject<{
             type: z.ZodLiteral<"tiltShift">;
@@ -404,6 +428,9 @@ export declare const AnimationAssetDocSchema: z.ZodUnion<readonly [z.ZodObject<{
         pivot: z.ZodOptional<z.ZodTuple<[z.ZodNumber, z.ZodNumber], null>>;
         size: z.ZodOptional<z.ZodTuple<[z.ZodNumber, z.ZodNumber], null>>;
         opacity: z.ZodOptional<z.ZodNumber>;
+        label: z.ZodOptional<z.ZodString>;
+        drawRank: z.ZodOptional<z.ZodNumber>;
+        autoName: z.ZodOptional<z.ZodBoolean>;
         locked: z.ZodOptional<z.ZodBoolean>;
         hidden: z.ZodOptional<z.ZodBoolean>;
         behaviors: z.ZodOptional<z.ZodArray<z.ZodDiscriminatedUnion<[z.ZodObject<{
@@ -473,8 +500,14 @@ export declare const AnimationAssetDocSchema: z.ZodUnion<readonly [z.ZodObject<{
             tint: z.ZodOptional<z.ZodString>;
             blend: z.ZodOptional<z.ZodEnum<{
                 add: "add";
+                overlay: "overlay";
                 multiply: "multiply";
                 screen: "screen";
+                darken: "darken";
+                lighten: "lighten";
+                "soft-light": "soft-light";
+                "hard-light": "hard-light";
+                difference: "difference";
             }>>;
         }, z.core.$strict>, z.ZodObject<{
             type: z.ZodLiteral<"tiltShift">;
@@ -511,8 +544,14 @@ export declare const AnimationAssetDocSchema: z.ZodUnion<readonly [z.ZodObject<{
         speed: z.ZodOptional<z.ZodNumber>;
         blend: z.ZodOptional<z.ZodEnum<{
             add: "add";
+            overlay: "overlay";
             multiply: "multiply";
             screen: "screen";
+            darken: "darken";
+            lighten: "lighten";
+            "soft-light": "soft-light";
+            "hard-light": "hard-light";
+            difference: "difference";
         }>>;
         blur: z.ZodOptional<z.ZodNumber>;
         motionBlur: z.ZodOptional<z.ZodNumber>;
@@ -531,6 +570,9 @@ export declare const AnimationAssetDocSchema: z.ZodUnion<readonly [z.ZodObject<{
         pivot: z.ZodOptional<z.ZodTuple<[z.ZodNumber, z.ZodNumber], null>>;
         size: z.ZodOptional<z.ZodTuple<[z.ZodNumber, z.ZodNumber], null>>;
         opacity: z.ZodOptional<z.ZodNumber>;
+        label: z.ZodOptional<z.ZodString>;
+        drawRank: z.ZodOptional<z.ZodNumber>;
+        autoName: z.ZodOptional<z.ZodBoolean>;
         locked: z.ZodOptional<z.ZodBoolean>;
         hidden: z.ZodOptional<z.ZodBoolean>;
         behaviors: z.ZodOptional<z.ZodArray<z.ZodDiscriminatedUnion<[z.ZodObject<{
@@ -600,8 +642,14 @@ export declare const AnimationAssetDocSchema: z.ZodUnion<readonly [z.ZodObject<{
             tint: z.ZodOptional<z.ZodString>;
             blend: z.ZodOptional<z.ZodEnum<{
                 add: "add";
+                overlay: "overlay";
                 multiply: "multiply";
                 screen: "screen";
+                darken: "darken";
+                lighten: "lighten";
+                "soft-light": "soft-light";
+                "hard-light": "hard-light";
+                difference: "difference";
             }>>;
         }, z.core.$strict>, z.ZodObject<{
             type: z.ZodLiteral<"tiltShift">;
@@ -633,8 +681,14 @@ export declare const AnimationAssetDocSchema: z.ZodUnion<readonly [z.ZodObject<{
         }, z.core.$strict>>;
         blend: z.ZodOptional<z.ZodEnum<{
             add: "add";
+            overlay: "overlay";
             multiply: "multiply";
             screen: "screen";
+            darken: "darken";
+            lighten: "lighten";
+            "soft-light": "soft-light";
+            "hard-light": "hard-light";
+            difference: "difference";
         }>>;
         blur: z.ZodOptional<z.ZodNumber>;
         motionBlur: z.ZodOptional<z.ZodNumber>;
@@ -653,6 +707,9 @@ export declare const AnimationAssetDocSchema: z.ZodUnion<readonly [z.ZodObject<{
         pivot: z.ZodOptional<z.ZodTuple<[z.ZodNumber, z.ZodNumber], null>>;
         size: z.ZodOptional<z.ZodTuple<[z.ZodNumber, z.ZodNumber], null>>;
         opacity: z.ZodOptional<z.ZodNumber>;
+        label: z.ZodOptional<z.ZodString>;
+        drawRank: z.ZodOptional<z.ZodNumber>;
+        autoName: z.ZodOptional<z.ZodBoolean>;
         locked: z.ZodOptional<z.ZodBoolean>;
         hidden: z.ZodOptional<z.ZodBoolean>;
         behaviors: z.ZodOptional<z.ZodArray<z.ZodDiscriminatedUnion<[z.ZodObject<{
@@ -722,8 +779,158 @@ export declare const AnimationAssetDocSchema: z.ZodUnion<readonly [z.ZodObject<{
             tint: z.ZodOptional<z.ZodString>;
             blend: z.ZodOptional<z.ZodEnum<{
                 add: "add";
+                overlay: "overlay";
                 multiply: "multiply";
                 screen: "screen";
+                darken: "darken";
+                lighten: "lighten";
+                "soft-light": "soft-light";
+                "hard-light": "hard-light";
+                difference: "difference";
+            }>>;
+        }, z.core.$strict>, z.ZodObject<{
+            type: z.ZodLiteral<"tiltShift">;
+            focus: z.ZodNumber;
+            band: z.ZodNumber;
+            blur: z.ZodNumber;
+        }, z.core.$strict>, z.ZodObject<{
+            type: z.ZodLiteral<"shake">;
+            amount: z.ZodNumber;
+            turn: z.ZodOptional<z.ZodNumber>;
+            rate: z.ZodNumber;
+        }, z.core.$strict>, z.ZodObject<{
+            type: z.ZodLiteral<"bloom">;
+            threshold: z.ZodNumber;
+            strength: z.ZodNumber;
+            radius: z.ZodNumber;
+        }, z.core.$strict>], "type">>>;
+        emissive: z.ZodOptional<z.ZodNumber>;
+    }, z.core.$strict>, z.ZodObject<{
+        form: z.ZodDiscriminatedUnion<[z.ZodObject<{
+            kind: z.ZodLiteral<"rect">;
+            radius: z.ZodOptional<z.ZodNumber>;
+        }, z.core.$strict>, z.ZodObject<{
+            kind: z.ZodLiteral<"ellipse">;
+        }, z.core.$strict>, z.ZodObject<{
+            kind: z.ZodLiteral<"bezier">;
+            points: z.ZodArray<z.ZodObject<{
+                x: z.ZodNumber;
+                y: z.ZodNumber;
+                in: z.ZodOptional<z.ZodTuple<[z.ZodNumber, z.ZodNumber], null>>;
+                out: z.ZodOptional<z.ZodTuple<[z.ZodNumber, z.ZodNumber], null>>;
+                smooth: z.ZodOptional<z.ZodLiteral<true>>;
+            }, z.core.$strict>>;
+            closed: z.ZodOptional<z.ZodLiteral<true>>;
+        }, z.core.$strict>], "kind">;
+        fill: z.ZodOptional<z.ZodString>;
+        blend: z.ZodOptional<z.ZodEnum<{
+            add: "add";
+            overlay: "overlay";
+            multiply: "multiply";
+            screen: "screen";
+            darken: "darken";
+            lighten: "lighten";
+            "soft-light": "soft-light";
+            "hard-light": "hard-light";
+            difference: "difference";
+        }>>;
+        blur: z.ZodOptional<z.ZodNumber>;
+        motionBlur: z.ZodOptional<z.ZodNumber>;
+        tint: z.ZodOptional<z.ZodString>;
+        flash: z.ZodOptional<z.ZodNumber>;
+        flashColor: z.ZodOptional<z.ZodString>;
+        mask: z.ZodOptional<z.ZodLiteral<true>>;
+        type: z.ZodLiteral<"shape">;
+        id: z.ZodString;
+        parent: z.ZodOptional<z.ZodString>;
+        x: z.ZodOptional<z.ZodNumber>;
+        y: z.ZodOptional<z.ZodNumber>;
+        rotation: z.ZodOptional<z.ZodNumber>;
+        scale: z.ZodOptional<z.ZodNumber>;
+        scaleY: z.ZodOptional<z.ZodNumber>;
+        pivot: z.ZodOptional<z.ZodTuple<[z.ZodNumber, z.ZodNumber], null>>;
+        size: z.ZodOptional<z.ZodTuple<[z.ZodNumber, z.ZodNumber], null>>;
+        opacity: z.ZodOptional<z.ZodNumber>;
+        label: z.ZodOptional<z.ZodString>;
+        drawRank: z.ZodOptional<z.ZodNumber>;
+        autoName: z.ZodOptional<z.ZodBoolean>;
+        locked: z.ZodOptional<z.ZodBoolean>;
+        hidden: z.ZodOptional<z.ZodBoolean>;
+        behaviors: z.ZodOptional<z.ZodArray<z.ZodDiscriminatedUnion<[z.ZodObject<{
+            type: z.ZodLiteral<"sway">;
+            amount: z.ZodNumber;
+            period: z.ZodNumber;
+            lag: z.ZodOptional<z.ZodNumber>;
+            phase: z.ZodOptional<z.ZodNumber>;
+            amountParam: z.ZodOptional<z.ZodString>;
+            push: z.ZodOptional<z.ZodNumber>;
+        }, z.core.$strict>, z.ZodObject<{
+            type: z.ZodLiteral<"bob">;
+            amount: z.ZodNumber;
+            period: z.ZodNumber;
+            tilt: z.ZodOptional<z.ZodNumber>;
+            phase: z.ZodOptional<z.ZodNumber>;
+        }, z.core.$strict>, z.ZodObject<{
+            type: z.ZodLiteral<"spin">;
+            rate: z.ZodNumber;
+            param: z.ZodOptional<z.ZodString>;
+        }, z.core.$strict>, z.ZodObject<{
+            type: z.ZodLiteral<"flicker">;
+            amount: z.ZodNumber;
+            period: z.ZodNumber;
+            noise: z.ZodOptional<z.ZodBoolean>;
+            target: z.ZodOptional<z.ZodEnum<{
+                scale: "scale";
+                intensity: "intensity";
+                opacity: "opacity";
+            }>>;
+        }, z.core.$strict>, z.ZodObject<{
+            type: z.ZodLiteral<"wave">;
+            amount: z.ZodNumber;
+            period: z.ZodNumber;
+            waves: z.ZodOptional<z.ZodNumber>;
+            pin: z.ZodOptional<z.ZodEnum<{
+                left: "left";
+                right: "right";
+                top: "top";
+                bottom: "bottom";
+            }>>;
+            phase: z.ZodOptional<z.ZodNumber>;
+            amountParam: z.ZodOptional<z.ZodString>;
+        }, z.core.$strict>, z.ZodObject<{
+            type: z.ZodLiteral<"scroll">;
+            speedX: z.ZodNumber;
+            speedY: z.ZodNumber;
+            tile: z.ZodOptional<z.ZodEnum<{
+                x: "x";
+                y: "y";
+                both: "both";
+            }>>;
+            param: z.ZodOptional<z.ZodString>;
+        }, z.core.$strict>, z.ZodObject<{
+            type: z.ZodLiteral<"spring">;
+            stiffness: z.ZodNumber;
+            damping: z.ZodNumber;
+            gravity: z.ZodOptional<z.ZodNumber>;
+            air: z.ZodOptional<z.ZodNumber>;
+            param: z.ZodOptional<z.ZodString>;
+        }, z.core.$strict>, z.ZodObject<{
+            type: z.ZodLiteral<"trail">;
+            count: z.ZodNumber;
+            gap: z.ZodNumber;
+            opacity: z.ZodNumber;
+            fade: z.ZodOptional<z.ZodNumber>;
+            tint: z.ZodOptional<z.ZodString>;
+            blend: z.ZodOptional<z.ZodEnum<{
+                add: "add";
+                overlay: "overlay";
+                multiply: "multiply";
+                screen: "screen";
+                darken: "darken";
+                lighten: "lighten";
+                "soft-light": "soft-light";
+                "hard-light": "hard-light";
+                difference: "difference";
             }>>;
         }, z.core.$strict>, z.ZodObject<{
             type: z.ZodLiteral<"tiltShift">;
@@ -772,6 +979,9 @@ export declare const AnimationAssetDocSchema: z.ZodUnion<readonly [z.ZodObject<{
         pivot: z.ZodOptional<z.ZodTuple<[z.ZodNumber, z.ZodNumber], null>>;
         size: z.ZodOptional<z.ZodTuple<[z.ZodNumber, z.ZodNumber], null>>;
         opacity: z.ZodOptional<z.ZodNumber>;
+        label: z.ZodOptional<z.ZodString>;
+        drawRank: z.ZodOptional<z.ZodNumber>;
+        autoName: z.ZodOptional<z.ZodBoolean>;
         locked: z.ZodOptional<z.ZodBoolean>;
         hidden: z.ZodOptional<z.ZodBoolean>;
         behaviors: z.ZodOptional<z.ZodArray<z.ZodDiscriminatedUnion<[z.ZodObject<{
@@ -841,8 +1051,14 @@ export declare const AnimationAssetDocSchema: z.ZodUnion<readonly [z.ZodObject<{
             tint: z.ZodOptional<z.ZodString>;
             blend: z.ZodOptional<z.ZodEnum<{
                 add: "add";
+                overlay: "overlay";
                 multiply: "multiply";
                 screen: "screen";
+                darken: "darken";
+                lighten: "lighten";
+                "soft-light": "soft-light";
+                "hard-light": "hard-light";
+                difference: "difference";
             }>>;
         }, z.core.$strict>, z.ZodObject<{
             type: z.ZodLiteral<"tiltShift">;
@@ -902,8 +1118,14 @@ export declare const AnimationAssetDocSchema: z.ZodUnion<readonly [z.ZodObject<{
         follow: z.ZodOptional<z.ZodLiteral<true>>;
         blend: z.ZodOptional<z.ZodEnum<{
             add: "add";
+            overlay: "overlay";
             multiply: "multiply";
             screen: "screen";
+            darken: "darken";
+            lighten: "lighten";
+            "soft-light": "soft-light";
+            "hard-light": "hard-light";
+            difference: "difference";
         }>>;
         blur: z.ZodOptional<z.ZodNumber>;
         motionBlur: z.ZodOptional<z.ZodNumber>;
@@ -922,6 +1144,9 @@ export declare const AnimationAssetDocSchema: z.ZodUnion<readonly [z.ZodObject<{
         pivot: z.ZodOptional<z.ZodTuple<[z.ZodNumber, z.ZodNumber], null>>;
         size: z.ZodOptional<z.ZodTuple<[z.ZodNumber, z.ZodNumber], null>>;
         opacity: z.ZodOptional<z.ZodNumber>;
+        label: z.ZodOptional<z.ZodString>;
+        drawRank: z.ZodOptional<z.ZodNumber>;
+        autoName: z.ZodOptional<z.ZodBoolean>;
         locked: z.ZodOptional<z.ZodBoolean>;
         hidden: z.ZodOptional<z.ZodBoolean>;
         behaviors: z.ZodOptional<z.ZodArray<z.ZodDiscriminatedUnion<[z.ZodObject<{
@@ -991,8 +1216,14 @@ export declare const AnimationAssetDocSchema: z.ZodUnion<readonly [z.ZodObject<{
             tint: z.ZodOptional<z.ZodString>;
             blend: z.ZodOptional<z.ZodEnum<{
                 add: "add";
+                overlay: "overlay";
                 multiply: "multiply";
                 screen: "screen";
+                darken: "darken";
+                lighten: "lighten";
+                "soft-light": "soft-light";
+                "hard-light": "hard-light";
+                difference: "difference";
             }>>;
         }, z.core.$strict>, z.ZodObject<{
             type: z.ZodLiteral<"tiltShift">;
@@ -1026,6 +1257,9 @@ export declare const AnimationAssetDocSchema: z.ZodUnion<readonly [z.ZodObject<{
         pivot: z.ZodOptional<z.ZodTuple<[z.ZodNumber, z.ZodNumber], null>>;
         size: z.ZodOptional<z.ZodTuple<[z.ZodNumber, z.ZodNumber], null>>;
         opacity: z.ZodOptional<z.ZodNumber>;
+        label: z.ZodOptional<z.ZodString>;
+        drawRank: z.ZodOptional<z.ZodNumber>;
+        autoName: z.ZodOptional<z.ZodBoolean>;
         locked: z.ZodOptional<z.ZodBoolean>;
         hidden: z.ZodOptional<z.ZodBoolean>;
         behaviors: z.ZodOptional<z.ZodArray<z.ZodDiscriminatedUnion<[z.ZodObject<{
@@ -1095,8 +1329,14 @@ export declare const AnimationAssetDocSchema: z.ZodUnion<readonly [z.ZodObject<{
             tint: z.ZodOptional<z.ZodString>;
             blend: z.ZodOptional<z.ZodEnum<{
                 add: "add";
+                overlay: "overlay";
                 multiply: "multiply";
                 screen: "screen";
+                darken: "darken";
+                lighten: "lighten";
+                "soft-light": "soft-light";
+                "hard-light": "hard-light";
+                difference: "difference";
             }>>;
         }, z.core.$strict>, z.ZodObject<{
             type: z.ZodLiteral<"tiltShift">;
@@ -1180,6 +1420,7 @@ export declare const AnimationAssetDocSchema: z.ZodUnion<readonly [z.ZodObject<{
                 "ping-pong": "ping-pong";
             }>>;
             offset: z.ZodOptional<z.ZodNumber>;
+            animated: z.ZodOptional<z.ZodBoolean>;
         }, z.core.$strict>>;
         playback: z.ZodDefault<z.ZodEnum<{
             loop: "loop";
@@ -1196,8 +1437,14 @@ export declare const AnimationAssetDocSchema: z.ZodUnion<readonly [z.ZodObject<{
         }, z.core.$strict>>;
         blend: z.ZodOptional<z.ZodEnum<{
             add: "add";
+            overlay: "overlay";
             multiply: "multiply";
             screen: "screen";
+            darken: "darken";
+            lighten: "lighten";
+            "soft-light": "soft-light";
+            "hard-light": "hard-light";
+            difference: "difference";
         }>>;
         blur: z.ZodOptional<z.ZodNumber>;
         motionBlur: z.ZodOptional<z.ZodNumber>;
@@ -1216,6 +1463,9 @@ export declare const AnimationAssetDocSchema: z.ZodUnion<readonly [z.ZodObject<{
         pivot: z.ZodOptional<z.ZodTuple<[z.ZodNumber, z.ZodNumber], null>>;
         size: z.ZodOptional<z.ZodTuple<[z.ZodNumber, z.ZodNumber], null>>;
         opacity: z.ZodOptional<z.ZodNumber>;
+        label: z.ZodOptional<z.ZodString>;
+        drawRank: z.ZodOptional<z.ZodNumber>;
+        autoName: z.ZodOptional<z.ZodBoolean>;
         locked: z.ZodOptional<z.ZodBoolean>;
         hidden: z.ZodOptional<z.ZodBoolean>;
         behaviors: z.ZodOptional<z.ZodArray<z.ZodDiscriminatedUnion<[z.ZodObject<{
@@ -1285,8 +1535,14 @@ export declare const AnimationAssetDocSchema: z.ZodUnion<readonly [z.ZodObject<{
             tint: z.ZodOptional<z.ZodString>;
             blend: z.ZodOptional<z.ZodEnum<{
                 add: "add";
+                overlay: "overlay";
                 multiply: "multiply";
                 screen: "screen";
+                darken: "darken";
+                lighten: "lighten";
+                "soft-light": "soft-light";
+                "hard-light": "hard-light";
+                difference: "difference";
             }>>;
         }, z.core.$strict>, z.ZodObject<{
             type: z.ZodLiteral<"tiltShift">;
@@ -1323,6 +1579,9 @@ export declare const AnimationAssetDocSchema: z.ZodUnion<readonly [z.ZodObject<{
         pivot: z.ZodOptional<z.ZodTuple<[z.ZodNumber, z.ZodNumber], null>>;
         size: z.ZodOptional<z.ZodTuple<[z.ZodNumber, z.ZodNumber], null>>;
         opacity: z.ZodOptional<z.ZodNumber>;
+        label: z.ZodOptional<z.ZodString>;
+        drawRank: z.ZodOptional<z.ZodNumber>;
+        autoName: z.ZodOptional<z.ZodBoolean>;
         locked: z.ZodOptional<z.ZodBoolean>;
         hidden: z.ZodOptional<z.ZodBoolean>;
         behaviors: z.ZodOptional<z.ZodArray<z.ZodDiscriminatedUnion<[z.ZodObject<{
@@ -1392,8 +1651,14 @@ export declare const AnimationAssetDocSchema: z.ZodUnion<readonly [z.ZodObject<{
             tint: z.ZodOptional<z.ZodString>;
             blend: z.ZodOptional<z.ZodEnum<{
                 add: "add";
+                overlay: "overlay";
                 multiply: "multiply";
                 screen: "screen";
+                darken: "darken";
+                lighten: "lighten";
+                "soft-light": "soft-light";
+                "hard-light": "hard-light";
+                difference: "difference";
             }>>;
         }, z.core.$strict>, z.ZodObject<{
             type: z.ZodLiteral<"tiltShift">;
@@ -1787,15 +2052,40 @@ export declare const AnimationAssetDocSchema: z.ZodUnion<readonly [z.ZodObject<{
                 }>>;
                 curve: z.ZodOptional<z.ZodTuple<[z.ZodNumber, z.ZodNumber, z.ZodNumber, z.ZodNumber], null>>;
             }, z.core.$strict>>>;
+            rate: z.ZodOptional<z.ZodArray<z.ZodObject<{
+                t: z.ZodNumber;
+                value: z.ZodNumber;
+                ease: z.ZodOptional<z.ZodEnum<{
+                    out: "out";
+                    in: "in";
+                    back: "back";
+                    linear: "linear";
+                    inOut: "inOut";
+                    hold: "hold";
+                    bounce: "bounce";
+                    elastic: "elastic";
+                }>>;
+                curve: z.ZodOptional<z.ZodTuple<[z.ZodNumber, z.ZodNumber, z.ZodNumber, z.ZodNumber], null>>;
+            }, z.core.$strict>>>;
             state: z.ZodOptional<z.ZodArray<z.ZodObject<{
                 t: z.ZodNumber;
                 state: z.ZodString;
                 restart: z.ZodOptional<z.ZodLiteral<true>>;
             }, z.core.$strict>>>;
+            frame: z.ZodOptional<z.ZodArray<z.ZodObject<{
+                t: z.ZodNumber;
+                frame: z.ZodNumber;
+                play: z.ZodOptional<z.ZodLiteral<true>>;
+            }, z.core.$strict>>>;
         }, z.core.$strict>>;
         markers: z.ZodOptional<z.ZodArray<z.ZodObject<{
             t: z.ZodNumber;
             name: z.ZodString;
+        }, z.core.$strict>>>;
+        ranges: z.ZodOptional<z.ZodArray<z.ZodObject<{
+            name: z.ZodString;
+            start: z.ZodNumber;
+            end: z.ZodNumber;
         }, z.core.$strict>>>;
         deform: z.ZodOptional<z.ZodRecord<z.ZodString, z.ZodArray<z.ZodObject<{
             t: z.ZodNumber;

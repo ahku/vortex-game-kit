@@ -81,4 +81,21 @@ export declare function weldPoints(doc: AnimationDoc, id: string, indexes: reado
     doc: AnimationDoc;
     merged: number;
 } | null;
+/**
+ * Adds a point to a picture's mesh where the pointer is (`at`), given where the points are drawn now (`drawn`, in the
+ * same space, so a bent or bound mesh gets its point where it is clicked). Inside the mesh it splits the triangle under
+ * it; outside, it joins the nearest outer edge. The triangles round it are then evened out. The new point bends and
+ * follows bones as the place it lands on did: every clip's bend keys and the weights are blended from the triangle's
+ * corners. `size`: the picture's drawn size, so the triangles are judged in its pixels. Null without a mesh.
+ */
+export declare function addMeshPoint(doc: AnimationDoc, id: string, drawn: readonly Point[], at: Point, size: readonly [number, number]): {
+    doc: AnimationDoc;
+    index: number;
+} | null;
+/**
+ * Removes points from a picture's mesh. The hole each leaves is filled again from the points round it, so the mesh
+ * closes up (a corner taken away cuts straight across between its neighbors); the weights and every clip's bend keys
+ * lose the point too. `size`: the picture's drawn size. Null when fewer than three points or no triangle would be left.
+ */
+export declare function removeMeshPoints(doc: AnimationDoc, id: string, indexes: readonly number[], size: readonly [number, number]): AnimationDoc | null;
 export {};

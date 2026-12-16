@@ -134,6 +134,25 @@ not drawn before it. Each stretch a layer is shown in (a clip bar in the editor)
 again from its beginning, for a Frames layer at most its length; a plain hide and show is keyed opacity. Nothing to do on
 your side: `samplePose` applies all of this (a nested animation's `elapsed`, a Frames layer's frame and `alpha`).
 
+**Frame keys.** A clip may key which frame a Frames layer (`sprite`) shows: `tracks[layerId].frame`, a list of
+`{ t, frame, play? }` (`AnimFrameKeySchema`) beside its tracks, as a nested animation's `state` keys are. `frame` is a cell
+of its spritesheet counted from the sheet's `firstFrame` (any cell of a still sheet too), or a place in its frame list;
+past the last, the last. Without `play` the key holds that frame from `t` until the next key, as the frame is set up
+(alignment, scale, motion, tint, flash) and with no tween or crossfade toward the next: a picture swap, such as a hand
+on a forearm bone switching between open, fist and point. With `play: true` the layer jumps to that frame and plays
+on from there with the frames' own timing and its playback (Loop, Once, Ping-pong), tweens and crossfades included;
+on a sheet that holds by itself (a still sheet, or `sheet.animated: false`) it plays the cells at the sheet's speed.
+A key always cuts in. Before the first key the layer plays as it does with none, and each clip bar still restarts it:
+only the keys inside the bar take over, from their times. Nothing to do on your side: `samplePose` picks the frame.
+When it cannot read the sheet (no `sheetOf`), the pose carries `frameKey` (`{ frame, since? }`) and both renderers pick
+the cell from the loaded sheet (`keyedSheetCell`). A runtime that does not know Frame keys plays the layer as if it had
+none.
+A Frames layer playing a spritesheet may also set `sheet.animated`: `false` holds its start frame (`frameOffset`) for its
+whole clip bar instead of playing (a cel picked from the sheet; Frame keys pick others), `true` plays even a sheet set as
+still, left out follows the sheet's own `animated`. Studio places new sheet layers with `false` and shows them as a
+picture with a cel. `samplePose` and both
+renderers apply it (`layerSheet`).
+
 **Frame animation files.** A Frame animation now has its own format: `vortex-frame-animation`, version 1. Its
 `canvas`, `origin`, `frames` and `playback` are direct fields, with optional `randomStart`, `fps`, `pivot` and
 `imageSize`. Optional `frameSources` remembers source images for authoring independently of timeline occurrences;

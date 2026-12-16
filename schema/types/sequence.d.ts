@@ -563,6 +563,37 @@ export declare const SequenceItemSchema: z.ZodDiscriminatedUnion<[z.ZodObject<{
     hidden: z.ZodOptional<z.ZodLiteral<true>>;
     type: z.ZodLiteral<"color">;
 }, z.core.$strict>, z.ZodObject<{
+    startTime: z.ZodNumber;
+    endTime: z.ZodOptional<z.ZodNumber>;
+    label: z.ZodOptional<z.ZodString>;
+    src: z.ZodUnion<readonly [z.ZodLiteral<"">, z.ZodUnion<readonly [z.ZodString, z.ZodString]>]>;
+    clip: z.ZodOptional<z.ZodString>;
+    state: z.ZodOptional<z.ZodString>;
+    range: z.ZodOptional<z.ZodString>;
+    loop: z.ZodOptional<z.ZodBoolean>;
+    speed: z.ZodOptional<z.ZodNumber>;
+    position: z.ZodOptional<z.ZodUnion<readonly [z.ZodEnum<{
+        "far-left": "far-left";
+        left: "left";
+        center: "center";
+        right: "right";
+        "far-right": "far-right";
+    }>, z.ZodObject<{
+        x: z.ZodNumber;
+        y: z.ZodNumber;
+        scale: z.ZodOptional<z.ZodNumber>;
+    }, z.core.$strict>]>>;
+    scale: z.ZodOptional<z.ZodNumber>;
+    offset: z.ZodOptional<z.ZodObject<{
+        x: z.ZodNumber;
+        y: z.ZodNumber;
+    }, z.core.$strict>>;
+    fadeInMs: z.ZodOptional<z.ZodNumber>;
+    fadeOutMs: z.ZodOptional<z.ZodNumber>;
+    locked: z.ZodOptional<z.ZodLiteral<true>>;
+    hidden: z.ZodOptional<z.ZodLiteral<true>>;
+    type: z.ZodLiteral<"animation">;
+}, z.core.$strict>, z.ZodObject<{
     type: z.ZodLiteral<"sound">;
     startTime: z.ZodNumber;
     endTime: z.ZodOptional<z.ZodNumber>;
@@ -1116,6 +1147,37 @@ export declare const SequenceSchema: z.ZodObject<{
         locked: z.ZodOptional<z.ZodLiteral<true>>;
         hidden: z.ZodOptional<z.ZodLiteral<true>>;
         type: z.ZodLiteral<"color">;
+    }, z.core.$strict>, z.ZodObject<{
+        startTime: z.ZodNumber;
+        endTime: z.ZodOptional<z.ZodNumber>;
+        label: z.ZodOptional<z.ZodString>;
+        src: z.ZodUnion<readonly [z.ZodLiteral<"">, z.ZodUnion<readonly [z.ZodString, z.ZodString]>]>;
+        clip: z.ZodOptional<z.ZodString>;
+        state: z.ZodOptional<z.ZodString>;
+        range: z.ZodOptional<z.ZodString>;
+        loop: z.ZodOptional<z.ZodBoolean>;
+        speed: z.ZodOptional<z.ZodNumber>;
+        position: z.ZodOptional<z.ZodUnion<readonly [z.ZodEnum<{
+            "far-left": "far-left";
+            left: "left";
+            center: "center";
+            right: "right";
+            "far-right": "far-right";
+        }>, z.ZodObject<{
+            x: z.ZodNumber;
+            y: z.ZodNumber;
+            scale: z.ZodOptional<z.ZodNumber>;
+        }, z.core.$strict>]>>;
+        scale: z.ZodOptional<z.ZodNumber>;
+        offset: z.ZodOptional<z.ZodObject<{
+            x: z.ZodNumber;
+            y: z.ZodNumber;
+        }, z.core.$strict>>;
+        fadeInMs: z.ZodOptional<z.ZodNumber>;
+        fadeOutMs: z.ZodOptional<z.ZodNumber>;
+        locked: z.ZodOptional<z.ZodLiteral<true>>;
+        hidden: z.ZodOptional<z.ZodLiteral<true>>;
+        type: z.ZodLiteral<"animation">;
     }, z.core.$strict>, z.ZodObject<{
         type: z.ZodLiteral<"sound">;
         startTime: z.ZodNumber;

@@ -1,4 +1,4 @@
-import { Bt as behaviorParam, Cn as spriteFrameRect, Gt as ikConstraintsOf, Ht as defaultBoneColor, Kt as jumpHeightOf, L as KeyClipboardSchema, R as LayerClipboardSchema, Sn as spriteFrame, Ut as emitterCapacity, Vt as constraintNodes, Wt as gravityOf, Xt as partRef, Yt as partIdOf, Z as ANIM_BLEND_MODES, cn as colorToNumber, en as LIGHT_DEFAULTS, hn as previewGlowStops, mn as previewBase, pn as numberToColor, wn as spriteStartOffset, wt as BONE_ROLES, xn as spriteCell, zt as animationProfile } from "../shared/src.js";
+import { Ai as spriteCell, Dr as BONE_ROLES, Gr as animationProfile, Jr as defaultBoneColor, Kr as behaviorParam, Mi as spriteFrameRect, Pi as spriteStartOffset, Qn as ANIM_BLEND_MODES, Qr as jumpHeightOf, Rn as KeyClipboardSchema, Xr as gravityOf, Yr as emitterCapacity, Zr as ikConstraintsOf, bi as previewBase, ji as spriteFrame, mi as colorToNumber, ni as partRef, oi as LIGHT_DEFAULTS, qr as constraintNodes, ti as partIdOf, xi as previewGlowStops, yi as numberToColor, zn as LayerClipboardSchema } from "../shared/src.js";
 //#region ../animation/src/matrix.ts
 var IDENTITY = [
 	1,
@@ -251,7 +251,7 @@ function buildHierarchy(doc) {
 	for (const root of children.get(void 0) ?? []) visit(root, -1, 0);
 	return out;
 }
-var cache = /* @__PURE__ */ new WeakMap();
+var cache$1 = /* @__PURE__ */ new WeakMap();
 /** `buildHierarchy`, kept per document object. Do not edit a document in place after sampling it. */
 /** The layers that have the flag, or sit inside a group that has it: what a lock or a hide on a group reaches. */
 function flaggedIds(doc, flag) {
@@ -263,10 +263,10 @@ function flaggedIds(doc, flag) {
 	return out;
 }
 function hierarchyOf(doc) {
-	let h = cache.get(doc);
+	let h = cache$1.get(doc);
 	if (!h) {
 		h = buildHierarchy(doc);
-		cache.set(doc, h);
+		cache$1.set(doc, h);
 	}
 	return h;
 }
@@ -277,7 +277,7 @@ function hierarchyOf(doc) {
 * place in `ANIM_BLEND_MODES`, held until the next key.
 */
 /** The layers that take a blend: pictures, sprites, groups, nested animations and emitters. */
-var blendable = (node) => node?.type === "image" || node?.type === "emitter" || node?.type === "sprite" || node?.type === "group" || node?.type === "instance";
+var blendable = (node) => node?.type === "image" || node?.type === "shape" || node?.type === "emitter" || node?.type === "sprite" || node?.type === "group" || node?.type === "instance";
 /** A mode as a Blend key's value (its place in `ANIM_BLEND_MODES`). */
 var blendValue = (mode) => Math.max(0, ANIM_BLEND_MODES.indexOf(mode ?? "normal"));
 /** A Blend key's value as a mode: the nearest place, anything out of range Normal. */
@@ -291,9 +291,9 @@ var restBlend = (node) => ("blend" in node ? node.blend : void 0) ?? "normal";
 function compositeOf(mode) {
 	switch (mode) {
 		case "add": return "lighter";
-		case "screen": return "screen";
-		case "multiply": return "multiply";
-		default: return "source-over";
+		case "normal":
+		case void 0: return "source-over";
+		default: return mode;
 	}
 }
 /** The layer is a mask for the other layers in its group (`mask`; only inside a group). */
@@ -310,6 +310,143 @@ function maskedGroups(hierarchy) {
 function maskPartOf(hierarchy, j) {
 	for (let at = j; at >= 0; at = hierarchy[at].parent) if (isMask(hierarchy[at].node, hierarchy[at].parent)) return at;
 	return -1;
+}
+//#endregion
+//#region ../animation/src/drawOrder.ts
+var isStackLayer = (node) => node.type === "group" || node.type === "image" || node.type === "shape" || node.type === "sprite" || node.type === "instance" || node.type === "emitter";
+/** Bones and anchors are transparent to the stack. Groups and drawable parents keep their
+* descendants together so masks, blending and effects can still composite a whole subtree. */
+function buildStack(doc) {
+	const entries = hierarchyOf(doc);
+	const parents = [];
+	const scopes = /* @__PURE__ */ new Map();
+	const layers = /* @__PURE__ */ new Set();
+	const masked = /* @__PURE__ */ new Set();
+	entries.forEach(({ node, parent }, i) => {
+		const stackLayer = isStackLayer(node);
+		if (masked.has(parent) || isMask(node, parent)) masked.add(i);
+		else if (stackLayer) layers.add(i);
+		const scope = parent < 0 || isStackLayer(entries[parent].node) ? parent : parents[parent];
+		parents.push(scope);
+		const list = scopes.get(scope);
+		if (list) list.push(i);
+		else scopes.set(scope, [i]);
+	});
+	const rank = (i) => entries[i].node.drawRank;
+	const rankedScopes = /* @__PURE__ */ new Map();
+	for (const [scope, list] of scopes) {
+		const ranked = list.filter((i) => layers.has(i) && rank(i) !== void 0);
+		if (ranked.length < 2) continue;
+		ranked.sort((a, b) => rank(a) - rank(b));
+		let next = 0;
+		rankedScopes.set(scope, list.map((i) => layers.has(i) && rank(i) !== void 0 ? ranked[next++] : i));
+	}
+	return {
+		entries,
+		parents,
+		scopes,
+		layers,
+		rankedScopes
+	};
+}
+var cache = /* @__PURE__ */ new WeakMap();
+function stackOf(doc) {
+	let stack = cache.get(doc);
+	if (!stack) {
+		stack = buildStack(doc);
+		cache.set(doc, stack);
+	}
+	return stack;
+}
+/** Apply an explicit setup order to the painter list while retaining legacy sibling keys
+* in scopes that still follow the hierarchy. In a custom scope, keys offset the setup stack. */
+function applyDrawRanks(doc, legacy, pose) {
+	if (!doc.nodes.some((node) => node.drawRank !== void 0)) return legacy;
+	const { entries, parents, scopes, layers, rankedScopes } = stackOf(doc);
+	if (!rankedScopes.size) return legacy;
+	const keyed = pose.some((p) => p?.order);
+	let base = scopes;
+	if (keyed) {
+		base = /* @__PURE__ */ new Map();
+		for (const i of legacy) {
+			const scope = parents[i];
+			const list = base.get(scope);
+			if (list) list.push(i);
+			else base.set(scope, [i]);
+		}
+	}
+	const out = [];
+	function visit(scope) {
+		const ranked = rankedScopes.get(scope);
+		let list = ranked ?? base.get(scope) ?? [];
+		if (ranked && keyed) {
+			const sorted = ranked.filter((i) => layers.has(i)).map((i, place) => {
+				let offset = 0;
+				for (let at = i; at !== scope; at = entries[at].parent) offset += pose[at]?.order ?? 0;
+				return {
+					i,
+					key: place + offset + .5 * Math.sign(offset)
+				};
+			}).sort((a, b) => a.key - b.key);
+			let next = 0;
+			list = ranked.map((i) => layers.has(i) ? sorted[next++].i : i);
+		}
+		for (const i of list) {
+			out.push(i);
+			visit(i);
+		}
+	}
+	visit(-1);
+	return out;
+}
+/** Draw order panel rows, with the last-painted layers first. */
+function drawStackRows(doc) {
+	const { entries, parents, scopes, layers, rankedScopes } = stackOf(doc);
+	const rows = [];
+	function visit(scope, depth) {
+		const list = rankedScopes.get(scope) ?? scopes.get(scope) ?? [];
+		for (let at = list.length - 1; at >= 0; at--) {
+			const i = list[at];
+			if (!layers.has(i)) continue;
+			rows.push({
+				node: entries[i].node,
+				scope: parents[i],
+				depth
+			});
+			visit(i, depth + 1);
+		}
+	}
+	visit(-1, 0);
+	return rows;
+}
+/** Reposition a layer in the front-to-back view without changing its transform hierarchy. */
+function moveDrawLayer(doc, id, target, side) {
+	return moveDrawLayers(doc, [id], target, side);
+}
+/** Place rows from one stack together, in their current relative order. */
+function moveDrawLayers(doc, ids, target, side) {
+	const selected = new Set(ids);
+	if (!selected.size || selected.has(target)) return null;
+	const rows = drawStackRows(doc);
+	const destination = rows.find((row) => row.node.id === target);
+	if (!destination) return null;
+	const current = rows.filter((row) => row.scope === destination.scope).map((row) => row.node.id);
+	const moving = current.filter((id) => selected.has(id));
+	if (moving.length !== selected.size) return null;
+	const next = current.filter((id) => !selected.has(id));
+	next.splice(next.indexOf(target) + (side === "below" ? 1 : 0), 0, ...moving);
+	if (next.every((key, i) => key === current[i])) return null;
+	const ranks = new Map(next.reverse().map((key, i) => [key, i]));
+	return {
+		...doc,
+		nodes: doc.nodes.map((node) => {
+			const drawRank = ranks.get(node.id);
+			return drawRank === void 0 || node.drawRank === drawRank ? node : {
+				...node,
+				drawRank
+			};
+		})
+	};
 }
 //#endregion
 //#region ../animation/src/tint.ts
@@ -351,7 +488,129 @@ function composeFlash(inner, outer) {
 /** A color as CSS `rgb()`. */
 var cssRgb = (c) => `rgb(${Math.round(c[0] * 255)}, ${Math.round(c[1] * 255)}, ${Math.round(c[2] * 255)})`;
 //#endregion
+//#region ../animation/src/timeRate.ts
+/**
+* Time rate (plan 035, "Time rate"): a group's keyed `rate` is how fast the clock of everything inside it runs (1 normal,
+* 0.1 slow motion, 0 frozen). That clock is the integral of the rate over the clock the group itself runs on, so a rate
+* of 0.5 for a second is half a second of the contents' life, and scrubbing to any time gives the same answer. The group's
+* own keys (its place, turn, fade) are on its parent's clock; its rate is keyed in the clip's own time.
+*/
+/** Steps used to integrate each piece between keys. */
+var STEPS$2 = 16;
+/** The rate keys of a group in a clip, when there are any. */
+var rateKeys = (tracks, id) => {
+	const keys = tracks?.[id]?.rate;
+	return keys && keys.length > 0 ? keys : void 0;
+};
+/** The rate at clip time `t`: held before the first key and after the last. */
+var rateAt = (keys, t) => Math.max(0, sampleTrack(keys, t) ?? 1);
+/** The integral of the rate from 0 to `t` (0 <= t <= the last key), segment by segment. */
+function integrate(keys, t) {
+	const sorted = keys.every((k, i) => i === 0 || k.t >= keys[i - 1].t) ? keys : [...keys].sort((a, b) => a.t - b.t);
+	let total = 0;
+	let at = 0;
+	const edges = [...sorted.map((k) => k.t).filter((k) => k > 0 && k < t), t];
+	for (const edge of edges) {
+		const span = edge - at;
+		if (span > 0) {
+			const h = span / STEPS$2;
+			for (let i = 0; i < STEPS$2; i++) total += rateAt(sorted, at + (i + .5) * h) * h;
+		}
+		at = edge;
+	}
+	return total;
+}
+/**
+* How many ms of life the contents of a group have had when its own clock reads `t` (ms since its clip started), in a
+* clip of `length` ms that plays as `loop` says: a loop (and a ping-pong, whose time still runs on) adds up the same
+* amount every time round, one that plays once goes on at the rate it ended on.
+*/
+function rateClock(keys, loop, length, t) {
+	if (!(t > 0)) return 0;
+	if (!(length > 0)) return t * rateAt(keys, 0);
+	if (loop === "loop" || loop === "ping-pong") {
+		const whole = Math.floor(t / length);
+		const rest = t - whole * length;
+		return (whole > 0 ? whole * integrate(keys, length) : 0) + integrate(keys, rest);
+	}
+	if (t <= length) return integrate(keys, t);
+	return integrate(keys, length) + (t - length) * rateAt(keys, length);
+}
+/**
+* The clock each node runs on, by place in `hierarchyOf`: the root clock `time` less what the groups above it have
+* slowed or stopped. Null when no group in the clip has a rate (the usual case, and nothing to work out).
+*/
+function nodeClocks(doc, clipId, time) {
+	const clip = clipId ? doc.clips?.find((c) => c.id === clipId) : void 0;
+	if (!clip) return null;
+	const hierarchy = hierarchyOf(doc);
+	if (!hierarchy.some((e) => e.node.type === "group" && rateKeys(clip.tracks, e.node.id))) return null;
+	const during = [];
+	/** The clock the contents of each node run on (a group with a rate changes it). */
+	const inside = [];
+	hierarchy.forEach((entry, i) => {
+		const at = entry.parent >= 0 ? inside[entry.parent] : time;
+		during[i] = at;
+		const keys = entry.node.type === "group" ? rateKeys(clip.tracks, entry.node.id) : void 0;
+		inside[i] = keys ? rateClock(keys, clip.loop, clip.length, at) : at;
+	});
+	return during;
+}
+/**
+* The clock of the contents of the groups above a node, as a function of the clip's time: null when none of them has a
+* rate. Used for emitters, whose particles are born and live on that clock.
+*/
+function groupClockOf(doc, clipId, index) {
+	const clip = clipId ? doc.clips?.find((c) => c.id === clipId) : void 0;
+	if (!clip) return null;
+	const hierarchy = hierarchyOf(doc);
+	const chain = [];
+	for (let at = hierarchy[index]?.parent ?? -1; at >= 0; at = hierarchy[at].parent) {
+		const node = hierarchy[at].node;
+		const keys = node.type === "group" ? rateKeys(clip.tracks, node.id) : void 0;
+		if (keys) chain.unshift(keys);
+	}
+	if (!chain.length) return null;
+	return (t) => chain.reduce((time, keys) => rateClock(keys, clip.loop, clip.length, time), t);
+}
+/**
+* The clip time at which a clock (`groupClockOf`) read `value`: the first such moment up to `upTo`, or `upTo` when it
+* has not got that far. The clock never runs backwards, so it is found by halving.
+*/
+function timeWhenClockRead(clock, value, upTo) {
+	if (value <= 0) return 0;
+	if (clock(upTo) <= value) return upTo;
+	let lo = 0;
+	let hi = upTo;
+	for (let i = 0; i < 28; i++) {
+		const mid = (lo + hi) / 2;
+		if (clock(mid) >= value) hi = mid;
+		else lo = mid;
+	}
+	return hi;
+}
+//#endregion
 //#region ../animation/src/spritePlay.ts
+/**
+* A layer's spritesheet as it plays it: the asset's setup with the layer's own `sheet.animated` over its `animated`
+* (a layer set to hold shows its start frame of a sheet that animates). Unchanged when the layer leaves it out.
+*/
+function layerSheet(node, sheet) {
+	const animated = node.sheet?.animated;
+	if (sheet?.slices) return sheet.animated === false ? sheet : {
+		...sheet,
+		animated: false
+	};
+	if (!sheet || animated === void 0 || sheet.animated !== false === animated) return sheet;
+	return {
+		...sheet,
+		animated
+	};
+}
+/** Whether a layer holds one cell of its sheet rather than playing it (its own setting, else the sheet's). */
+function spriteHolds(node, sheet) {
+	return !!node.sheet && (!!sheet?.slices || (node.sheet.animated ?? sheet?.animated) === false);
+}
 function spriteDefaultMode(node, sheet) {
 	return node.framePlayback ?? node.sheet?.playback ?? sheet?.playback ?? node.playback;
 }
@@ -437,7 +696,60 @@ function sequenceSegment(frames, mode, time) {
 		fade: owner.crossfade ? crossfadeAt(owner, k, frames[index].duration) : null
 	};
 }
-function spriteSequence(node, authored, sheet, override) {
+/**
+* The Frame key a Sprite layer follows at `local` ms of its clip (plan 035, "Frame keys"): the last at or before it,
+* leaving out keys before `from` (where its clip bar, or its Start, began: a bar that comes in later restarts the
+* layer, and only the keys inside it take over). `undefined`: no key yet, so the layer plays as it does with none.
+*/
+function frameKeyAt(keys, local, from = 0) {
+	let found;
+	for (const k of keys ?? []) if (k.t >= from - .05 && k.t <= local + 1e-6 && (!found || k.t >= found.t)) found = k;
+	return found;
+}
+/** When frame `index` of a frame list begins, from the list's start (on Ping-pong's way out). */
+function frameStart(frames, index) {
+	let at = 0;
+	for (let i = 0; i < index && i < frames.length; i++) at += frames[i].duration;
+	return at;
+}
+/**
+* Where a frame list is `since` ms after a Frame key: a held frame (no tween, no crossfade) without `play`; with it,
+* the list played on from that frame as if it had started there. A frame past the last is the last.
+*/
+function keyedSegment(frames, mode, key, since) {
+	const index = Math.max(0, Math.min(key.frame, frames.length - 1));
+	if (!key.play || frames.length < 2) return {
+		index,
+		from: index,
+		to: index,
+		tween: null,
+		fade: null
+	};
+	return sequenceSegment(frames, mode, frameStart(frames, index) + Math.max(0, since));
+}
+/**
+* The cell of a spritesheet a Frame key shows, for a renderer that reads the sheet itself (the pose did not know it):
+* `frame` cells after the sheet's first, held, or played on from there `since` ms after the key at the sheet's speed
+* (a sheet that otherwise holds too).
+*/
+function keyedSheetCell(sheet, frame, since) {
+	if (sheet.slices) return Math.max(0, Math.min(Math.floor(frame), sheet.slices.length - 1));
+	const n = Math.max(1, sheet.frameCount);
+	const from = Math.max(0, Math.min(frame, n - 1));
+	if (since === void 0 || n < 2) return sheet.firstFrame + from;
+	const step = from + Math.floor(Math.max(0, since) * sheet.fps / 1e3 + 1e-9);
+	if (sheet.playback === "once") return sheet.firstFrame + Math.min(step, n - 1);
+	if (sheet.playback === "ping-pong") {
+		const at = step % (2 * n - 2);
+		return sheet.firstFrame + (at < n ? at : 2 * n - 2 - at);
+	}
+	return sheet.firstFrame + step % n;
+}
+/**
+* The frames a Sprite plays: its clip's, else its own list, else its spritesheet's cells at the sheet's speed (one
+* cell, the offset's, for a still sheet unless `allCells`: Frame keys pick any of its cells).
+*/
+function spriteSequence(node, authored, sheet, override, allCells = false) {
 	if (authored?.length === 0) return [];
 	const frames = authored ?? (node.sheet ? null : node.frames);
 	if (frames?.length) return frames.map((f) => ({
@@ -445,7 +757,23 @@ function spriteSequence(node, authored, sheet, override) {
 		...override?.fps ? { duration: 1e3 / override.fps } : {}
 	}));
 	if (!node.sheet || !sheet) return null;
-	if (sheet.animated === false) {
+	if (sheet.slices) {
+		const count = sheet.slices.length;
+		if (!allCells) {
+			const offset = override?.offset ?? node.frameOffset ?? node.sheet.offset ?? sheet.firstFrame;
+			return [{
+				src: node.sheet.src,
+				cell: Math.max(0, Math.min(count - 1, offset)),
+				duration: 1e3
+			}];
+		}
+		return sheet.slices.map((_, cell) => ({
+			src: node.sheet.src,
+			cell,
+			duration: 1e3 / sheet.fps
+		}));
+	}
+	if (sheet.animated === false && !allCells) {
 		const offset = (override?.offset ?? node.frameOffset ?? node.sheet.offset ?? 0) % Math.max(1, sheet.frameCount);
 		return [{
 			src: node.sheet.src,
@@ -473,6 +801,7 @@ function spritePhase(node, frames, sheet, override) {
 	return order.slice(0, steps).reduce((sum, f) => sum + f.duration, 0);
 }
 function spriteNaturalLength(node, frames, sheet, override) {
+	if (!frames && spriteHolds(node, sheet)) return void 0;
 	const sequence = spriteSequence(node, frames, sheet, override);
 	return sequence ? sequenceLength(sequence, spriteMode(node, sheet, override)) : void 0;
 }
@@ -544,7 +873,7 @@ function resolveSpriteLifetimes(doc, pose, sheetOf) {
 		if (!p) return;
 		let alpha = parent >= 0 && out[parent]?.alpha === 0 ? 0 : p.alpha;
 		if (node.type === "sprite" && p.spriteTime !== void 0 && p.spriteLength === void 0) {
-			const length = node.sheet ? spriteNaturalLength(node, void 0, sheetOf(node.sheet.src), p.spriteOverride) : void 0;
+			const length = node.sheet ? spriteNaturalLength(node, void 0, layerSheet(node, sheetOf(node.sheet.src)), p.spriteOverride) : void 0;
 			if (length !== void 0 && p.spriteTime >= length) alpha = 0;
 		}
 		if (alpha !== p.alpha) {
@@ -996,8 +1325,8 @@ function pathSpans(path) {
 		if (path.straight) {
 			spans.push([
 				p1,
-				lerp(p1, p2, 1 / 3),
-				lerp(p1, p2, 2 / 3),
+				lerp$1(p1, p2, 1 / 3),
+				lerp$1(p1, p2, 2 / 3),
 				p2
 			]);
 			continue;
@@ -1011,7 +1340,7 @@ function pathSpans(path) {
 	}
 	return spans;
 }
-var lerp = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
+var lerp$1 = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
 /** A point on a span at `t` (0 to 1). */
 function onSpan(s, t) {
 	const u = 1 - t;
@@ -1328,9 +1657,12 @@ var LIGHT_KEYED_TRACKS = [
 ];
 /** The tracks the editor keys on a nested animation: a layer's, and which way it faces. */
 var INSTANCE_KEYED_TRACKS = [...KEYED_TRACKS, "facing"];
+/** The tracks the editor keys on a group: a layer's, and its time rate (plan 035, "Time rate"). */
+var GROUP_KEYED_TRACKS = [...KEYED_TRACKS, "rate"];
 /** The tracks the editor keys on this layer. */
 function keyedTracksOf(node) {
 	if (node?.type === "instance") return INSTANCE_KEYED_TRACKS;
+	if (node?.type === "group") return GROUP_KEYED_TRACKS;
 	if (node?.type !== "light") return KEYED_TRACKS;
 	if (node.kind === "spot") return LIGHT_KEYED_TRACKS;
 	if (node.kind === "point") return LIGHT_KEYED_TRACKS.filter((t) => t !== "cone");
@@ -1359,6 +1691,13 @@ var isClipKeyTrack = (track) => track === "travel" || track.startsWith("param:")
 * held and has no easing, value or curve.
 */
 var STATE_TRACK = "state";
+/**
+* The row of a Sprite layer's Frame keys (`tracks[node].frame`, plan 035, "Frame keys"): each key picks a frame and
+* whether it holds or plays on from there, so, like a State key, it has no easing, value or curve.
+*/
+var FRAME_TRACK = "frame";
+/** Rows whose keys are not numbers: always held, never eased. */
+var isHeldKeyRow = (track) => track === "state" || track === "frame";
 /**
 * The clip's tracks with its own keys as one more layer (`PARAMS_NODE`), for the key tools to work on alike. A clip
 * without travel or parameter keys comes back as it is.
@@ -1478,6 +1817,7 @@ function restValue(node, track) {
 		case "cone": return node.type === "light" ? node.cone ?? LIGHT_DEFAULTS.spot.cone : 0;
 		case "color": return node.type === "light" ? colorToNumber(node.color ?? LIGHT_DEFAULTS[node.kind].color) : 0;
 		case "facing": return node.type === "instance" && node.facing === "left" ? -1 : 1;
+		case "rate": return 1;
 		case "blend": return blendValue(restBlend(node));
 		case "trail": return 1;
 		case "blur": return "blur" in node ? node.blur ?? 0 : 0;
@@ -1500,6 +1840,7 @@ function keyValueFor(node, track, shown) {
 	if (track === "facing") return shown < 0 ? -1 : 1;
 	if (track === "blend") return blendValue(blendModeOf(shown));
 	if (track === "visible") return shown >= .5 ? 1 : 0;
+	if (track === "rate") return clean(Math.max(0, shown));
 	if (STRENGTH_TRACKS.has(track)) return clean(Math.min(1, Math.max(0, shown)));
 	if (REPLACES.has(track)) return Math.round(shown);
 	const rest = restValue(node, track);
@@ -1515,6 +1856,7 @@ function shownValue(doc, clipId, node, track, t) {
 	if (track === "facing") return key === void 0 ? rest : key < 0 ? -1 : 1;
 	if (track === "blend") return key === void 0 ? rest : blendValue(blendModeOf(key));
 	if (track === "visible") return key === void 0 ? rest : key >= .5 ? 1 : 0;
+	if (track === "rate") return key === void 0 ? 1 : Math.max(0, key);
 	if (track === "progress") return key ?? pathFollowOf(doc, node.id)?.progress ?? 0;
 	if (STRENGTH_TRACKS.has(track)) return key === void 0 ? rest : Math.min(1, Math.max(0, key));
 	if (key === void 0) return rest;
@@ -1654,6 +1996,53 @@ function setStateKey(doc, clipId, nodeId, t, state, restart) {
 		};
 	});
 }
+/**
+* The Frame key a Sprite layer's Frame keys have at `t` ms of the clip: the last at or before it, or `undefined` before
+* the first (and with none), where the layer plays its frames by their own timing. Clip bars are not looked at here:
+* this is the key row as the timeline shows it.
+*/
+function frameKeyValue(doc, clipId, nodeId, t) {
+	const keys = (clipId ? doc.clips?.find((c) => c.id === clipId) : void 0)?.tracks[nodeId]?.frame;
+	let found;
+	for (const k of keys ?? []) if (k.t <= t + .5 && (!found || k.t >= found.t)) found = k;
+	return found;
+}
+/**
+* Keys which frame a Sprite layer shows from `t` on (plan 035, "Frame keys"): `frame` (a cell after its sheet's first,
+* or a place in its frame list), held, or played on from there with `play`. A key at the same time is replaced; left
+* out, `play` keeps that key's mode (Hold for a new key), so picking another frame keeps how it plays. No key is put at
+* the start: before the first key the layer plays as it does with none. Null when the layer is not a Sprite, the frame
+* is not a whole number from 0 to 4095, or the row is full.
+*/
+function setFrameKey(doc, clipId, nodeId, t, frame, play) {
+	if (doc.nodes.find((n) => n.id === nodeId)?.type !== "sprite") return null;
+	if (!Number.isInteger(frame) || frame < 0 || frame > 4095) return null;
+	return withClip(doc, clipId, (clip) => {
+		const at = Math.round(Math.min(Math.max(t, 0), clip.length) * 10) / 10;
+		const own = clip.tracks[nodeId];
+		const keys = own?.frame ?? [];
+		const found = keys.find((k) => Math.abs(k.t - at) < KEY_EPSILON);
+		const kept = keys.filter((k) => k !== found);
+		if (kept.length >= MAX_KEYS) return null;
+		const plays = play ?? found?.play === true;
+		const key = {
+			t: found?.t ?? at,
+			frame,
+			...plays ? { play: true } : {}
+		};
+		const next = [...kept, key].sort((a, b) => a.t - b.t);
+		return {
+			...clip,
+			tracks: {
+				...clip.tracks,
+				[nodeId]: {
+					...own,
+					frame: next
+				}
+			}
+		};
+	});
+}
 /** Keys a track so the node shows `shown` at `t`. */
 function setShownValue(doc, clipId, nodeId, track, t, shown) {
 	const node = doc.nodes.find((n) => n.id === nodeId);
@@ -1787,7 +2176,7 @@ function setEase(doc, clipId, refs, ease) {
 			} : rest;
 		};
 		for (const r of refs) {
-			if (r.track === "deform" || r.track === "state") continue;
+			if (r.track === "deform" || isHeldKeyRow(r.track)) continue;
 			const frames = tracks[r.node]?.[r.track];
 			if (!frames) continue;
 			tracks[r.node] = {
@@ -1814,7 +2203,7 @@ function setCurve(doc, clipId, refs, curve) {
 	return withClip(doc, clipId, (clip) => {
 		const tracks = { ...clip.tracks };
 		for (const r of refs) {
-			if (r.track === "deform" || r.track === "state") continue;
+			if (r.track === "deform" || isHeldKeyRow(r.track)) continue;
 			const frames = tracks[r.node]?.[r.track];
 			if (!frames) continue;
 			tracks[r.node] = {
@@ -1900,6 +2289,14 @@ function stretchClip(doc, clipId, length) {
 		length: to,
 		tracks,
 		...clip.markers ? { markers: retimed(clip.markers, at) } : {},
+		...clip.ranges ? { ranges: clip.ranges.map((r) => {
+			const start = at(r.start);
+			return {
+				...r,
+				start,
+				end: Math.max(at(r.end), start + 1)
+			};
+		}) } : {},
 		...clip.deform ? { deform: Object.fromEntries(Object.entries(clip.deform).map(([id, keys]) => [id, retimed(keys, at)])) } : {},
 		...clip.frames ? { frames: Object.fromEntries(Object.entries(clip.frames).map(([id, frames]) => [id, stretchedFrames(frames, factor)])) } : {},
 		...clip.params ? { params: Object.fromEntries(Object.entries(clip.params).map(([id, keys]) => [id, retimed(keys, at)])) } : {},
@@ -2220,6 +2617,25 @@ function nextMarkerName(clip) {
 	while (used.has(`marker${n}`)) n++;
 	return `marker${n}`;
 }
+/**
+* What someone typed as a marker or range name, made into an id a game can hear: accents dropped, every run of other
+* characters a hyphen, a letter put in front when it starts with a digit. Null when nothing usable is left (only symbols
+* or only characters outside the Latin letters).
+*/
+function slugId(name) {
+	const base = name.normalize("NFKD").replace(/[\u0300-\u036f]/g, "").trim().replace(/[^A-Za-z0-9_-]+/g, "-").replace(/^[-_]+|[-_]+$/g, "");
+	if (!base) return null;
+	const id = (/^[A-Za-z]/.test(base) ? base : `m-${base}`).slice(0, 64).replace(/[-_]+$/, "");
+	return CLIP_ID.test(id) ? id : null;
+}
+/** The name for a copy of a marker: the number after its words goes up (`marker1` becomes `marker2`), to the next one free. */
+function copyMarkerName(clip, from) {
+	const used = new Set((clip?.markers ?? []).map((m) => m.name));
+	const base = from.replace(/\d+$/, "") || "marker";
+	let n = Number(/\d+$/.exec(from)?.[0] ?? 1) + 1;
+	while (used.has(`${base}${n}`)) n++;
+	return `${base}${n}`;
+}
 /** Moves a marker (by its place in the clip's list) to a time, inside the clip. Null when it is unknown or the spot is taken. */
 function moveMarker(doc, clipId, index, t) {
 	const clip = doc.clips?.find((c) => c.id === clipId);
@@ -2263,6 +2679,86 @@ function removeMarker(doc, clipId, index) {
 		return markers.length ? {
 			...rest,
 			markers
+		} : rest;
+	});
+}
+/** The next free range name in a clip: range1, range2, ... */
+function nextRangeName(clip) {
+	const used = new Set((clip?.ranges ?? []).map((r) => r.name));
+	let n = 1;
+	while (used.has(`range${n}`)) n++;
+	return `range${n}`;
+}
+/** The ends of a range cut to the clip and rounded, at least 1 ms apart; null when the clip has no room for it. */
+function rangeEnds(clip, start, end) {
+	const a = Math.round(Math.min(Math.max(Math.min(start, end), 0), clip.length));
+	const b = Math.round(Math.min(Math.max(Math.max(start, end), 0), clip.length));
+	return b > a ? [a, b] : null;
+}
+/**
+* Names a part of a clip, `start` to `end` ms (in either order), so a story, a scene or a game can play only that part.
+* Null for a name that is not a valid id or is taken, an empty part, or too many ranges.
+*/
+function addRange(doc, clipId, name, start, end) {
+	if (!CLIP_ID.test(name)) return null;
+	const clip = doc.clips?.find((c) => c.id === clipId);
+	if (!clip || (clip.ranges?.length ?? 0) >= 100 || clip.ranges?.some((r) => r.name === name)) return null;
+	const ends = rangeEnds(clip, start, end);
+	if (!ends) return null;
+	const ranges = [...clip.ranges ?? [], {
+		name,
+		start: ends[0],
+		end: ends[1]
+	}].sort((x, y) => x.start - y.start || x.end - y.end);
+	return withClip(doc, clipId, (c) => ({
+		...c,
+		ranges
+	}));
+}
+/** Gives a range (by its place in the clip's list) other ends. Null when it is unknown or would be empty. */
+function setRangeEnds(doc, clipId, index, start, end) {
+	const clip = doc.clips?.find((c) => c.id === clipId);
+	const range = clip?.ranges?.[index];
+	if (!clip || !range) return null;
+	const ends = rangeEnds(clip, start, end);
+	if (!ends) return null;
+	if (ends[0] === range.start && ends[1] === range.end) return doc;
+	const ranges = clip.ranges.map((r, i) => i === index ? {
+		...r,
+		start: ends[0],
+		end: ends[1]
+	} : r).sort((x, y) => x.start - y.start || x.end - y.end);
+	return withClip(doc, clipId, (c) => ({
+		...c,
+		ranges
+	}));
+}
+/** Renames a range (by its place in the clip's list). Null for an invalid or taken name. */
+function renameRange(doc, clipId, index, name) {
+	const clip = doc.clips?.find((c) => c.id === clipId);
+	const range = clip?.ranges?.[index];
+	if (!clip || !range || !CLIP_ID.test(name)) return null;
+	if (name === range.name) return doc;
+	if (clip.ranges.some((r, i) => i !== index && r.name === name)) return null;
+	const ranges = clip.ranges.map((r, i) => i === index ? {
+		...r,
+		name
+	} : r);
+	return withClip(doc, clipId, (c) => ({
+		...c,
+		ranges
+	}));
+}
+/** Takes a range away (by its place in the clip's list). */
+function removeRange(doc, clipId, index) {
+	const clip = doc.clips?.find((c) => c.id === clipId);
+	if (!clip?.ranges?.[index]) return null;
+	const ranges = clip.ranges.filter((_, i) => i !== index);
+	return withClip(doc, clipId, (c) => {
+		const { ranges: _old, ...rest } = c;
+		return ranges.length ? {
+			...rest,
+			ranges
 		} : rest;
 	});
 }
@@ -3226,7 +3722,7 @@ function stateSwitches(keys, clip, local, time) {
 var BONE_HALF = 8;
 /** Where a node's pivot is in its own pixels: a group's `origin`, otherwise 0, 0. */
 var originOf = (node) => node.type === "group" && node.origin ? node.origin : [0, 0];
-var isDrawn = (node) => node.type === "image" || node.type === "sprite" || node.type === "instance" || node.type === "bone";
+var isDrawn = (node) => node.type === "image" || node.type === "shape" || node.type === "sprite" || node.type === "instance" || node.type === "bone";
 function localRect(node, size) {
 	if (node.type === "bone") return [
 		0,
@@ -4178,19 +4674,21 @@ function samplePose(doc, input) {
 * starts empty, as its nested animations start over. A nested animation with a Repeat count does so that many times.
 * A clip that plays once (or holds) stops its emitters at its end: what is alive then fades out.
 */
-function emitterClock(doc, input) {
+function emitterClock(doc, input, own) {
 	const clip = input.clip ? doc.clips?.find((c) => c.id === input.clip) : void 0;
-	const time = Math.max(0, input.time);
+	const time = Math.max(0, own?.time ?? input.time);
+	const length = own?.length ?? clip?.length ?? 0;
+	if (clip && !(length > 0)) return { t: time };
 	if (!clip || clip.loop === "ping-pong") return { t: time };
 	const plays = input.repeat ?? (clip.loop === "loop" ? Infinity : 1);
-	const t = time - Math.min(Math.floor(time / clip.length), Math.max(0, plays - 1)) * clip.length;
+	const t = time - Math.min(Math.floor(time / length), Math.max(0, plays - 1)) * length;
 	if (plays === 1 || clip.nestedOnLoop === "restart") return {
 		t,
-		until: clip.length
+		until: length
 	};
 	return {
 		t,
-		loop: clip.length
+		loop: length
 	};
 }
 /** Emitters' places at earlier moments, by document: kept while their particles live (see `birthMatrix`). */
@@ -4210,9 +4708,10 @@ function chainOf$1(doc, index) {
 * from the whole pose. In a looping clip a birth before the clip started is a birth in the time round before, so the
 * same moment of the clip. Its Springs are left out. Kept per document while the particle lives.
 */
-function birthMatrix(doc, input, index, age, loop) {
-	let at = input.time - age;
+function birthMatrix(doc, input, index, age, loop, rate) {
+	let at = (rate ? rate(input.time) : input.time) - age;
 	if (at < 0 && loop) at += Math.ceil(-at / loop) * loop;
+	if (rate) at = timeWhenClockRead(rate, Math.max(0, at), input.time);
 	const then = earlierInput(input, input.time - Math.max(0, at));
 	const key = JSON.stringify([
 		index,
@@ -4332,12 +4831,17 @@ function cameraMatrixAt(doc, input) {
 function withParticles(doc, input, pose) {
 	if (input.noParticles || !doc.nodes.some((n) => n.type === "emitter")) return pose;
 	const hierarchy = hierarchyOf(doc);
-	const clock = emitterClock(doc, input);
+	const clip = input.clip ? doc.clips?.find((c) => c.id === input.clip) : void 0;
 	let out = pose;
 	hierarchy.forEach(({ node }, i) => {
 		const p = pose[i];
 		if (node.type !== "emitter" || !p || p.alpha <= 0) return;
-		const particles = particleBirths(node, clock.t, clock.loop, clock.until).map((birth) => particleAt(node, birth, node.follow || birth.age <= 0 ? p.matrix : birthMatrix(doc, input, i, birth.age, clock.loop), p.alpha));
+		const rate = groupClockOf(doc, input.clip, i);
+		const clock = emitterClock(doc, input, rate && clip ? {
+			time: rate(input.time),
+			length: rate(clip.length)
+		} : void 0);
+		const particles = particleBirths(node, clock.t, clock.loop, clock.until).map((birth) => particleAt(node, birth, node.follow || birth.age <= 0 ? p.matrix : birthMatrix(doc, input, i, birth.age, clock.loop, rate ?? void 0), p.alpha));
 		if (!particles.length) return;
 		if (out === pose) out = [...pose];
 		out[i] = {
@@ -4565,7 +5069,9 @@ function fkPose(doc, input, decided, only) {
 	const turns = decided?.turns;
 	const followers = followersOf(doc);
 	const clip = input.clip ? doc.clips?.find((c) => c.id === input.clip) : void 0;
-	const local = clip ? playTime(clip.loop, clip.length, input.time, input.repeat) : 0;
+	const clocks = nodeClocks(doc, input.clip, input.time);
+	let now = input.time;
+	let local = clip ? playTime(clip.loop, clip.length, now, input.repeat) : 0;
 	const out = input.from ? doc.clips?.find((c) => c.id === input.from.clip) : void 0;
 	const outLocal = out ? clipTime(out.loop, out.length, input.from.time) : 0;
 	const w = out ? Math.min(Math.max(input.from.weight, 0), 1) : 0;
@@ -4594,6 +5100,7 @@ function fkPose(doc, input, decided, only) {
 		const [from, at] = over ? [over.clip, over.local] : out && w >= .5 ? [out, outLocal] : [clip, local];
 		return {
 			frames: from?.frames?.[id],
+			keys: from?.tracks[id]?.frame,
 			local: at,
 			clip: from
 		};
@@ -4648,7 +5155,7 @@ function fkPose(doc, input, decided, only) {
 		return {
 			clip: driving,
 			local: at,
-			time: driving?.loop === "loop" && driving.nestedOnLoop === "restart" ? at : over ? over.time : input.time
+			time: driving?.loop === "loop" && driving.nestedOnLoop === "restart" ? at : over ? over.time : now
 		};
 	};
 	/** A nested animation's State keys at this moment, from the clip that drives it. */
@@ -4675,6 +5182,10 @@ function fkPose(doc, input, decided, only) {
 		const entry = hierarchy[index];
 		const { node } = entry;
 		const id = node.id;
+		if (clocks) {
+			now = clocks[index];
+			local = clip ? playTime(clip.loop, clip.length, now, input.repeat) : 0;
+		}
 		let x = (node.x ?? 0) + track(id, "x", 0);
 		let y = (node.y ?? 0) + track(id, "y", 0);
 		let rotation = (node.rotation ?? 0) + track(id, "rotation", 0);
@@ -4691,16 +5202,16 @@ function fkPose(doc, input, decided, only) {
 		let intensity = node.type === "light" ? (node.intensity ?? lit.intensity) + track(id, "intensity", 0) : 0;
 		let scroll;
 		const tiles = (node.type === "image" || node.type === "sprite") && !node.mesh;
-		const wave = (period, phase = 0) => Math.sin(2 * Math.PI * input.time / period - phase);
+		const wave = (period, phase = 0) => Math.sin(2 * Math.PI * now / period - phase);
 		for (const b of node.behaviors ?? []) if (b.type === "sway") {
 			const wind = b.amountParam !== void 0 ? params[b.amountParam] ?? 0 : 1;
 			rotation += b.amount * Math.abs(wind) * wave(b.period, (b.phase ?? 0) + (b.lag ?? 0) * entry.swayDepth) + (b.push ?? 0) * wind;
 		} else if (b.type === "bob") {
 			y += b.amount * wave(b.period, b.phase ?? 0);
 			if (b.tilt) rotation += b.tilt * wave(b.period, (b.phase ?? 0) - Math.PI / 2);
-		} else if (b.type === "spin") rotation += b.rate * (b.param !== void 0 ? params[b.param] ?? 0 : input.time / 1e3);
+		} else if (b.type === "spin") rotation += b.rate * (b.param !== void 0 ? params[b.param] ?? 0 : now / 1e3);
 		else if (b.type === "flicker") {
-			const level = b.noise ? flame(input.time / b.period) : .5 + .5 * wave(b.period);
+			const level = b.noise ? flame(now / b.period) : .5 + .5 * wave(b.period);
 			const k = 1 - b.amount * level;
 			if (b.target === "intensity") intensity *= k;
 			else if (b.target === "scale") {
@@ -4711,7 +5222,7 @@ function fkPose(doc, input, decided, only) {
 			const k = Math.min(1, Math.max(0, track(id, "shake", 1)));
 			if (k > 0) {
 				const seed = shakeSeed(id);
-				const at = input.time / 1e3 * b.rate;
+				const at = now / 1e3 * b.rate;
 				const jolt = (offset) => (flame(at + seed + offset) - .5) * 2;
 				const jx = b.amount * k * jolt(0);
 				const jy = b.amount * k * jolt(101.3);
@@ -4722,7 +5233,7 @@ function fkPose(doc, input, decided, only) {
 			}
 		} else if (b.type === "scroll") {
 			const byCamera = b.param === "camera" && camera !== void 0;
-			const by = b.param !== void 0 ? params[b.param] ?? 0 : input.time / 1e3;
+			const by = b.param !== void 0 ? params[b.param] ?? 0 : now / 1e3;
 			const dx = b.speedX * (byCamera ? cameraMoved()[0] : by);
 			const dy = b.speedY * (byCamera ? cameraMoved()[1] : by);
 			const tile = tiles ? b.tile : void 0;
@@ -4846,7 +5357,7 @@ function fkPose(doc, input, decided, only) {
 					const pin = b.pin ?? "left";
 					const s = pin === "left" ? u : pin === "right" ? 1 - u : pin === "top" ? v : 1 - v;
 					const wind = b.amountParam !== void 0 ? Math.abs(params[b.amountParam] ?? 0) : 1;
-					const lift = b.amount * wind * Math.max(0, s) * Math.sin(2 * Math.PI * input.time / b.period - 2 * Math.PI * (b.waves ?? 1) * s - (b.phase ?? 0));
+					const lift = b.amount * wind * Math.max(0, s) * Math.sin(2 * Math.PI * now / b.period - 2 * Math.PI * (b.waves ?? 1) * s - (b.phase ?? 0));
 					if (pin === "left" || pin === "right") dy += lift;
 					else dx += lift;
 				}
@@ -4856,12 +5367,15 @@ function fkPose(doc, input, decided, only) {
 		if (node.type === "sprite") {
 			const played = clipFrames(id);
 			if (played.frames?.length === 0) out.alpha = 0;
-			const sheet = node.sheet ? input.sheetOf?.(node.sheet.src) : void 0;
+			const sheet = node.sheet ? layerSheet(node, input.sheetOf?.(node.sheet.src)) : void 0;
 			const override = played.clip ? node.spriteOverrides?.[played.clip.id] : void 0;
 			out.spriteOverride = override;
-			const sequence = spriteSequence(node, played.frames, sheet, override);
 			const start = played.clip ? Math.max(node.spriteStarts?.[played.clip.id] ?? 0, barStart(played.clip.tracks[id]?.visible, played.local) ?? 0) : 0;
-			const time = played.clip ? played.local - start : input.time;
+			const keyAt = played.clip ? frameKeyAt(played.keys, played.local, start) : void 0;
+			const key = keyAt?.play && sheet?.slices ? (({ play: _play, ...held }) => held)(keyAt) : keyAt;
+			const allCells = !!key && !!node.sheet && !played.frames && sheet?.animated === false;
+			const sequence = spriteSequence(node, played.frames, sheet, override, allCells);
+			const time = played.clip ? played.local - start : now;
 			if (played.clip) {
 				out.spriteTime = time;
 				if (time < 0) out.alpha = 0;
@@ -4872,7 +5386,8 @@ function fkPose(doc, input, decided, only) {
 				}
 			}
 			if (sequence?.length) {
-				const seg = sequenceSegment(sequence, spriteMode(node, sheet, override), time + spritePhase(node, sequence, sheet, override));
+				const mode = spriteMode(node, sheet, override);
+				const seg = key ? keyedSegment(sequence, mode, key, played.local - key.t) : sequenceSegment(sequence, mode, time + spritePhase(node, sequence, sheet, override));
 				const i = seg.index;
 				const shown = sequence[i];
 				const from = sequence[seg.from];
@@ -4897,7 +5412,13 @@ function fkPose(doc, input, decided, only) {
 					const flash = composeFlash(flashAt, out.flash);
 					if (flash) out.flash = flash;
 				}
-			} else if (node.sheet) out.elapsed = time;
+			} else if (node.sheet) {
+				out.elapsed = time;
+				if (key) out.frameKey = {
+					frame: key.frame,
+					...key.play ? { since: Math.max(0, played.local - key.t) } : {}
+				};
+			}
 		}
 		pose[index] = out;
 	}
@@ -4956,13 +5477,12 @@ function nextState(doc, state, time) {
 	return state;
 }
 /**
-* The order nodes are drawn in at a pose, as indexes into the pose: the layer list's order (parents before their
-* children, depth first), each parent's children moved by their keyed draw order. Without keyed order it is the pose's
-* own order.
+* The order nodes are drawn in at a pose, as indexes into the pose. Defaults to hierarchy order with
+* sibling keys, and uses the custom artwork stack where one is authored.
 */
 function drawOrderOf(doc, pose) {
 	const entries = hierarchyOf(doc);
-	if (!pose.some((p) => p?.order)) return entries.map((_, i) => i);
+	if (!pose.some((p) => p?.order)) return applyDrawRanks(doc, entries.map((_, i) => i), pose);
 	const children = /* @__PURE__ */ new Map();
 	entries.forEach((e, i) => {
 		const list = children.get(e.parent);
@@ -4984,7 +5504,7 @@ function drawOrderOf(doc, pose) {
 		}
 	};
 	visit(-1);
-	return out;
+	return applyDrawRanks(doc, out, pose);
 }
 /** A moment of the clip with nothing fading or layered over it: a step of a Spring's history. */
 function historyInput(input) {
@@ -5067,6 +5587,296 @@ function withNestedSprings(doc, input, pose) {
 		};
 	});
 	return out;
+}
+//#endregion
+//#region ../animation/src/shape.ts
+/** How far a circle's Bezier handle reaches, as a share of its radius, to draw a quarter turn. */
+var KAPPA = .5522847498307936;
+/** The color a shape layer is filled with. */
+var shapeFill = (node) => node.fill ?? "#ffffff";
+/** The commands that draw a form in a box of `w` by `h` pixels. */
+function shapeCommands(form, w, h) {
+	if (form.kind === "ellipse") return ellipse(w, h);
+	if (form.kind === "rect") return rect(w, h, form.radius ?? 0);
+	return bezier(form, w, h);
+}
+function rect(w, h, radius) {
+	const r = Math.max(0, Math.min(radius, w / 2, h / 2));
+	if (r === 0) return [
+		[
+			"M",
+			0,
+			0
+		],
+		[
+			"L",
+			w,
+			0
+		],
+		[
+			"L",
+			w,
+			h
+		],
+		[
+			"L",
+			0,
+			h
+		],
+		["Z"]
+	];
+	const k = r * KAPPA;
+	return [
+		[
+			"M",
+			r,
+			0
+		],
+		[
+			"L",
+			w - r,
+			0
+		],
+		[
+			"C",
+			w - r + k,
+			0,
+			w,
+			r - k,
+			w,
+			r
+		],
+		[
+			"L",
+			w,
+			h - r
+		],
+		[
+			"C",
+			w,
+			h - r + k,
+			w - r + k,
+			h,
+			w - r,
+			h
+		],
+		[
+			"L",
+			r,
+			h
+		],
+		[
+			"C",
+			r - k,
+			h,
+			0,
+			h - r + k,
+			0,
+			h - r
+		],
+		[
+			"L",
+			0,
+			r
+		],
+		[
+			"C",
+			0,
+			r - k,
+			r - k,
+			0,
+			r,
+			0
+		],
+		["Z"]
+	];
+}
+function ellipse(w, h) {
+	const rx = w / 2;
+	const ry = h / 2;
+	const kx = rx * KAPPA;
+	const ky = ry * KAPPA;
+	return [
+		[
+			"M",
+			w,
+			ry
+		],
+		[
+			"C",
+			w,
+			ry + ky,
+			rx + kx,
+			h,
+			rx,
+			h
+		],
+		[
+			"C",
+			rx - kx,
+			h,
+			0,
+			ry + ky,
+			0,
+			ry
+		],
+		[
+			"C",
+			0,
+			ry - ky,
+			rx - kx,
+			0,
+			rx,
+			0
+		],
+		[
+			"C",
+			rx + kx,
+			0,
+			w,
+			ry - ky,
+			w,
+			ry
+		],
+		["Z"]
+	];
+}
+function bezier(form, w, h) {
+	const pts = form.points;
+	const first = pts[0];
+	if (!first) return [];
+	const out = [[
+		"M",
+		first.x * w,
+		first.y * h
+	]];
+	const segment = (a, b) => {
+		if (!a.out && !b.in) {
+			out.push([
+				"L",
+				b.x * w,
+				b.y * h
+			]);
+			return;
+		}
+		const [ox, oy] = a.out ?? [0, 0];
+		const [ix, iy] = b.in ?? [0, 0];
+		out.push([
+			"C",
+			(a.x + ox) * w,
+			(a.y + oy) * h,
+			(b.x + ix) * w,
+			(b.y + iy) * h,
+			b.x * w,
+			b.y * h
+		]);
+	};
+	for (let i = 1; i < pts.length; i++) segment(pts[i - 1], pts[i]);
+	if (form.closed) segment(pts[pts.length - 1], first);
+	out.push(["Z"]);
+	return out;
+}
+/** Lays the commands on a pen, moved by `dx`, `dy`. */
+function tracePath(pen, commands, dx = 0, dy = 0) {
+	pen.beginPath?.();
+	for (const c of commands) if (c[0] === "M") pen.moveTo?.(dx + c[1], dy + c[2]);
+	else if (c[0] === "L") pen.lineTo?.(dx + c[1], dy + c[2]);
+	else if (c[0] === "C") {
+		if (pen.bezierCurveTo) pen.bezierCurveTo(dx + c[1], dy + c[2], dx + c[3], dy + c[4], dx + c[5], dy + c[6]);
+		else pen.lineTo?.(dx + c[5], dy + c[6]);
+		c[5];
+		c[6];
+	} else pen.closePath?.();
+}
+/**
+* Where a form reaches, in the box's pixels. `tight` follows the curves (what the eye sees, for fitting the box to the
+* points); otherwise the curves' control points are included, which is a little more and never less (for the canvas a
+* shape is drawn on, so nothing is cut). Null for a form with no points.
+*/
+function commandBounds(commands, tight) {
+	let b = null;
+	const add = (x, y) => {
+		b = b ? {
+			x0: Math.min(b.x0, x),
+			y0: Math.min(b.y0, y),
+			x1: Math.max(b.x1, x),
+			y1: Math.max(b.y1, y)
+		} : {
+			x0: x,
+			y0: y,
+			x1: x,
+			y1: y
+		};
+	};
+	let x = 0;
+	let y = 0;
+	for (const c of commands) if (c[0] === "M" || c[0] === "L") add(x = c[1], y = c[2]);
+	else if (c[0] === "C") {
+		if (tight) for (let i = 1; i <= 24; i++) {
+			const t = i / 24;
+			const m = 1 - t;
+			add(m * m * m * x + 3 * m * m * t * c[1] + 3 * m * t * t * c[3] + t * t * t * c[5], m * m * m * y + 3 * m * m * t * c[2] + 3 * m * t * t * c[4] + t * t * t * c[6]);
+		}
+		else {
+			add(c[1], c[2]);
+			add(c[3], c[4]);
+		}
+		add(x = c[5], y = c[6]);
+	}
+	return b;
+}
+/** The part of the plane a shape is drawn on: its box and anything the shape reaches beyond it. */
+function shapeExtent(form, w, h) {
+	const b = commandBounds(shapeCommands(form, w, h), false);
+	return {
+		x0: Math.min(0, b?.x0 ?? 0),
+		y0: Math.min(0, b?.y0 ?? 0),
+		x1: Math.max(w, b?.x1 ?? w),
+		y1: Math.max(h, b?.y1 ?? h)
+	};
+}
+/** Most pixels along a raster's longer side. */
+var MAX_RASTER = 4096;
+var MIN_RASTER = 16;
+/** Sizes kept for one shape, so zooming back and forth does not redraw. */
+var KEEP_RASTERS = 3;
+var rasters = /* @__PURE__ */ new WeakMap();
+function makeCanvas$1(width, height) {
+	if (typeof OffscreenCanvas !== "undefined") return new OffscreenCanvas(width, height);
+	if (typeof document !== "undefined") {
+		const canvas = document.createElement("canvas");
+		canvas.width = width;
+		canvas.height = height;
+		return canvas;
+	}
+	return null;
+}
+/**
+* The shape drawn once on a canvas of its own, in its color, for a renderer that draws pictures (WebGL). `pixels` is how
+* many canvas pixels the layer's longer side covers now; the raster is made a power of two at least that big, so it
+* stays sharp when drawn and is not made again for every small zoom. Null with no canvas to draw on. The canvas covers
+* `shapeExtent`, so a shape that reaches past its box is not cut at it.
+*/
+function shapeRaster(node, w, h, pixels) {
+	const bucket = Math.min(MAX_RASTER, Math.max(MIN_RASTER, 2 ** Math.ceil(Math.log2(Math.max(1, pixels)))));
+	let kept = rasters.get(node);
+	const cached = kept?.get(bucket);
+	if (cached) return cached;
+	const e = shapeExtent(node.form, w, h);
+	const ew = e.x1 - e.x0;
+	const eh = e.y1 - e.y0;
+	const scale = bucket / Math.max(ew, eh, 1e-6);
+	const canvas = makeCanvas$1(Math.max(1, Math.ceil(ew * scale)), Math.max(1, Math.ceil(eh * scale)));
+	const ctx = canvas?.getContext("2d");
+	if (!canvas || !ctx) return null;
+	ctx.scale(scale, scale);
+	tracePath(ctx, shapeCommands(node.form, w, h), -e.x0, -e.y0);
+	ctx.fillStyle = shapeFill(node);
+	ctx.fill();
+	if (!kept) rasters.set(node, kept = /* @__PURE__ */ new Map());
+	if (kept.size >= KEEP_RASTERS) kept.delete(kept.keys().next().value);
+	kept.set(bucket, canvas);
+	return canvas;
 }
 //#endregion
 //#region ../animation/src/mesh.ts
@@ -5252,6 +6062,51 @@ function meshFromAlpha(rgba, width, height, target = 100) {
 	return {
 		points,
 		triangles
+	};
+}
+/**
+* A simple mesh: four points, one in each corner of the picture, and two triangles, as Spine starts a mesh. Points are
+* then moved, added (double-click) and removed by hand, for a few well-placed points instead of a traced grid.
+*/
+function meshBox() {
+	return {
+		points: [
+			[0, 0],
+			[1, 0],
+			[1, 1],
+			[0, 1]
+		],
+		triangles: [[
+			0,
+			1,
+			2
+		], [
+			0,
+			2,
+			3
+		]]
+	};
+}
+/**
+* Resets a picture's mesh to the simple mesh (four corners), as Spine's Reset does: its weights and every clip's bend
+* keys for it go, as they no longer fit its points. Null for a layer without a mesh.
+*/
+function resetMesh(doc, id) {
+	const node = doc.nodes.find((n) => n.id === id);
+	if (node?.type !== "image" && node?.type !== "sprite" || !node.mesh) return null;
+	const next = setMesh(doc, id, meshBox());
+	if (!next?.clips) return next;
+	return {
+		...next,
+		clips: next.clips.map((c) => {
+			if (!c.deform?.[id]) return c;
+			const { [id]: _gone, ...deform } = c.deform;
+			const { deform: _old, ...rest } = c;
+			return Object.keys(deform).length ? {
+				...rest,
+				deform
+			} : rest;
+		})
 	};
 }
 //#endregion
@@ -5873,6 +6728,339 @@ function weldPoints(doc, id, indexes) {
 		merged: map[keep]
 	};
 }
+/** Barycentric shares of `p` in the triangle a, b, c (some below 0 when `p` is outside it); null when it is flat. */
+function barycentric(p, a, b, c) {
+	const det = (b[1] - c[1]) * (a[0] - c[0]) + (c[0] - b[0]) * (a[1] - c[1]);
+	if (Math.abs(det) < 1e-9) return null;
+	const l1 = ((b[1] - c[1]) * (p[0] - c[0]) + (c[0] - b[0]) * (p[1] - c[1])) / det;
+	const l2 = ((c[1] - a[1]) * (p[0] - c[0]) + (a[0] - c[0]) * (p[1] - c[1])) / det;
+	return [
+		l1,
+		l2,
+		1 - l1 - l2
+	];
+}
+var cross = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
+function segmentDistance(p, a, b) {
+	const dx = b[0] - a[0];
+	const dy = b[1] - a[1];
+	const span = dx * dx + dy * dy;
+	const k = span > 0 ? Math.min(1, Math.max(0, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / span)) : 0;
+	return Math.hypot(p[0] - (a[0] + k * dx), p[1] - (a[1] + k * dy));
+}
+/** Whether `d` is inside the circle through a, b, c (the Delaunay test), whichever way round the triangle goes. */
+function inCircle(a, b, c, d) {
+	const [ax, ay] = [a[0] - d[0], a[1] - d[1]];
+	const [bx, by] = [b[0] - d[0], b[1] - d[1]];
+	const [cx, cy] = [c[0] - d[0], c[1] - d[1]];
+	const det = (ax * ax + ay * ay) * (bx * cy - cx * by) - (bx * bx + by * by) * (ax * cy - cx * ay) + (cx * cx + cy * cy) * (ax * by - bx * ay);
+	return cross(a, b, c) > 0 ? det > 1e-9 : det < -1e-9;
+}
+/** Whether the segments p-q and r-s cross (not merely touch). */
+function crosses(p, q, r, s) {
+	const d1 = cross(p, q, r);
+	const d2 = cross(p, q, s);
+	const d3 = cross(r, s, p);
+	const d4 = cross(r, s, q);
+	return d1 * d2 < 0 && d3 * d4 < 0;
+}
+/**
+* Flips the edges round point `n` to the Delaunay ones (Lawson), so new points make well-shaped triangles instead of
+* slivers. An edge flips only inside a convex pair of triangles, so the mesh covers the same part of the picture.
+*/
+function legalize(triangles, at, n) {
+	const tris = triangles.map((t) => [...t]);
+	const stack = tris.filter((t) => t.includes(n)).map((t) => t.filter((i) => i !== n));
+	for (let guard = 0; stack.length && guard < 1e3; guard++) {
+		const [x, y] = stack.pop();
+		const mine = tris.findIndex((t) => t.includes(n) && t.includes(x) && t.includes(y));
+		const other = tris.findIndex((t) => !t.includes(n) && t.includes(x) && t.includes(y));
+		if (mine < 0 || other < 0) continue;
+		const z = tris[other].find((i) => i !== x && i !== y);
+		if (!inCircle(at[n], at[x], at[y], at[z]) || !crosses(at[n], at[z], at[x], at[y])) continue;
+		tris[mine] = [
+			n,
+			x,
+			z
+		];
+		tris[other] = [
+			n,
+			z,
+			y
+		];
+		stack.push([x, z], [z, y]);
+	}
+	return tris;
+}
+/** Fills a polygon (point indexes in order) with triangles by clipping ears; a fan when that fails. */
+function earClip(poly, at) {
+	const ring = [...poly];
+	if (ring.length < 3) return [];
+	let area = 0;
+	for (let i = 0; i < ring.length; i++) {
+		const a = at[ring[i]];
+		const b = at[ring[(i + 1) % ring.length]];
+		area += a[0] * b[1] - b[0] * a[1];
+	}
+	const sign = area >= 0 ? 1 : -1;
+	const out = [];
+	for (let guard = 0; ring.length > 3 && guard < 1e4; guard++) {
+		let clipped = false;
+		for (let i = 0; i < ring.length; i++) {
+			const [p, c, nx] = [
+				ring[(i + ring.length - 1) % ring.length],
+				ring[i],
+				ring[(i + 1) % ring.length]
+			];
+			if (cross(at[p], at[c], at[nx]) * sign <= 1e-12) continue;
+			if (ring.some((q) => {
+				if (q === p || q === c || q === nx) return false;
+				const l = barycentric(at[q], at[p], at[c], at[nx]);
+				return !!l && l.every((v) => v >= -1e-9);
+			})) continue;
+			out.push([
+				p,
+				c,
+				nx
+			]);
+			ring.splice(i, 1);
+			clipped = true;
+			break;
+		}
+		if (!clipped) break;
+	}
+	if (ring.length === 3) out.push(ring);
+	else for (let i = 1; i + 1 < ring.length; i++) out.push([
+		ring[0],
+		ring[i],
+		ring[i + 1]
+	]);
+	return out;
+}
+var share = (n) => Math.min(1.5, Math.max(-.5, Math.round(n * 1e4) / 1e4 || 0));
+/**
+* Adds a point to a picture's mesh where the pointer is (`at`), given where the points are drawn now (`drawn`, in the
+* same space, so a bent or bound mesh gets its point where it is clicked). Inside the mesh it splits the triangle under
+* it; outside, it joins the nearest outer edge. The triangles round it are then evened out. The new point bends and
+* follows bones as the place it lands on did: every clip's bend keys and the weights are blended from the triangle's
+* corners. `size`: the picture's drawn size, so the triangles are judged in its pixels. Null without a mesh.
+*/
+function addMeshPoint(doc, id, drawn, at, size) {
+	const node = doc.nodes.find((n) => n.id === id);
+	if (node?.type !== "image" && node?.type !== "sprite" || !node.mesh) return null;
+	const mesh = node.mesh;
+	if (drawn.length !== mesh.points.length || mesh.points.length >= 2e3) return null;
+	let tri = -1;
+	let weights = null;
+	for (let i = 0; i < mesh.triangles.length && tri < 0; i++) {
+		const [a, b, c] = mesh.triangles[i];
+		const l = barycentric(at, drawn[a], drawn[b], drawn[c]);
+		if (l && l.every((v) => v >= -1e-9)) [tri, weights] = [i, l];
+	}
+	let edge = null;
+	if (tri < 0) {
+		const uses = /* @__PURE__ */ new Map();
+		mesh.triangles.forEach((t, i) => [
+			[t[0], t[1]],
+			[t[1], t[2]],
+			[t[2], t[0]]
+		].forEach(([p, q]) => {
+			const key = p < q ? `${p},${q}` : `${q},${p}`;
+			uses.set(key, [...uses.get(key) ?? [], i]);
+		}));
+		let near = Infinity;
+		for (const [key, owners] of uses) {
+			if (owners.length !== 1) continue;
+			const [p, q] = key.split(",").map(Number);
+			const d = segmentDistance(at, drawn[p], drawn[q]);
+			if (d < near) {
+				near = d;
+				edge = [p, q];
+				tri = owners[0];
+			}
+		}
+		if (tri < 0) return null;
+		const [a, b, c] = mesh.triangles[tri];
+		weights = barycentric(at, drawn[a], drawn[b], drawn[c]);
+	}
+	if (!weights) return null;
+	const corners = mesh.triangles[tri];
+	const l = weights;
+	const blend = (get) => get(corners[0]).map((_, k) => l.reduce((s, w, j) => s + w * (get(corners[j])[k] ?? 0), 0));
+	const n = mesh.points.length;
+	const uv = blend((i) => mesh.points[i]).map(share);
+	const points = [...mesh.points, uv];
+	const px = points.map(([u, v]) => [u * size[0], v * size[1]]);
+	const area = (t) => Math.abs(cross(px[t[0]], px[t[1]], px[t[2]]));
+	let triangles;
+	if (edge) triangles = [...mesh.triangles, [
+		edge[0],
+		edge[1],
+		n
+	]];
+	else {
+		const [a, b, c] = corners;
+		const split = [
+			[
+				a,
+				b,
+				n
+			],
+			[
+				b,
+				c,
+				n
+			],
+			[
+				c,
+				a,
+				n
+			]
+		];
+		triangles = mesh.triangles.filter((_, i) => i !== tri);
+		for (const t of split) {
+			if (area(t) > 1e-9) {
+				triangles.push(t);
+				continue;
+			}
+			const [p, q] = [t[0], t[1]];
+			const across = triangles.findIndex((u) => !u.includes(n) && u.includes(p) && u.includes(q));
+			if (across < 0) continue;
+			const o = triangles[across].find((i) => i !== p && i !== q);
+			triangles.splice(across, 1, [
+				p,
+				o,
+				n
+			], [
+				o,
+				q,
+				n
+			]);
+		}
+	}
+	triangles = legalize(triangles, px, n).filter((t) => area(t) > 1e-9);
+	let bind = mesh.bind;
+	if (bind) {
+		const bones = restBones(doc, bind);
+		const world = blend((i) => restWorld(bind.points[i], bones));
+		const w = blend((i) => weightsOf(bind, i)).map((v) => Math.max(0, v));
+		const nearest = corners[l.indexOf(Math.max(...l))];
+		const made = influencesAt(w, world, bones);
+		bind = {
+			...bind,
+			points: [...bind.points, made.length ? made : bind.points[nearest]]
+		};
+	}
+	const r4 = (v) => Math.round(v * 1e4) / 1e4 || 0;
+	const clips = doc.clips?.map((c) => {
+		const keys = c.deform?.[id];
+		if (!keys) return c;
+		return {
+			...c,
+			deform: {
+				...c.deform,
+				[id]: keys.map((k) => {
+					const offsets = mesh.points.map((_, i) => k.offsets[i] ?? [0, 0]);
+					const bend = blend((i) => offsets[i]).map(r4);
+					return {
+						...k,
+						offsets: [...offsets, bend]
+					};
+				})
+			}
+		};
+	});
+	const out = {
+		...mesh,
+		points,
+		triangles,
+		...bind ? { bind } : {}
+	};
+	return {
+		doc: {
+			...doc,
+			nodes: doc.nodes.map((m) => m.id === id ? {
+				...m,
+				mesh: out
+			} : m),
+			...clips ? { clips } : {}
+		},
+		index: n
+	};
+}
+/**
+* Removes points from a picture's mesh. The hole each leaves is filled again from the points round it, so the mesh
+* closes up (a corner taken away cuts straight across between its neighbors); the weights and every clip's bend keys
+* lose the point too. `size`: the picture's drawn size. Null when fewer than three points or no triangle would be left.
+*/
+function removeMeshPoints(doc, id, indexes, size) {
+	const node = doc.nodes.find((n) => n.id === id);
+	if (node?.type !== "image" && node?.type !== "sprite" || !node.mesh) return null;
+	const mesh = node.mesh;
+	const gone = [...new Set(indexes)].filter((i) => i >= 0 && i < mesh.points.length).sort((a, b) => b - a);
+	if (!gone.length || mesh.points.length - gone.length < 3) return null;
+	let points = [...mesh.points];
+	let triangles = mesh.triangles.map((t) => [...t]);
+	for (const r of gone) {
+		const px = points.map(([u, v]) => [u * size[0], v * size[1]]);
+		const fan = triangles.filter((t) => t.includes(r));
+		triangles = triangles.filter((t) => !t.includes(r));
+		const next = /* @__PURE__ */ new Map();
+		for (const t of fan) {
+			const [p, q] = t.filter((i) => i !== r);
+			next.set(p, [...next.get(p) ?? [], q]);
+			next.set(q, [...next.get(q) ?? [], p]);
+		}
+		if ([...next.values()].every((v) => v.length <= 2) && next.size >= 3) {
+			const ends = [...next.keys()].filter((k) => next.get(k).length === 1);
+			if (ends.length === 0 || ends.length === 2) {
+				const ring = [ends[0] ?? [...next.keys()][0]];
+				while (ring.length < next.size) {
+					const step = next.get(ring[ring.length - 1]).find((k) => !ring.includes(k));
+					if (step === void 0) break;
+					ring.push(step);
+				}
+				if (ring.length === next.size) triangles.push(...earClip(ring, px));
+			}
+		}
+		triangles = triangles.map((t) => t.map((i) => i > r ? i - 1 : i));
+		points = points.filter((_, i) => i !== r);
+	}
+	if (!triangles.length) return null;
+	const keep = (_, i) => !gone.includes(i);
+	const bind = mesh.bind ? {
+		...mesh.bind,
+		points: mesh.bind.points.filter(keep)
+	} : void 0;
+	const clips = doc.clips?.map((c) => {
+		const keys = c.deform?.[id];
+		if (!keys) return c;
+		return {
+			...c,
+			deform: {
+				...c.deform,
+				[id]: keys.map((k) => ({
+					...k,
+					offsets: k.offsets.filter(keep)
+				}))
+			}
+		};
+	});
+	const out = {
+		...mesh,
+		points,
+		triangles,
+		...bind ? { bind } : {}
+	};
+	return {
+		...doc,
+		nodes: doc.nodes.map((m) => m.id === id ? {
+			...m,
+			mesh: out
+		} : m),
+		...clips ? { clips } : {}
+	};
+}
 //#endregion
 //#region ../animation/src/blur.ts
 /** How much a matrix scales, on average over its two axes. */
@@ -6382,6 +7570,28 @@ function walk(doc, pose, base, options, out, lights, counter) {
 			}
 			continue;
 		}
+		if (node.type === "shape") {
+			const m = multiply(base, p.matrix);
+			const [w, h] = drawnSize(node);
+			const e = shapeExtent(node.form, w, h);
+			const image = shapeRaster(node, w, h, Math.max(Math.hypot(m[0], m[1]) * (e.x1 - e.x0), Math.hypot(m[2], m[3]) * (e.y1 - e.y0)));
+			if (!image) continue;
+			out.push({
+				order: counter.next++,
+				image,
+				alpha: Math.min(1, p.alpha * (options.alpha ?? 1)),
+				emissive,
+				turn: turnOf(m),
+				...mixing,
+				...quad(m, e.x0 - pivot[0] * w, e.y0 - pivot[1] * h, e.x1 - e.x0, e.y1 - e.y0, [
+					0,
+					0,
+					1,
+					1
+				])
+			});
+			continue;
+		}
 		if (node.type !== "image" && node.type !== "sprite") continue;
 		const shows = p.fade ? [[p, 1 - p.fade.amount], [{
 			...p,
@@ -6636,16 +7846,18 @@ function poolLayer(width, height) {
 /** The sheet a sprite layer plays: the asset's setup with the layer's own speed, playback and offset on top. */
 function sheetOf(node, loaded, override) {
 	if (node.type !== "sprite" || !node.sheet || !loaded?.sheet) return null;
-	const { fps } = node.sheet;
+	const { fps, animated } = node.sheet;
 	return {
 		...loaded.sheet,
+		...loaded.sheet.slices ? { animated: false } : animated !== void 0 ? { animated } : {},
 		...override?.fps ?? fps ? { fps: override?.fps ?? fps } : {},
 		playback: spriteMode(node, loaded.sheet, override),
 		randomStart: spriteRandomStart(node, loaded.sheet, override)
 	};
 }
 /** The cell a Sprite placement shows, with its current clip's optional starting-frame override. */
-function layerFrame(sheet, node, elapsed, offset = node.type === "sprite" ? node.frameOffset ?? node.sheet?.offset ?? 0 : 0) {
+function layerFrame(sheet, node, elapsed, offset = node.type === "sprite" ? node.frameOffset ?? node.sheet?.offset ?? (sheet.slices ? sheet.firstFrame : 0) : 0) {
+	if (sheet.slices) return Math.max(0, Math.min(Math.floor(offset), sheet.slices.length - 1));
 	if (sheet.animated === false) {
 		const n = Math.max(1, sheet.frameCount);
 		return sheet.firstFrame + (Math.floor(offset) % n + n) % n;
@@ -6680,7 +7892,9 @@ function shownRect(node, p, loaded) {
 		return spriteFrameRect(sheet, loaded.width, loaded.height, cell);
 	}
 	const sheet = sheetOf(node, loaded, p.spriteOverride);
-	return sheet ? spriteFrameRect(sheet, loaded.width, loaded.height, layerFrame(sheet, node, p.elapsed ?? 0, p.spriteOverride?.offset)) : null;
+	if (!sheet) return null;
+	const cell = p.frameKey ? keyedSheetCell(sheet, p.frameKey.frame, sheet.slices ? void 0 : p.frameKey.since) : layerFrame(sheet, node, p.elapsed ?? 0, p.spriteOverride?.offset);
+	return spriteFrameRect(sheet, loaded.width, loaded.height, cell);
 }
 /** Most copies a tiled scroll draws, so a picture shrunk to almost nothing cannot draw without end. */
 var MAX_TILES = 400;
@@ -6729,7 +7943,11 @@ function drawnSize(node, loaded, picture) {
 	if ("size" in node && node.size) return node.size;
 	const cellShown = picture ? picture.cell !== void 0 : node.type === "sprite" && !!node.sheet;
 	const sheet = loaded && node.type === "sprite" && cellShown ? loaded.sheet : null;
-	const cell = sheet && loaded ? spriteCell(sheet, loaded.width, loaded.height) : null;
+	const held = node.type === "sprite" && sheet && spriteHolds(node, sheet) ? layerFrame({
+		...sheet,
+		animated: false
+	}, node, 0) : void 0;
+	const cell = sheet && loaded ? spriteCell(sheet, loaded.width, loaded.height, picture?.cell ?? held) : null;
 	if (cell) return [cell.width, cell.height];
 	return loaded ? [loaded.width, loaded.height] : DEFAULT_SIZE;
 }
@@ -6986,7 +8204,7 @@ function renderCanvas2D(ctx, doc, pose, options = {}) {
 				...blurred.blur ? { blur: blurred.blur } : {},
 				...blurred.motion ? { motion: blurred.motion } : {}
 			} : void 0;
-			const leaf = node.type === "image" || node.type === "sprite" || node.type === "emitter";
+			const leaf = node.type === "image" || node.type === "sprite" || node.type === "shape" || node.type === "emitter";
 			const tint = leaf ? mulTint(p?.tint, options.tint) : void 0;
 			const flash = leaf ? composeFlash(p?.flash, options.flash) : void 0;
 			const own = !!p && p.alpha > 0 && (!!mode && (node.type === "group" || node.type === "instance" || node.type === "emitter") || !!blur || !!tint || !!flash || masked.has(i) && !sharp);
@@ -7096,6 +8314,12 @@ function renderCanvas2D(ctx, doc, pose, options = {}) {
 					ctx.fillRect(dx, dy, w, h);
 				}
 			}
+		}
+		if (node.type === "shape") {
+			const [w, h] = drawnSize(node);
+			tracePath(ctx, shapeCommands(node.form, w, h), -pivot[0] * w, -pivot[1] * h);
+			ctx.fillStyle = shapeFill(node);
+			ctx.fill?.();
 		}
 		if (node.type === "image" || node.type === "sprite") {
 			const src = shownPicture(node, p.picture)?.src ?? "";
@@ -9736,6 +10960,375 @@ function makePartUnique(doc, instanceId) {
 	} : null;
 }
 //#endregion
+//#region ../animation/src/shapeEdit.ts
+var MIN_POINTS = 2;
+var CLAMP_POINT = [-10, 11];
+var CLAMP_HANDLE = [-20, 20];
+var clamp = (v, [lo, hi]) => Math.min(hi, Math.max(lo, v));
+/** A handle shorter than this (in shares of the box) is no handle. */
+var TINY = 1e-4;
+var isShapeNode = (n) => n?.type === "shape";
+function withForm(doc, id, make) {
+	const node = doc.nodes.find((n) => n.id === id);
+	if (!isShapeNode(node) || node.form.kind !== "bezier") return null;
+	const form = make(node.form);
+	if (!form) return null;
+	return {
+		...doc,
+		nodes: doc.nodes.map((n) => n.id === id ? {
+			...n,
+			form
+		} : n)
+	};
+}
+/** A point with a handle set, or taken away when it is (nearly) nothing. */
+function setHandle(p, which, v) {
+	const { in: _in, out: _out, ...rest } = p;
+	const keep = which === "in" ? { out: p.out } : { in: p.in };
+	const own = v && Math.hypot(v[0], v[1]) > TINY ? { [which]: [clamp(v[0], CLAMP_HANDLE), clamp(v[1], CLAMP_HANDLE)] } : {};
+	return {
+		...rest,
+		...keep.in ? { in: keep.in } : {},
+		...keep.out ? { out: keep.out } : {},
+		...own
+	};
+}
+/**
+* A new pen shape: a closed blob of four smooth points, which looks like an ellipse until a point is moved. `size` is its
+* box in pixels.
+*/
+function newPenShape(id, size) {
+	const k = .5522847498307936 / 2;
+	const smooth = true;
+	return {
+		id,
+		type: "shape",
+		size,
+		fill: "#ffffff",
+		form: {
+			kind: "bezier",
+			closed: true,
+			points: [
+				{
+					x: .5,
+					y: 0,
+					in: [-.2761423749153968, 0],
+					out: [k, 0],
+					smooth
+				},
+				{
+					x: 1,
+					y: .5,
+					in: [0, -.2761423749153968],
+					out: [0, k],
+					smooth
+				},
+				{
+					x: .5,
+					y: 1,
+					in: [k, 0],
+					out: [-.2761423749153968, 0],
+					smooth
+				},
+				{
+					x: 0,
+					y: .5,
+					in: [0, k],
+					out: [0, -.2761423749153968],
+					smooth
+				}
+			]
+		}
+	};
+}
+/** Moves a point to `x`, `y`; its handles go with it. */
+function moveShapePoint(doc, id, index, x, y) {
+	return withForm(doc, id, (form) => {
+		if (!form.points[index]) return null;
+		const points = form.points.map((q, i) => i === index ? {
+			...q,
+			x: clamp(x, CLAMP_POINT),
+			y: clamp(y, CLAMP_POINT)
+		} : q);
+		return {
+			...form,
+			points
+		};
+	});
+}
+/**
+* Moves a point's handle so its tip is at `x`, `y`. On a smooth point the other handle turns to stay in line (it keeps its
+* own length), so the curve has no kink there.
+*/
+function moveShapeHandle(doc, id, index, which, x, y) {
+	return withForm(doc, id, (form) => {
+		const p = form.points[index];
+		if (!p) return null;
+		const v = [x - p.x, y - p.y];
+		let next = setHandle(p, which, v);
+		if (p.smooth) {
+			const other = which === "in" ? "out" : "in";
+			const own = Math.hypot(v[0], v[1]);
+			const was = p[other];
+			const length = was ? Math.hypot(was[0], was[1]) : own;
+			next = setHandle(next, other, own > TINY ? [-v[0] / own * length, -v[1] / own * length] : void 0);
+		}
+		return {
+			...form,
+			points: form.points.map((q, i) => i === index ? next : q)
+		};
+	});
+}
+/**
+* Makes a point smooth (handles along the line between its neighbors, a sixth of the way to each, so the curve flows
+* through it) or a corner (no handles).
+*/
+function setShapePointKind(doc, id, index, kind) {
+	return withForm(doc, id, (form) => {
+		const pts = form.points;
+		const p = pts[index];
+		if (!p) return null;
+		if (kind === "corner") {
+			const { in: _in, out: _out, smooth: _smooth, ...bare } = p;
+			return {
+				...form,
+				points: pts.map((q, i) => i === index ? bare : q)
+			};
+		}
+		const n = pts.length;
+		const closed = !!form.closed;
+		const prev = pts[index - 1] ?? (closed ? pts[n - 1] : void 0) ?? p;
+		const next = pts[index + 1] ?? (closed ? pts[0] : void 0) ?? p;
+		const t = [(next.x - prev.x) / 6, (next.y - prev.y) / 6];
+		const withIn = setHandle({
+			...p,
+			smooth: true
+		}, "in", [-t[0], -t[1]]);
+		return {
+			...form,
+			points: pts.map((q, i) => i === index ? setHandle(withIn, "out", t) : q)
+		};
+	});
+}
+/** Takes a point away; two stay. */
+function removeShapePoint(doc, id, index) {
+	return withForm(doc, id, (form) => form.points.length <= MIN_POINTS || !form.points[index] ? null : {
+		...form,
+		points: form.points.filter((_, i) => i !== index)
+	});
+}
+/** Opens or closes the shape: closed, its last point joins its first with an edge of its own. */
+function setShapeClosed(doc, id, closed) {
+	return withForm(doc, id, (form) => {
+		const { closed: _closed, ...rest } = form;
+		return closed ? {
+			...rest,
+			closed: true
+		} : rest;
+	});
+}
+var lerp = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
+/** The four control points of segment `i` (from point `i` to the next), in the box's pixels, or null past the last. */
+function segmentCurve(form, i, w, h) {
+	const pts = form.points;
+	const a = pts[i];
+	const b = pts[i + 1] ?? (form.closed && i === pts.length - 1 ? pts[0] : void 0);
+	if (!a || !b) return null;
+	const px = (p, v) => [(p.x + (v?.[0] ?? 0)) * w, (p.y + (v?.[1] ?? 0)) * h];
+	return [
+		px(a),
+		px(a, a.out),
+		px(b, b.in),
+		px(b)
+	];
+}
+var cubic = ([p0, c1, c2, p1], t) => {
+	const u = 1 - t;
+	return [u * u * u * p0[0] + 3 * u * u * t * c1[0] + 3 * u * t * t * c2[0] + t * t * t * p1[0], u * u * u * p0[1] + 3 * u * u * t * c1[1] + 3 * u * t * t * c2[1] + t * t * t * p1[1]];
+};
+/**
+* The point of the shape's edges nearest `x`, `y` (in the box's pixels): the segment it is on, how far along that segment
+* (0 to 1) and how far away it is. Null for a shape with no segments.
+*/
+function nearestOnShape(form, w, h, x, y) {
+	if (form.kind !== "bezier") return null;
+	let best = null;
+	const STEPS = 48;
+	for (let i = 0; i < form.points.length; i++) {
+		const c = segmentCurve(form, i, w, h);
+		if (!c) continue;
+		for (let s = 0; s <= STEPS; s++) {
+			const t = s / STEPS;
+			const [qx, qy] = cubic(c, t);
+			const d = Math.hypot(qx - x, qy - y);
+			if (!best || d < best.distance) best = {
+				segment: i,
+				t,
+				distance: d
+			};
+		}
+	}
+	return best;
+}
+/**
+* Adds a point on segment `segment`, `t` of the way along it (0 to 1), without changing the shape: a curve is split in
+* two (de Casteljau), a straight edge gets a corner on it. The new point is the one at index `segment + 1`.
+*/
+function insertShapePoint(doc, id, segment, t) {
+	return withForm(doc, id, (form) => {
+		const pts = form.points;
+		const a = pts[segment];
+		const bIndex = segment + 1 < pts.length ? segment + 1 : form.closed ? 0 : -1;
+		const b = pts[bIndex];
+		if (!a || !b || t <= 0 || t >= 1) return null;
+		const at = [a.x, a.y];
+		const to = [b.x, b.y];
+		let mid;
+		let left = a;
+		let right = b;
+		if (!a.out && !b.in) {
+			const m = lerp(at, to, t);
+			mid = {
+				x: m[0],
+				y: m[1]
+			};
+		} else {
+			const c1 = [a.x + (a.out?.[0] ?? 0), a.y + (a.out?.[1] ?? 0)];
+			const c2 = [b.x + (b.in?.[0] ?? 0), b.y + (b.in?.[1] ?? 0)];
+			const q0 = lerp(at, c1, t);
+			const q1 = lerp(c1, c2, t);
+			const q2 = lerp(c2, to, t);
+			const r0 = lerp(q0, q1, t);
+			const r1 = lerp(q1, q2, t);
+			const s = lerp(r0, r1, t);
+			mid = {
+				x: s[0],
+				y: s[1],
+				in: [r0[0] - s[0], r0[1] - s[1]],
+				out: [r1[0] - s[0], r1[1] - s[1]],
+				smooth: true
+			};
+			left = setHandle(a, "out", [q0[0] - a.x, q0[1] - a.y]);
+			right = setHandle(b, "in", [q2[0] - b.x, q2[1] - b.y]);
+		}
+		const points = pts.map((p, i) => i === segment ? left : i === bIndex ? right : p);
+		points.splice(segment + 1, 0, mid);
+		return {
+			...form,
+			points
+		};
+	});
+}
+/**
+* A rectangle or ellipse as a Bezier shape that draws the same, so its points can be moved. A bezier shape answers null
+* (nothing to convert).
+*/
+function shapeToBezier(doc, id, w, h) {
+	const node = doc.nodes.find((n) => n.id === id);
+	if (!isShapeNode(node) || node.form.kind === "bezier") return null;
+	const commands = shapeCommands(node.form, w, h);
+	const points = [];
+	let first = null;
+	let previous = null;
+	const share = (x, y) => [x / w, y / h];
+	const push = (p) => {
+		points.push(p);
+		previous = p;
+	};
+	const replaceLast = (p) => {
+		points[points.length - 1] = p;
+		previous = p;
+	};
+	for (const c of commands) if (c[0] === "M") {
+		first = share(c[1], c[2]);
+		push({
+			x: first[0],
+			y: first[1]
+		});
+	} else if (c[0] === "L") {
+		const [x, y] = share(c[1], c[2]);
+		push({
+			x,
+			y
+		});
+	} else if (c[0] === "C" && previous) {
+		const prev = previous;
+		const o1 = share(c[1], c[2]);
+		const i2 = share(c[3], c[4]);
+		const end = share(c[5], c[6]);
+		replaceLast(setHandle(prev, "out", [o1[0] - prev.x, o1[1] - prev.y]));
+		if (first && Math.abs(end[0] - first[0]) < 1e-9 && Math.abs(end[1] - first[1]) < 1e-9) {
+			const f = points[0];
+			points[0] = setHandle(f, "in", [i2[0] - end[0], i2[1] - end[1]]);
+		} else push(setHandle({
+			x: end[0],
+			y: end[1]
+		}, "in", [i2[0] - end[0], i2[1] - end[1]]));
+	}
+	const smooth = (p) => {
+		if (!p.in || !p.out) return p;
+		const cross = p.in[0] * p.out[1] - p.in[1] * p.out[0];
+		const dot = p.in[0] * p.out[0] + p.in[1] * p.out[1];
+		return Math.abs(cross) < 1e-9 && dot < 0 ? {
+			...p,
+			smooth: true
+		} : p;
+	};
+	const form = {
+		kind: "bezier",
+		closed: true,
+		points: points.map(smooth)
+	};
+	return {
+		...doc,
+		nodes: doc.nodes.map((n) => n.id === id ? {
+			...n,
+			form
+		} : n)
+	};
+}
+/**
+* Fits a pen shape's box to the shape, as drawing tools do, so the box (and its grips) wrap what is drawn after points are
+* moved out of it. The shape and its pivot stay where they are on the stage: the box changes, the layer's place does not.
+* `w`, `h` is the box now, in pixels. Null when the box already fits, or for a shape that is not a pen shape.
+*/
+function fitShapeBox(doc, id, w, h) {
+	const node = doc.nodes.find((n) => n.id === id);
+	if (!isShapeNode(node) || node.form.kind !== "bezier") return null;
+	const b = commandBounds(shapeCommands(node.form, w, h), true);
+	if (!b) return null;
+	const nw = Math.max(1, b.x1 - b.x0);
+	const nh = Math.max(1, b.y1 - b.y0);
+	const same = (a, c) => Math.abs(a - c) < .5;
+	if (same(b.x0, 0) && same(b.y0, 0) && same(nw, w) && same(nh, h)) return null;
+	const pivot = node.pivot ?? [.5, .5];
+	const toX = (u) => (u * w - b.x0) / nw;
+	const toY = (v) => (v * h - b.y0) / nh;
+	const form = {
+		...node.form,
+		points: node.form.points.map((p) => {
+			const next = {
+				...p,
+				x: toX(p.x),
+				y: toY(p.y)
+			};
+			if (p.in) next.in = [p.in[0] * w / nw, p.in[1] * h / nh];
+			if (p.out) next.out = [p.out[0] * w / nw, p.out[1] * h / nh];
+			return next;
+		})
+	};
+	const fitted = {
+		...node,
+		form,
+		size: [nw, nh],
+		pivot: [toX(pivot[0]), toY(pivot[1])]
+	};
+	return {
+		...doc,
+		nodes: doc.nodes.map((n) => n.id === id ? fitted : n)
+	};
+}
+//#endregion
 //#region ../animation/src/webgl.ts
 /**
 * The lit WebGL renderer (plan 035, "Lighting"): draws a whole animation, every picture and mesh triangle on the GPU,
@@ -9789,6 +11382,9 @@ uniform int uPointFrom;
 uniform vec4 uPointPos[32];
 uniform vec4 uPointColor[32];
 uniform vec4 uPointSpot[32];
+// Nonzero modes read a copy of the destination. Mode zero uses the GL blend function.
+uniform int uDstBlend;
+uniform sampler2D uDst;
 out vec4 outColor;
 void main() {
   vec4 c = texture(uColor, vUV);
@@ -9832,6 +11428,36 @@ void main() {
   // A flash fills it with its color that far, over the lights (a hit flash shows in the dark too).
   lit = mix(lit, uFlash.rgb * c.a, uFlash.a);
   outColor = vec4(lit, c.a) * uAlpha;
+  if (uDstBlend > 0) {
+    // Blend the overlapping color, then add the parts covered by only one layer.
+    vec4 d = texelFetch(uDst, ivec2(gl_FragCoord.xy), 0);
+    vec4 s = outColor;
+    vec3 sd = s.rgb * d.a;
+    vec3 ds = d.rgb * s.a;
+    vec3 both;
+    if (uDstBlend == 1) both = max(sd, ds);
+    else if (uDstBlend == 2) both = min(sd, ds);
+    else if (uDstBlend == 6) both = abs(ds - sd);
+    else {
+      vec3 src = clamp(s.rgb / max(s.a, 0.000001), 0.0, 1.0);
+      vec3 dst = clamp(d.rgb / max(d.a, 0.000001), 0.0, 1.0);
+      vec3 blended;
+      if (uDstBlend == 4) {
+        vec3 curve = mix(((16.0 * dst - 12.0) * dst + 4.0) * dst, sqrt(dst),
+                         greaterThan(dst, vec3(0.25)));
+        blended = mix(dst - (1.0 - 2.0 * src) * dst * (1.0 - dst),
+                      dst + (2.0 * src - 1.0) * (curve - dst),
+                      greaterThan(src, vec3(0.5)));
+      } else {
+        // Overlay branches on the backdrop, Hard light on the source.
+        vec3 pivot = uDstBlend == 3 ? dst : src;
+        blended = mix(2.0 * src * dst, 1.0 - 2.0 * (1.0 - src) * (1.0 - dst),
+                      greaterThan(pivot, vec3(0.5)));
+      }
+      both = blended * s.a * d.a;
+    }
+    outColor = vec4(s.rgb * (1.0 - d.a) + d.rgb * (1.0 - s.a) + both, s.a + d.a - s.a * d.a);
+  }
 }`;
 /** Most taps a soft blur takes each side of a pixel; past that the taps spread further apart. */
 var MAX_BLUR_TAPS = 32;
@@ -10062,6 +11688,28 @@ function blendRuns(items) {
 	}
 	return out.map(({ id: _id, ...run }) => run);
 }
+/**
+* A box on the target canvas as GL's pixels (rows from the bottom) on a canvas `c` that holds the drawing's `box` in its
+* top left corner, cut to `box`.
+*/
+function glBox(own, c, box) {
+	const left = Math.max(own.x, box.x) - box.x;
+	const top = Math.max(own.y, box.y) - box.y;
+	const right = Math.min(own.x + own.width, box.x + box.width) - box.x;
+	const bottom = Math.min(own.y + own.height, box.y + box.height) - box.y;
+	if (right <= left || bottom <= top) return {
+		x: 0,
+		y: 0,
+		width: 0,
+		height: 0
+	};
+	return {
+		x: left,
+		y: c.height - bottom,
+		width: right - left,
+		height: bottom - top
+	};
+}
 var WHITE3 = [
 	1,
 	1,
@@ -10079,6 +11727,16 @@ var NO_TURN = [
 	0,
 	1
 ];
+/** Blends that read what is drawn under them in the shader: GL's blend functions cannot make them. */
+var DST_BLEND = {
+	lighten: 1,
+	darken: 2,
+	overlay: 3,
+	"soft-light": 4,
+	"hard-light": 5,
+	difference: 6
+};
+var readsDst = (blend) => blend !== void 0 && DST_BLEND[blend] !== void 0;
 function compile(gl, type, source) {
 	const shader = gl.createShader(type);
 	if (!shader) return null;
@@ -10109,8 +11767,14 @@ var LitRenderer = class LitRenderer {
 	firsts = /* @__PURE__ */ new Map();
 	/** GL state as last set, so unchanged uniforms, textures and blends are not set again. */
 	values = /* @__PURE__ */ new Map();
-	bound = [null, null];
+	bound = [
+		null,
+		null,
+		null
+	];
 	unit = 0;
+	/** The copy of what is drawn that Lighten and Darken read (unit 2), as big as the canvas. */
+	dst = null;
 	wraps = /* @__PURE__ */ new WeakMap();
 	blendKey = "";
 	constructor(canvas, gl, program, blurProgram) {
@@ -10217,6 +11881,7 @@ var LitRenderer = class LitRenderer {
 		}
 		gl.uniform1i(this.at("uColor"), 0);
 		gl.uniform1i(this.at("uNormal"), 1);
+		gl.uniform1i(this.at("uDst"), 2);
 		gl.enable(gl.BLEND);
 		const runs = blendRuns(scene.items);
 		const box = coveredBox(scene.items, width, height);
@@ -10261,12 +11926,14 @@ var LitRenderer = class LitRenderer {
 			for (const item of run.items) {
 				if (item.mask) continue;
 				this.blendFor(item.blend);
+				if (readsDst(item.blend)) this.readDst(c, glBox(coveredBox([item], Infinity, Infinity), c, box));
 				this.drawItem(item, firstLightFor(lights.pointOrder, item.order));
 			}
 			if (separate && run.items.some((item) => item.mask)) this.cutToMask(layer, run.items, lights.pointOrder, c, box, scissor, quad);
 			if (separate) {
 				const done = this.blurred(layer, run, c, box, scissor, quad);
 				gl.bindFramebuffer(gl.FRAMEBUFFER, target);
+				if (readsDst(run.blend)) this.readDst(c, scissor);
 				this.drawLayer(done.texture, run.blend, run.alpha, quad);
 				if (done.bloom) this.drawLayer(done.bloom.texture, "add", run.alpha * done.bloom.strength, quad);
 				gl.scissor(0, c.height - box.height, box.width, box.height);
@@ -10445,6 +12112,7 @@ var LitRenderer = class LitRenderer {
 		for (const item of items) {
 			if (!item.mask) continue;
 			this.blendFor(item.blend);
+			if (readsDst(item.blend)) this.readDst(c, glBox(coveredBox([item], Infinity, Infinity), c, box));
 			this.drawItem(item, firstLightFor(pointOrder, item.order));
 		}
 		gl.bindFramebuffer(gl.FRAMEBUFFER, layer.framebuffer);
@@ -10470,7 +12138,8 @@ var LitRenderer = class LitRenderer {
 	/**
 	* Lays a blended run's texture over what is drawn, with its blend and opacity (colors premultiplied), through the
 	* same shader at full glow (its colors as they are). Multiply is the full sum, `s·d + d·(1 − sa) + s·(1 − da)`, in
-	* two passes, so over nothing it shows as it is, as Canvas2D's multiply does.
+	* two passes, so over nothing it shows as it is, as Canvas2D's multiply does. Destination-dependent modes read a copy of what
+	* is drawn (`readDst`, made first by the caller).
 	*/
 	drawLayer(texture, blend, alpha, quad) {
 		const gl = this.gl;
@@ -10486,6 +12155,7 @@ var LitRenderer = class LitRenderer {
 		this.uniform("uTurn", NO_TURN);
 		if (blend === "multiply") {
 			this.blendKey = "";
+			this.uniform("uDstBlend", 0);
 			gl.blendFuncSeparate(gl.DST_COLOR, gl.ONE_MINUS_SRC_ALPHA, gl.ZERO, gl.ONE);
 			gl.drawArrays(gl.TRIANGLES, quad, 6);
 			gl.blendFuncSeparate(gl.ONE_MINUS_DST_ALPHA, gl.ONE, gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
@@ -10565,11 +12235,36 @@ var LitRenderer = class LitRenderer {
 		gl.vertexAttribPointer(this.uvAt, 2, gl.FLOAT, false, 0, 0);
 		return quad;
 	}
+	/**
+	* Copies what the bound framebuffer holds in `region` (GL's pixels, rows from the bottom) onto unit 2, where Lighten
+	* and Darken read it at the same place. Unit 0 is left active, so a picture uploaded next does not take its place.
+	*/
+	readDst(c, region) {
+		const gl = this.gl;
+		if (!region.width || !region.height) return;
+		const dst = this.dst;
+		if (!dst || dst.w !== c.width || dst.h !== c.height) {
+			const texture = dst?.texture ?? gl.createTexture();
+			if (!texture) return;
+			this.useTexture(2, texture, gl.CLAMP_TO_EDGE);
+			gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, c.width, c.height, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+			gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
+			gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+			this.dst = {
+				texture,
+				w: c.width,
+				h: c.height
+			};
+		} else this.useTexture(2, dst.texture, gl.CLAMP_TO_EDGE);
+		gl.copyTexSubImage2D(gl.TEXTURE_2D, 0, region.x, region.y, region.x, region.y, region.width, region.height);
+		gl.activeTexture(gl.TEXTURE0);
+		this.unit = 0;
+	}
 	/** Binds `texture` on `unit` with its edges wrapped as asked, skipping what is already so. */
 	useTexture(unit, texture, wrap) {
 		const gl = this.gl;
 		if (this.unit !== unit) {
-			gl.activeTexture(unit ? gl.TEXTURE1 : gl.TEXTURE0);
+			gl.activeTexture(gl.TEXTURE0 + unit);
 			this.unit = unit;
 		}
 		this.bind(unit, texture);
@@ -10605,14 +12300,17 @@ var LitRenderer = class LitRenderer {
 	/**
 	* The blend function for an item inside its run (colors are premultiplied). Add adds; Screen adds what is left to
 	* light; Multiply darkens what is under it, where something is (over nothing it is lost, as a run is cleared clear;
-	* only a blend inside a blended group meets that).
+	* only a blend inside a blended group meets that). Destination-dependent modes are worked out in the shader from a copy of
+	* what is under them, and replace it.
 	*/
 	blendFor(blend) {
 		const gl = this.gl;
 		const key = blend ?? "normal";
 		if (this.blendKey === key) return;
 		this.blendKey = key;
-		if (blend === "add") gl.blendFunc(gl.ONE, gl.ONE);
+		this.uniform("uDstBlend", DST_BLEND[key] ?? 0);
+		if (readsDst(blend)) gl.blendFunc(gl.ONE, gl.ZERO);
+		else if (blend === "add") gl.blendFunc(gl.ONE, gl.ONE);
 		else if (blend === "screen") gl.blendFuncSeparate(gl.ONE, gl.ONE_MINUS_SRC_COLOR, gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
 		else if (blend === "multiply") gl.blendFuncSeparate(gl.DST_COLOR, gl.ONE_MINUS_SRC_ALPHA, gl.ZERO, gl.ONE);
 		else gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
@@ -11035,7 +12733,18 @@ function copyKeys(doc, clipId, refs) {
 	const found = [];
 	const bends = [];
 	const states = [];
+	const frameKeys = [];
 	for (const ref of refs) {
+		if (ref.track === "frame") {
+			const key = clip.tracks[ref.node]?.frame?.find((k) => Math.abs(k.t - ref.t) < KEY_EPSILON);
+			if (key) frameKeys.push({
+				node: ref.node,
+				t: key.t,
+				frame: key.frame,
+				...key.play ? { play: true } : {}
+			});
+			continue;
+		}
 		if (ref.track === "state") {
 			const key = clip.tracks[ref.node]?.state?.find((k) => Math.abs(k.t - ref.t) < KEY_EPSILON);
 			if (key) states.push({
@@ -11068,8 +12777,8 @@ function copyKeys(doc, clipId, refs) {
 			...key.curve ? { curve: key.curve } : {}
 		});
 	}
-	if (!found.length && !bends.length && !states.length) return null;
-	const first = Math.min(...found.map((k) => k.t), ...bends.map((k) => k.t), ...states.map((k) => k.t));
+	if (!found.length && !bends.length && !states.length && !frameKeys.length) return null;
+	const first = Math.min(...found.map((k) => k.t), ...bends.map((k) => k.t), ...states.map((k) => k.t), ...frameKeys.map((k) => k.t));
 	const dt = (t) => Math.round((t - first) * 10) / 10;
 	return {
 		format: "vortex-animation-keys",
@@ -11083,6 +12792,10 @@ function copyKeys(doc, clipId, refs) {
 			dt: dt(t)
 		})) } : {},
 		...states.length ? { states: states.map(({ t, ...rest }) => ({
+			...rest,
+			dt: dt(t)
+		})) } : {},
+		...frameKeys.length ? { frameKeys: frameKeys.map(({ t, ...rest }) => ({
 			...rest,
 			dt: dt(t)
 		})) } : {}
@@ -11106,7 +12819,8 @@ function pasteKeys(doc, clipId, board, t, target, mirror = false) {
 	const sources = /* @__PURE__ */ new Set([
 		...board.keys.map((k) => k.node),
 		...(board.bends ?? []).map((k) => k.node),
-		...(board.states ?? []).map((k) => k.node)
+		...(board.states ?? []).map((k) => k.node),
+		...(board.frameKeys ?? []).map((k) => k.node)
 	]);
 	let next = doc;
 	const refs = [];
@@ -11165,6 +12879,18 @@ function pasteKeys(doc, clipId, board, t, target, mirror = false) {
 			node,
 			track: STATE_TRACK,
 			t: Math.min(Math.max(t + key.dt, 0), clip?.length ?? 0)
+		});
+	}
+	for (const key of board.frameKeys ?? []) {
+		const node = sources.size === 1 && target !== void 0 ? target : key.node;
+		const made = next && setFrameKey(next, clipId, node, t + key.dt, key.frame, key.play === true);
+		if (!made) continue;
+		next = made;
+		const clip = made.clips?.find((c) => c.id === clipId);
+		refs.push({
+			node,
+			track: FRAME_TRACK,
+			t: Math.round(Math.min(Math.max(t + key.dt, 0), clip?.length ?? 0) * 10) / 10
 		});
 	}
 	return next && refs.length ? {
@@ -11575,6 +13301,46 @@ function moveNodeKeepingPlace(doc, id, to) {
 		nodes: moved.nodes.map((n) => n.id === id ? next : n)
 	};
 }
+/**
+* `addNode` into `parent`, drawn upright and at its own size on the stage at rest, as a picture dropped onto a turned
+* bone is in Spine: its place (`x`, `y`) is in the parent's pixels, but its turn and scale are worked out so the bone's
+* turn and scale do not tip or stretch it. With no parent it is `addNode`. Null where `addNode` is.
+*/
+function addNodeUpright(doc, node, parent) {
+	if (parent === void 0) return addNode(doc, node);
+	const matrix = poseOf(restPose(doc), parent)?.matrix;
+	if (!matrix || !doc.nodes.some((n) => n.id === parent)) return addNode(doc, node, parent);
+	const [x, y] = applyToPoint(matrix, node.x ?? 0, node.y ?? 0);
+	const { parent: _parent, ...free } = node;
+	const top = addNode(doc, {
+		...free,
+		x: round$1(x),
+		y: round$1(y)
+	});
+	return top && moveNodeKeepingPlace(top, node.id, { parent });
+}
+//#endregion
+//#region ../animation/src/frameKeys.ts
+/**
+* The frame a Sprite layer shows at `t` ms of a clip, numbered as its Frame keys number frames (plan 035, "Frame keys"):
+* a cell after its sheet's first, or a place in the frame list it plays. What a new Frame key starts from (Key frame
+* here, the row's diamond), so keying changes nothing on the stage. Null when the layer is not a Sprite or its sheet's
+* grid is not known.
+*/
+function shownSpriteFrame(doc, clipId, nodeId, t, sheetOf) {
+	const node = doc.nodes.find((n) => n.id === nodeId);
+	if (node?.type !== "sprite") return null;
+	const clip = doc.clips?.find((c) => c.id === clipId);
+	const p = poseOf(samplePose(doc, {
+		clip: clipId,
+		time: t,
+		sheetOf
+	}), nodeId);
+	if (!p) return null;
+	const sheet = node.sheet && !clip?.frames?.[nodeId] ? sheetOf(node.sheet.src) : null;
+	if (node.sheet && !clip?.frames?.[nodeId]) return sheet && p.picture?.cell !== void 0 ? Math.max(0, p.picture.cell - sheet.firstFrame) : null;
+	return p.frame ?? null;
+}
 //#endregion
 //#region ../animation/src/flip.ts
 /**
@@ -11761,7 +13527,7 @@ function ownCycle(doc, nodeId, sheetOf) {
 	};
 	if (!node.sheet) return null;
 	const src = node.sheet.src;
-	const sheet = sheetOf(src);
+	const sheet = layerSheet(node, sheetOf(src));
 	if (!sheet) return {
 		frames: [{
 			src,
@@ -11772,11 +13538,7 @@ function ownCycle(doc, nodeId, sheetOf) {
 	const n = Math.max(1, sheet.frameCount);
 	const start = (Math.floor(node.sheet.offset ?? 0) % n + n) % n;
 	if (sheet.animated === false) return {
-		frames: [{
-			src,
-			cell: sheet.firstFrame + start,
-			duration: 1e3
-		}],
+		frames: spriteSequence(node, void 0, sheet),
 		playback: "once"
 	};
 	const duration = 1e3 / (node.sheet.fps ?? sheet.fps);
@@ -12147,4 +13909,62 @@ function moveLayerStretch(doc, clipId, nodeId, index, delta, min = 1) {
 	return refs.length ? moveKeys(next, clipId, refs, by) ?? next : next;
 }
 //#endregion
-export { BLOOM_DEFAULTS, BONE_HALF, BOUNCE_DEFAULTS, COLOR_TRACKS, DEFORM_TRACK, EASE, EMITTER_DEFAULTS, EMITTER_SHAPE, END_EVENT, FLICKER_DEFAULTS, FLOAT_DEFAULTS, HELD_TRACKS, IDENTITY, IDLE_DEFAULTS, INSTANCE_KEYED_TRACKS, JIGGLE_DEFAULTS, JUMP_DEFAULTS, KEYED_TRACKS, KEY_EPSILON, LIGHT_ARROW_PX, LIGHT_HIT, LIGHT_KEYED_TRACKS, LIGHT_MAP_SCALE, LIVE_SPRING_DEFAULTS, LitRenderer, MAX_CANVAS, MAX_CLIP_FRAMES, MAX_DEPTH, MAX_DIRECTIONAL_LIGHTS, MAX_POINT_LIGHTS, MAX_TILES, MESH_TRIANGLES_WARN, MIN_FRAME_MS, PARALLAX_DEFAULTS, PARAMS_NODE, PARTICLE_COPIES_WARN, PATH_HIT, RAD, RUN_DEFAULTS, SCREEN_EFFECTS, SCROLL_DEFAULTS, SHAKE_DEFAULTS, SHAPE_SIZE, SPIN_DEFAULTS, SPRING_AIR, SPRING_DEFAULTS, SPRING_RATE, STATE_TRACK, STRENGTH_TRACKS, SWAY_DEFAULTS, TILT_SHIFT_DEFAULTS, TRAIL_DEFAULTS, TRAVEL_TRACK, WALK_BONES, WALK_DEFAULTS, WAVE_DEFAULTS, WEIGHT_COLORS, addBindBone, addBloom, addClip, addFlicker, addFloat, addMarker, addNode, addParallax, addParticleColor, addScroll, addShake, addSkin, addSpin, addSpring, addState, addStateLayer, addSwayChain, addTiltShift, addTrail, addTwistBones, addWave, advanceState, airTime, applyToPoint, bakeFollowThrough, bakeJiggle, bakeSwayChain, barShift, bendSideOf, bezierAt, bindBonesFor, bindMesh, blendModeOf, blendRuns, blendValue, blendable, blurReach, boneFromDrag, boneOf, boneStageScale, boundsRect, boxesOf, breakApart, breakPart, buildDrawList, buildHierarchy, buildScene, bump, cameraHome, cameraMatrixAt, cameraOf, cameraShift, cameraView, canFollowPath, canPin, canvasBlur, centerOrigin, clampShift, clickTarget, clipEnd, clipFrameIndex, clipKeyTracks, clipKeyValue, clipParams, clipSpriteFrames, clipTime, cloneKeysBy, collectLights, composeFlash, composeLocal, compositeOf, constraintOf, contentCenter, copyKeys, copyLayers, copyWeights, cornerScale, coveredBox, crouchOf, cssRgb, cycle, defaultGround, distanceToPolyline, docAt, drawLightPreview, drawMesh, drawOrderOf, drawnSize, duplicateClip, duplicateLayers, duplicateState, easeIntegral, easeOf, embedAnimation, ensureParam, enterTarget, exportPart, extractAnimation, fadeProgress, figureOf, figureRoots, firstLightFor, flaggedIds, flipRig, followPath, followedMatrix, followsDistance, footKey, frameStarts, frameTweens, generateBounce, generateIdle, generateJump, generateRun, generateWalk, generatedSettings, gridMesh, groupChain, groupNodes, grow, guessRoles, handleAt, handlesOf, hasKey, hasSprings, heightAt, hexRgb, hierarchyOf, hitTest, hslRgb, insertFrames, insertPathPoint, instanceSize, instanceView, invert, isClipKeyTrack, isFoot, isInside, isLit, isMask, isNodeId, jumpAt, keptInside, keyAt, keyPose, keyTimes, keyValueFor, keyedTracksOf, launchSpeed, layerBars, layerFrame, leanHead, legOf, lightUniforms, lowestY, makePartUnique, markersPassed, maskPartOf, maskedGroups, mergeTracks, meshFromAlpha, meshGrid, meshPointsNow, mirrorBase, mixMotion, motionSteps, moveFrame, moveFrames, moveKeys, moveLayerStretch, moveMarker, moveMeshPoints, moveNode, moveNodeKeepingPlace, movePathPoint, moveScreenEffects, moveStretch, moveStretchEdge, movedRest, mulTint, multiply, newCamera, newEmitter, newPath, nextMarkerName, nextState, nodeByRole, once, onionTimes, originOf, ownCycle, parallaxLayers, paramOfTrack, paramTrack, paramsOf, parentMatrixOf, parseKeyClipboard, parseLayerClipboard, partDoc, partPlayedBy, partUses, particleAt, particleBirths, particleCell, particleColor, particleCopies, particleImage, particleInstance, particleRandom, particleSize, particleStandIn, partsInUse, pasteKeys, pasteLayers, patchBehavior, patchClip, patchEmitter, patchNode, patchPath, pathFollowOf, pathInsertIndex, pathLength, pathPolyline, pathSpanLines, pathSpans, pictureMatrix, pinLimb, pivotMoved, placeholderColor, playTime, pointOnPath, poseOf, profileIssues, pruneParts, pruneWeights, reachGrips, reachOf, rebindPoints, rememberGenerated, removeBehavior, removeBindBone, removeClip, removeFrame, removeFrames, removeKeys, removeMarker, removeNodes, removeParticleColor, removePathPoint, removeSkin, removeStateLayer, renameClip, renameMarker, renameNode, renamePart, renameSkin, renameState, renderAnimation, renderCanvas2D, repeatPlays, replaceFrame, resetStretchEdge, resizeCanvas, resizeFrame, resolveAnimation, resolveSpriteLifetimes, restBlend, restPatch, restValue, rgbOf, roleFromName, rootOf, round, sampleColorTrack, sampleDeform, samplePose, sampleState, sampleTrack, scaleOf, scaledAbout, scaledRest, sceneRect, screenEffects, scrollPolar, scrollSurface, scrollTile, scrollTiles, scrollVector, sequenceIndex, sequenceLength, sequenceSegment, setClipFrames, setClipKey, setClipState, setCurve, setDeformPoint, setDeformPoints, setEase, setFps, setFrameLengths, setGround, setGroundOffset, setImageSource, setInstance, setInstanceSource, setKey, setMesh, setOrigin, setPathFollow, setPhysics, setProfile, setRole, setScrollPace, setShownValue, setSkinMirror, setSkinPicture, setSkinRest, setSlot, setSpriteLength, setSpriteOverride, setSpriteStart, setStateKey, setStateLink, setVisibleStretches, setWeight, shapeImage, sheetOf, showFrom, shownPicture, shownRect, shownThroughout, shownValue, slotsOf, smoothWeights, snapTime, socketOf, solveTwoBone, spanX, splitStretch, springCache, springChains, springTurns, spriteDefaultMode, spriteFrameIndex, spriteMode, spriteNaturalLength, spritePhase, spriteRandomStart, spriteSequence, standingOf, stateKeyValue, stateOfClip, statePlayAt, stateSwitches, stateTravelDistance, stateTravelSpeed, stepKey, stopFollowingPath, stretchClip, stretchKeys, stretchedFrames, swapWeights, switchState, through, tidyStretches, toesDownMax, trackIntegral, travelDistance, triangleTransform, turnOf, turnedRest, twistBonesOf, twistTracks, unbindMesh, uniqueClipId, uniqueNodeId, uniquePartId, uniqueStateId, unpinLimb, unrollFrames, visibleStretches, walkBonesOf, wearSkins, weightColor, weightsOf, weldPoints, wholePercents, withCamera, withDescendants, withDocAt, wrap, writeClip };
+//#region ../animation/src/ranges.ts
+/** The range of a clip by name, cut to the clip's length; undefined when there is none or nothing is left of it. */
+function rangeOf(clip, name) {
+	const r = clip?.ranges?.find((x) => x.name === name);
+	if (!clip || !r) return void 0;
+	const start = Math.min(Math.max(r.start, 0), clip.length);
+	const end = Math.min(Math.max(r.end, 0), clip.length);
+	return end > start ? {
+		name: r.name,
+		start,
+		end,
+		length: end - start
+	} : void 0;
+}
+/**
+* Where in the clip a play of the range is, `elapsed` ms after it started: the range's start plus the time, held at its
+* end when it plays once, wrapped round it when it repeats. `done` is a play that has run out.
+*/
+function rangeClipTime(range, elapsed, repeat = false) {
+	const t = Math.max(0, elapsed);
+	if (repeat) return {
+		time: range.start + t % range.length,
+		done: false
+	};
+	return {
+		time: range.start + Math.min(t, range.length),
+		done: t >= range.length
+	};
+}
+/**
+* The markers heard while a play of the range goes from `from` (not included) to `to` (included), in ms since it started,
+* with their times counted from the range's start. Markers inside the range count, one at its start too (start a play
+* with `from = -1`). A play that is not repeated ends with `END_EVENT` at the range's length, after any marker there; one
+* that repeats hears each marker every lap.
+*/
+function rangeMarkersPassed(doc, clipId, range, from, to, repeat = false) {
+	const clip = doc.clips?.find((c) => c.id === clipId);
+	if (!clip || !(to > from)) return [];
+	const inside = (clip.markers ?? []).filter((m) => m.t >= range.start && m.t <= range.end);
+	const out = [];
+	const laps = repeat ? [Math.max(0, Math.floor(from / range.length) - 1), Math.floor(to / range.length) + 1] : [0, 0];
+	for (let lap = laps[0]; lap <= laps[1]; lap++) {
+		const base = lap * range.length;
+		for (const m of inside) {
+			const at = base + (m.t - range.start);
+			if (at > from && at <= to) out.push({
+				name: m.name,
+				at
+			});
+		}
+	}
+	if (!repeat && range.length > from && range.length <= to) out.push({
+		name: END_EVENT,
+		at: range.length
+	});
+	return out.sort((a, b) => a.at - b.at);
+}
+//#endregion
+export { BLOOM_DEFAULTS, BONE_HALF, BOUNCE_DEFAULTS, COLOR_TRACKS, DEFORM_TRACK, EASE, EMITTER_DEFAULTS, EMITTER_SHAPE, END_EVENT, FLICKER_DEFAULTS, FLOAT_DEFAULTS, FRAME_TRACK, GROUP_KEYED_TRACKS, HELD_TRACKS, IDENTITY, IDLE_DEFAULTS, INSTANCE_KEYED_TRACKS, JIGGLE_DEFAULTS, JUMP_DEFAULTS, KEYED_TRACKS, KEY_EPSILON, LIGHT_ARROW_PX, LIGHT_HIT, LIGHT_KEYED_TRACKS, LIGHT_MAP_SCALE, LIVE_SPRING_DEFAULTS, LitRenderer, MAX_CANVAS, MAX_CLIP_FRAMES, MAX_DEPTH, MAX_DIRECTIONAL_LIGHTS, MAX_POINT_LIGHTS, MAX_TILES, MESH_TRIANGLES_WARN, MIN_FRAME_MS, PARALLAX_DEFAULTS, PARAMS_NODE, PARTICLE_COPIES_WARN, PATH_HIT, RAD, RUN_DEFAULTS, SCREEN_EFFECTS, SCROLL_DEFAULTS, SHAKE_DEFAULTS, SHAPE_SIZE, SPIN_DEFAULTS, SPRING_AIR, SPRING_DEFAULTS, SPRING_RATE, STATE_TRACK, STRENGTH_TRACKS, SWAY_DEFAULTS, TILT_SHIFT_DEFAULTS, TRAIL_DEFAULTS, TRAVEL_TRACK, WALK_BONES, WALK_DEFAULTS, WAVE_DEFAULTS, WEIGHT_COLORS, addBindBone, addBloom, addClip, addFlicker, addFloat, addMarker, addMeshPoint, addNode, addNodeUpright, addParallax, addParticleColor, addRange, addScroll, addShake, addSkin, addSpin, addSpring, addState, addStateLayer, addSwayChain, addTiltShift, addTrail, addTwistBones, addWave, advanceState, airTime, applyToPoint, bakeFollowThrough, bakeJiggle, bakeSwayChain, barShift, bendSideOf, bezierAt, bindBonesFor, bindMesh, blendModeOf, blendRuns, blendValue, blendable, blurReach, boneFromDrag, boneOf, boneStageScale, boundsRect, boxesOf, breakApart, breakPart, buildDrawList, buildHierarchy, buildScene, bump, cameraHome, cameraMatrixAt, cameraOf, cameraShift, cameraView, canFollowPath, canPin, canvasBlur, centerOrigin, clampShift, clickTarget, clipEnd, clipFrameIndex, clipKeyTracks, clipKeyValue, clipParams, clipSpriteFrames, clipTime, cloneKeysBy, collectLights, commandBounds, composeFlash, composeLocal, compositeOf, constraintOf, contentCenter, copyKeys, copyLayers, copyMarkerName, copyWeights, cornerScale, coveredBox, crouchOf, cssRgb, cycle, defaultGround, distanceToPolyline, docAt, drawLightPreview, drawMesh, drawOrderOf, drawStackRows, drawnSize, duplicateClip, duplicateLayers, duplicateState, easeIntegral, easeOf, embedAnimation, ensureParam, enterTarget, exportPart, extractAnimation, fadeProgress, figureOf, figureRoots, firstLightFor, fitShapeBox, flaggedIds, flipRig, followPath, followedMatrix, followsDistance, footKey, frameKeyAt, frameKeyValue, frameStart, frameStarts, frameTweens, generateBounce, generateIdle, generateJump, generateRun, generateWalk, generatedSettings, glBox, gridMesh, groupChain, groupClockOf, groupNodes, grow, guessRoles, handleAt, handlesOf, hasKey, hasSprings, heightAt, hexRgb, hierarchyOf, hitTest, hslRgb, insertFrames, insertPathPoint, insertShapePoint, instanceSize, instanceView, invert, isClipKeyTrack, isFoot, isHeldKeyRow, isInside, isLit, isMask, isNodeId, isShapeNode, jumpAt, keptInside, keyAt, keyPose, keyTimes, keyValueFor, keyedSegment, keyedSheetCell, keyedTracksOf, launchSpeed, layerBars, layerFrame, layerSheet, leanHead, legOf, lightUniforms, lowestY, makePartUnique, markersPassed, maskPartOf, maskedGroups, mergeTracks, meshBox, meshFromAlpha, meshGrid, meshPointsNow, mirrorBase, mixMotion, motionSteps, moveDrawLayer, moveDrawLayers, moveFrame, moveFrames, moveKeys, moveLayerStretch, moveMarker, moveMeshPoints, moveNode, moveNodeKeepingPlace, movePathPoint, moveScreenEffects, moveShapeHandle, moveShapePoint, moveStretch, moveStretchEdge, movedRest, mulTint, multiply, nearestOnShape, newCamera, newEmitter, newPath, newPenShape, nextMarkerName, nextRangeName, nextState, nodeByRole, nodeClocks, once, onionTimes, originOf, ownCycle, parallaxLayers, paramOfTrack, paramTrack, paramsOf, parentMatrixOf, parseKeyClipboard, parseLayerClipboard, partDoc, partPlayedBy, partUses, particleAt, particleBirths, particleCell, particleColor, particleCopies, particleImage, particleInstance, particleRandom, particleSize, particleStandIn, partsInUse, pasteKeys, pasteLayers, patchBehavior, patchClip, patchEmitter, patchNode, patchPath, pathFollowOf, pathInsertIndex, pathLength, pathPolyline, pathSpanLines, pathSpans, pictureMatrix, pinLimb, pivotMoved, placeholderColor, playTime, pointOnPath, poseOf, profileIssues, pruneParts, pruneWeights, rangeClipTime, rangeMarkersPassed, rangeOf, rateAt, rateClock, rateKeys, reachGrips, reachOf, rebindPoints, rememberGenerated, removeBehavior, removeBindBone, removeClip, removeFrame, removeFrames, removeKeys, removeMarker, removeMeshPoints, removeNodes, removeParticleColor, removePathPoint, removeRange, removeShapePoint, removeSkin, removeStateLayer, renameClip, renameMarker, renameNode, renamePart, renameRange, renameSkin, renameState, renderAnimation, renderCanvas2D, repeatPlays, replaceFrame, resetMesh, resetStretchEdge, resizeCanvas, resizeFrame, resolveAnimation, resolveSpriteLifetimes, restBlend, restPatch, restValue, rgbOf, roleFromName, rootOf, round, sampleColorTrack, sampleDeform, samplePose, sampleState, sampleTrack, scaleOf, scaledAbout, scaledRest, sceneRect, screenEffects, scrollPolar, scrollSurface, scrollTile, scrollTiles, scrollVector, sequenceIndex, sequenceLength, sequenceSegment, setClipFrames, setClipKey, setClipState, setCurve, setDeformPoint, setDeformPoints, setEase, setFps, setFrameKey, setFrameLengths, setGround, setGroundOffset, setImageSource, setInstance, setInstanceSource, setKey, setMesh, setOrigin, setPathFollow, setPhysics, setProfile, setRangeEnds, setRole, setScrollPace, setShapeClosed, setShapePointKind, setShownValue, setSkinMirror, setSkinPicture, setSkinRest, setSlot, setSpriteLength, setSpriteOverride, setSpriteStart, setStateKey, setStateLink, setVisibleStretches, setWeight, shapeCommands, shapeExtent, shapeFill, shapeImage, shapeRaster, shapeToBezier, sheetOf, showFrom, shownPicture, shownRect, shownSpriteFrame, shownThroughout, shownValue, slotsOf, slugId, smoothWeights, snapTime, socketOf, solveTwoBone, spanX, splitStretch, springCache, springChains, springTurns, spriteDefaultMode, spriteFrameIndex, spriteHolds, spriteMode, spriteNaturalLength, spritePhase, spriteRandomStart, spriteSequence, standingOf, stateKeyValue, stateOfClip, statePlayAt, stateSwitches, stateTravelDistance, stateTravelSpeed, stepKey, stopFollowingPath, stretchClip, stretchKeys, stretchedFrames, swapWeights, switchState, through, tidyStretches, timeWhenClockRead, toesDownMax, tracePath, trackIntegral, travelDistance, triangleTransform, turnOf, turnedRest, twistBonesOf, twistTracks, unbindMesh, uniqueClipId, uniqueNodeId, uniquePartId, uniqueStateId, unpinLimb, unrollFrames, visibleStretches, walkBonesOf, wearSkins, weightColor, weightsOf, weldPoints, wholePercents, withCamera, withDescendants, withDocAt, wrap, writeClip };

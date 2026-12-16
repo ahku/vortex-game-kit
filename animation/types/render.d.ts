@@ -21,6 +21,7 @@ export interface Canvas2DLike {
     beginPath?(): void;
     moveTo?(x: number, y: number): void;
     lineTo?(x: number, y: number): void;
+    bezierCurveTo?(a: number, b: number, c: number, d: number, x: number, y: number): void;
     closePath?(): void;
     fill?(): void;
     stroke?(): void;
@@ -70,7 +71,7 @@ export declare function shownPicture(node: AnimNode, picture?: SpritePicture): S
  * one, kept inside the sheet, or the cell a sheet played by time is on. Alignment changes only the destination matrix,
  * never this source crop, so lining a frame up never resamples or shifts its pixels inside the file.
  */
-export declare function shownRect(node: AnimNode, p: Pick<NodePose, 'picture' | 'elapsed' | 'spriteOverride'>, loaded: LoadedImage | undefined): {
+export declare function shownRect(node: AnimNode, p: Pick<NodePose, 'picture' | 'elapsed' | 'spriteOverride' | 'frameKey'>, loaded: LoadedImage | undefined): {
     x: number;
     y: number;
     width: number;

@@ -33,3 +33,8 @@ export * from './autoplay';
 export * from './portrait';
 export * from './presentation';
 export * from './aiDraftSchema';
+export * from './sceneCredits';
+export * from './sceneReveal';
+export * from './sceneTranslate';
+export * from './sceneDoc';
+export * from './sceneEdit';

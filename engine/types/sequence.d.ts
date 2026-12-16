@@ -107,3 +107,27 @@ export declare function videoTime(item: Extract<SequenceItem, {
  * just wrapped is near its target even though the numbers are far apart, so pass its length as `loopSec`.
  */
 export declare function videoNeedsSeek(currentSec: number, targetSec: number, loopSec?: number): boolean;
+/**
+ * Where in its animation an `animation` item is when the sequence clock reads `t` ms (plan 036): the clip time in ms,
+ * and whether a play that does not loop has run out. `range` is the part of the clip it plays (the clip's whole
+ * length when omitted). The item's `speed` scales the time. Before it starts it shows the first frame of the range.
+ */
+export declare function animationItemTime(item: Extract<SequenceItem, {
+    type: 'animation';
+}>, t: number, clipLengthMs: number, range?: {
+    start: number;
+    end: number;
+}): {
+    time: number;
+    done: boolean;
+};
+/**
+ * Puts two lists of layers in one drawing order, by their place in the sequence's item list (later is in front). The
+ * order inside each list is kept: an animation goes before the first picture that is after it in the list, so it sits
+ * between pictures instead of always over them.
+ */
+export declare function interleaveLayers<A extends {
+    index: number;
+}, B extends {
+    index: number;
+}>(first: readonly A[], second: readonly B[]): Array<A | B>;

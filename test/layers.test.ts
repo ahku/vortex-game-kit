@@ -25,6 +25,16 @@ const good = {
 };
 
 describe('readLayerEditor', () => {
+  it('preserves explicit graphics capabilities, including an empty declaration', () => {
+    expect(readLayerEditor({ ...good, graphics: ['frames', 'sliced'] })).toMatchObject({
+      ok: true, descriptor: { graphics: ['sliced', 'frames'] },
+    });
+    expect(readLayerEditor({ ...good, graphics: [] })).toMatchObject({
+      ok: true, descriptor: { graphics: [] },
+    });
+    expect(readLayerEditor({ ...good, graphics: ['unknown'] }).ok).toBe(false);
+  });
+
   it('reads a good descriptor', () => {
     const r = readLayerEditor(good);
     expect(r.ok).toBe(true);

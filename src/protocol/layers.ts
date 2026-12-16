@@ -31,6 +31,9 @@ export const LAYER_OPTIONAL_FIELDS = [
   'animation',
 ] as const;
 export type LayerOptionalField = (typeof LAYER_OPTIONAL_FIELDS)[number];
+export const LAYER_GRAPHICS = ['sheet', 'sliced', 'frames'] as const;
+export type LayerGraphic = (typeof LAYER_GRAPHICS)[number];
+
 
 /** A depth band, as the value stored in the picture's `layer` field. `sorted` bands sort by `sortY` with characters. */
 export interface LayerBand {
@@ -143,6 +146,8 @@ export interface LayerEditorDescriptor {
   defaultBand?: string;
   /** Optional standard fields the game understands; the editor shows controls only for these. */
   pictureFields?: LayerOptionalField[];
+  /** Graphics the game draws. Without a declaration, the animation field implies grid sheets only. */
+  graphics?: LayerGraphic[];
   /** The game's own extra properties of a picture. */
   fields?: LayerField[];
 }
@@ -472,6 +477,17 @@ function readLayerEditorWith(data: unknown, freeShapes: boolean): LayerEditorRea
     }
   }
 
+  let graphics: LayerGraphic[] | undefined;
+  if (data.graphics !== undefined) {
+    const list = data.graphics;
+    if (!Array.isArray(list)) errors.push('"graphics" must be a list.');
+    else {
+      const unknown = list.filter((kind) => !(LAYER_GRAPHICS as readonly unknown[]).includes(kind));
+      if (unknown.length) errors.push(`"graphics" has unknown kinds: ${unknown.map(String).join(', ')}.`);
+      graphics = LAYER_GRAPHICS.filter((kind) => list.includes(kind));
+    }
+  }
+
   const fields: LayerField[] = [];
   if (data.fields !== undefined) {
     if (!Array.isArray(data.fields) || data.fields.length > 20) errors.push('"fields" must be a list of at most 20.');
@@ -540,6 +556,7 @@ function readLayerEditorWith(data: unknown, freeShapes: boolean): LayerEditorRea
       bands,
       ...(defaultBand ? { defaultBand } : {}),
       ...(pictureFields ? { pictureFields } : {}),
+      ...(graphics ? { graphics } : {}),
       ...(fields.length ? { fields } : {}),
     },
   };

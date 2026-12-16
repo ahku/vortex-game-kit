@@ -1,4 +1,4 @@
-import type { AnimationDoc, AnimClip, AnimEasing, AnimKeyframe, AnimLoop, AnimNode, AnimTrackName, AnimSpriteFrame, AnimCurve } from '../../schema/types/index';
+import type { AnimationDoc, AnimClip, AnimEasing, AnimKeyframe, AnimLoop, AnimNode, AnimFrameKey, AnimTrackName, AnimSpriteFrame, AnimCurve } from '../../schema/types/index';
 /**
  * Keyframe edits. A track adds to a node's rest value (x, y, rotation, skew) or multiplies it (scale, scaleY,
  * opacity), so a key's `value` is not the value on screen: these functions turn what the author sees (the absolute
@@ -13,6 +13,8 @@ export declare const KEYED_TRACKS: readonly ["x", "y", "rotation", "scale", "opa
 export declare const LIGHT_KEYED_TRACKS: readonly ["x", "y", "rotation", "intensity", "radius", "cone", "color"];
 /** The tracks the editor keys on a nested animation: a layer's, and which way it faces. */
 export declare const INSTANCE_KEYED_TRACKS: readonly ["x", "y", "rotation", "scale", "opacity", "facing"];
+/** The tracks the editor keys on a group: a layer's, and its time rate (plan 035, "Time rate"). */
+export declare const GROUP_KEYED_TRACKS: readonly ["x", "y", "rotation", "scale", "opacity", "rate"];
 /** The tracks the editor keys on this layer. */
 export declare function keyedTracksOf(node: AnimNode | undefined): readonly AnimTrackName[];
 /** The row a mesh's bend keys (FFD) sit on in the timeline, beside the layer's tracks. */
@@ -38,7 +40,14 @@ export declare const isClipKeyTrack: (track: string) => track is ClipKeyTrack;
  * held and has no easing, value or curve.
  */
 export declare const STATE_TRACK: "state";
-export type KeyTrack = AnimTrackName | typeof DEFORM_TRACK | ClipKeyTrack | typeof STATE_TRACK;
+/**
+ * The row of a Sprite layer's Frame keys (`tracks[node].frame`, plan 035, "Frame keys"): each key picks a frame and
+ * whether it holds or plays on from there, so, like a State key, it has no easing, value or curve.
+ */
+export declare const FRAME_TRACK: "frame";
+export type KeyTrack = AnimTrackName | typeof DEFORM_TRACK | ClipKeyTrack | typeof STATE_TRACK | typeof FRAME_TRACK;
+/** Rows whose keys are not numbers: always held, never eased. */
+export declare const isHeldKeyRow: (track: string) => track is typeof STATE_TRACK | typeof FRAME_TRACK;
 /** One key of one track of one node (or of the clip's own, `PARAMS_NODE`), by its time. */
 export interface KeyRef {
     node: string;
@@ -103,6 +112,20 @@ export declare function stateKeyValue(doc: AnimationDoc, clipId: string | undefi
  * plays is asking for it again. Null when the layer is not a nested animation or the name is not an id.
  */
 export declare function setStateKey(doc: AnimationDoc, clipId: string, nodeId: string, t: number, state: string, restart?: boolean): AnimationDoc | null;
+/**
+ * The Frame key a Sprite layer's Frame keys have at `t` ms of the clip: the last at or before it, or `undefined` before
+ * the first (and with none), where the layer plays its frames by their own timing. Clip bars are not looked at here:
+ * this is the key row as the timeline shows it.
+ */
+export declare function frameKeyValue(doc: AnimationDoc, clipId: string | undefined, nodeId: string, t: number): AnimFrameKey | undefined;
+/**
+ * Keys which frame a Sprite layer shows from `t` on (plan 035, "Frame keys"): `frame` (a cell after its sheet's first,
+ * or a place in its frame list), held, or played on from there with `play`. A key at the same time is replaced; left
+ * out, `play` keeps that key's mode (Hold for a new key), so picking another frame keeps how it plays. No key is put at
+ * the start: before the first key the layer plays as it does with none. Null when the layer is not a Sprite, the frame
+ * is not a whole number from 0 to 4095, or the row is full.
+ */
+export declare function setFrameKey(doc: AnimationDoc, clipId: string, nodeId: string, t: number, frame: number, play?: boolean): AnimationDoc | null;
 /** Keys a track so the node shows `shown` at `t`. */
 export declare function setShownValue(doc: AnimationDoc, clipId: string, nodeId: string, track: AnimTrackName, t: number, shown: number): AnimationDoc | null;
 /** Keys the tracks a layer animates (place, turn, scale, opacity) at `t`, each at the value it shows there. */
@@ -219,12 +242,33 @@ export declare function duplicateState(doc: AnimationDoc, clipId: string): {
 export declare function addMarker(doc: AnimationDoc, clipId: string, t: number, name: string): AnimationDoc | null;
 /** The next free marker name in a clip: marker1, marker2, ... */
 export declare function nextMarkerName(clip: AnimClip | undefined): string;
+/**
+ * What someone typed as a marker or range name, made into an id a game can hear: accents dropped, every run of other
+ * characters a hyphen, a letter put in front when it starts with a digit. Null when nothing usable is left (only symbols
+ * or only characters outside the Latin letters).
+ */
+export declare function slugId(name: string): string | null;
+/** The name for a copy of a marker: the number after its words goes up (`marker1` becomes `marker2`), to the next one free. */
+export declare function copyMarkerName(clip: AnimClip | undefined, from: string): string;
 /** Moves a marker (by its place in the clip's list) to a time, inside the clip. Null when it is unknown or the spot is taken. */
 export declare function moveMarker(doc: AnimationDoc, clipId: string, index: number, t: number): AnimationDoc | null;
 /** Gives a marker (by its place in the clip's list) another name. Null for an invalid name or when that name is taken at its time. */
 export declare function renameMarker(doc: AnimationDoc, clipId: string, index: number, name: string): AnimationDoc | null;
 /** Takes a marker away (by its place in the clip's list). */
 export declare function removeMarker(doc: AnimationDoc, clipId: string, index: number): AnimationDoc | null;
+/** The next free range name in a clip: range1, range2, ... */
+export declare function nextRangeName(clip: AnimClip | undefined): string;
+/**
+ * Names a part of a clip, `start` to `end` ms (in either order), so a story, a scene or a game can play only that part.
+ * Null for a name that is not a valid id or is taken, an empty part, or too many ranges.
+ */
+export declare function addRange(doc: AnimationDoc, clipId: string, name: string, start: number, end: number): AnimationDoc | null;
+/** Gives a range (by its place in the clip's list) other ends. Null when it is unknown or would be empty. */
+export declare function setRangeEnds(doc: AnimationDoc, clipId: string, index: number, start: number, end: number): AnimationDoc | null;
+/** Renames a range (by its place in the clip's list). Null for an invalid or taken name. */
+export declare function renameRange(doc: AnimationDoc, clipId: string, index: number, name: string): AnimationDoc | null;
+/** Takes a range away (by its place in the clip's list). */
+export declare function removeRange(doc: AnimationDoc, clipId: string, index: number): AnimationDoc | null;
 /**
  * Sets how a state is entered and where it leads: `blend` is ms of fade from the state before (0 is a cut) and `next` is
  * the state to go to when a clip that plays once has ended (`null` takes it away). Null when the state or target is unknown.

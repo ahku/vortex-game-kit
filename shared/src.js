@@ -154,7 +154,7 @@ var strength = (label, def) => ({
 	step: .05,
 	default: def
 });
-var speed = (label = "Speed") => ({
+var speed$1 = (label = "Speed") => ({
 	label,
 	min: .25,
 	max: 4,
@@ -175,7 +175,7 @@ var EFFECT_SPECS = {
 		defaultDurationMs: 700,
 		params: {
 			intensity: strength("Strength", .7),
-			speed: speed("Shakes per second")
+			speed: speed$1("Shakes per second")
 		}
 	},
 	"flash-white": {
@@ -203,7 +203,7 @@ var EFFECT_SPECS = {
 		defaultDurationMs: 700,
 		params: {
 			intensity: strength("Strength", .7),
-			speed: speed("Glitch rate")
+			speed: speed$1("Glitch rate")
 		}
 	},
 	"fade-black": {
@@ -216,7 +216,7 @@ var EFFECT_SPECS = {
 		defaultDurationMs: 5e3,
 		params: {
 			intensity: strength("Visibility", .7),
-			speed: speed("Fall speed"),
+			speed: speed$1("Fall speed"),
 			size: size("Drop length")
 		}
 	},
@@ -225,7 +225,7 @@ var EFFECT_SPECS = {
 		defaultDurationMs: 5e3,
 		params: {
 			intensity: strength("Visibility", .8),
-			speed: speed("Fall speed"),
+			speed: speed$1("Fall speed"),
 			size: size("Flake size")
 		}
 	},
@@ -234,7 +234,7 @@ var EFFECT_SPECS = {
 		defaultDurationMs: 5e3,
 		params: {
 			intensity: strength("Visibility", .8),
-			speed: speed("Rise speed"),
+			speed: speed$1("Rise speed"),
 			size: size("Ember size")
 		}
 	},
@@ -243,7 +243,7 @@ var EFFECT_SPECS = {
 		defaultDurationMs: 4e3,
 		params: {
 			intensity: strength("Glow", .7),
-			speed: speed("Pulse rate"),
+			speed: speed$1("Pulse rate"),
 			size: size("Spread")
 		}
 	},
@@ -252,7 +252,7 @@ var EFFECT_SPECS = {
 		defaultDurationMs: 6e3,
 		params: {
 			intensity: strength("Grain", .7),
-			speed: speed("Flicker rate")
+			speed: speed$1("Flicker rate")
 		}
 	},
 	vignette: {
@@ -566,7 +566,7 @@ var StageOpSchema = z.discriminatedUnion("op", [
 ]);
 //#endregion
 //#region ../schema/src/sequence.ts
-var Time = DurationMs;
+var Time$1 = DurationMs;
 var Position = z.union([Slot, Pos]);
 /**
 * A sequence is a short, self-contained animated beat: a flat list of timed items with absolute
@@ -637,8 +637,8 @@ var SequenceItemSchema = z.discriminatedUnion("type", [
 	z.strictObject({
 		type: z.literal("image"),
 		...layerFlags,
-		startTime: Time,
-		endTime: Time.optional(),
+		startTime: Time$1,
+		endTime: Time$1.optional(),
 		label: z.string().max(120).optional(),
 		src: AssetRefOrEmpty,
 		position: Position.optional(),
@@ -676,9 +676,9 @@ var SequenceItemSchema = z.discriminatedUnion("type", [
 	z.strictObject({
 		type: z.literal("video"),
 		...layerFlags,
-		startTime: Time,
+		startTime: Time$1,
 		/** Cuts the clip here. Omitted ("auto"): it plays to its own end (or until the sequence ends when it loops). */
-		endTime: Time.optional(),
+		endTime: Time$1.optional(),
 		label: z.string().max(120).optional(),
 		src: AssetRefOrEmpty,
 		position: Position.optional(),
@@ -711,8 +711,8 @@ var SequenceItemSchema = z.discriminatedUnion("type", [
 	z.strictObject({
 		type: z.literal("text"),
 		...layerFlags,
-		startTime: Time,
-		endTime: Time.optional(),
+		startTime: Time$1,
+		endTime: Time$1.optional(),
 		/** Editor-only name; not shown to players and not translated. */
 		label: z.string().max(120).optional(),
 		textKey: StringKey,
@@ -742,8 +742,8 @@ var SequenceItemSchema = z.discriminatedUnion("type", [
 	z.strictObject({
 		type: z.literal("color"),
 		...layerFlags,
-		startTime: Time,
-		endTime: Time.optional(),
+		startTime: Time$1,
+		endTime: Time$1.optional(),
 		label: z.string().max(120).optional(),
 		/** Omitted means black. */
 		color: HexColor$1.optional(),
@@ -755,10 +755,36 @@ var SequenceItemSchema = z.discriminatedUnion("type", [
 		animated: z.literal(true).optional()
 	}),
 	z.strictObject({
+		type: z.literal("animation"),
+		...layerFlags,
+		startTime: Time$1,
+		endTime: Time$1.optional(),
+		label: z.string().max(120).optional(),
+		src: AssetRefOrEmpty,
+		/** The clip to play; omitted: the animation's first clip, or the clip of `state` when that is set. */
+		clip: Id.optional(),
+		/** A state of a game sprite to play, instead of a clip. */
+		state: Id.optional(),
+		/** A named range of the clip (a clip's `ranges`) to play instead of the whole clip. */
+		range: Id.optional(),
+		/** Starts again at its end (or at the range's end). Omitted: it plays once and holds its last frame. */
+		loop: z.boolean().optional(),
+		/** How fast it plays (1 is as authored). Omitted means 1. */
+		speed: z.number().min(.1).max(4).optional(),
+		position: Position.optional(),
+		scale: z.number().min(.1).max(4).optional(),
+		offset: z.strictObject({
+			x: z.number().min(-1).max(1),
+			y: z.number().min(-1).max(1)
+		}).optional(),
+		fadeInMs: DurationMs.optional(),
+		fadeOutMs: DurationMs.optional()
+	}),
+	z.strictObject({
 		type: z.literal("sound"),
-		startTime: Time,
+		startTime: Time$1,
 		/** Cuts the clip here. Omitted ("auto"): it plays to its own end, even past the end of the sequence. */
-		endTime: Time.optional(),
+		endTime: Time$1.optional(),
 		/** Fades out over this long, finishing at `endTime`. Omitted: a plain cut. */
 		fadeOutMs: DurationMs.optional(),
 		label: z.string().max(120).optional(),
@@ -767,9 +793,9 @@ var SequenceItemSchema = z.discriminatedUnion("type", [
 	}),
 	z.strictObject({
 		type: z.literal("voice"),
-		startTime: Time,
+		startTime: Time$1,
 		/** Cuts the clip here. Omitted ("auto"): it plays to its own end, even past the end of the sequence. */
-		endTime: Time.optional(),
+		endTime: Time$1.optional(),
 		/** Fades out over this long, finishing at `endTime`. Omitted: a plain cut. */
 		fadeOutMs: DurationMs.optional(),
 		label: z.string().max(120).optional(),
@@ -779,15 +805,15 @@ var SequenceItemSchema = z.discriminatedUnion("type", [
 	}),
 	z.strictObject({
 		type: z.literal("music_stop"),
-		startTime: Time,
+		startTime: Time$1,
 		label: z.string().max(120).optional(),
 		fadeMs: DurationMs.optional()
 	}),
 	z.strictObject({
 		type: z.literal("music"),
-		startTime: Time,
+		startTime: Time$1,
 		/** Fades the music out and stops it here. Omitted: it plays on until other music or a stop comes. */
-		endTime: Time.optional(),
+		endTime: Time$1.optional(),
 		/** Fades out over this long, finishing at `endTime`. Omitted: a 1.5 second fade. */
 		fadeOutMs: DurationMs.optional(),
 		label: z.string().max(120).optional(),
@@ -798,14 +824,14 @@ var SequenceItemSchema = z.discriminatedUnion("type", [
 	}),
 	z.strictObject({
 		type: z.literal("effect"),
-		startTime: Time,
+		startTime: Time$1,
 		label: z.string().max(120).optional(),
 		name: EffectName,
 		...effectSettingsShape
 	}),
 	z.strictObject({
 		type: z.literal("end_scene"),
-		startTime: Time
+		startTime: Time$1
 	})
 ]);
 /** Values items use when they do not set their own. */
@@ -1061,6 +1087,25 @@ var SequenceStepSchema = z.strictObject({
 	/** The sequence fades in over this many milliseconds instead of appearing at once. Absent: no fade. */
 	fadeInMs: z.number().int().min(0).max(1e4).optional()
 });
+/**
+* Plays a scene (plan 036): a timeline of pictures, animations, video, sound and words, drawn over the stage like a
+* cutscene. `asset` is the scene's name among the workspace's assets. The story waits for it to end, or goes on at once
+* with it playing under the next steps when `blocking` is off (it is then not skippable and never holds the story).
+*/
+var PlaySceneStepSchema = z.strictObject({
+	...stepBase,
+	type: z.literal("play-scene"),
+	/** Empty while a step has no scene chosen yet: it plays nothing and the checks warn about it. */
+	asset: AssetRefOrEmpty,
+	/** Wait for the scene to finish (or for `until`) before the story goes on. */
+	blocking: z.boolean().default(true),
+	/** The player may skip a waiting scene. */
+	skippable: z.boolean().default(true),
+	/** While a waiting scene plays, keep the dialog box of the step before it on screen. */
+	keepDialog: z.boolean().default(false),
+	/** The scene stops at the first event of this name instead of playing to its end. */
+	until: Id.optional()
+});
 /** Ends a held sequence. `start` is the id of the sequence step that holds it. */
 var HoldEndStepSchema = z.strictObject({
 	...stepBase,
@@ -1222,6 +1267,7 @@ var StepSchema = z.discriminatedUnion("type", [
 	NarrationStepSchema,
 	LineStepSchema,
 	SequenceStepSchema,
+	PlaySceneStepSchema,
 	DelayStepSchema,
 	TransitionStepSchema,
 	HoldEndStepSchema,
@@ -2046,6 +2092,7 @@ var ASSET_ROLES = [
 	"voice",
 	"video",
 	"animation",
+	"timeline",
 	"normal",
 	"frame"
 ];
@@ -2061,6 +2108,7 @@ var ROLE_MEDIA = {
 	voice: "audio",
 	video: "video",
 	animation: "animation",
+	timeline: "scene",
 	normal: "image",
 	frame: "image"
 };
@@ -2073,6 +2121,7 @@ var ROLE_MEDIA = {
 var HIDDEN_ROLES = [
 	"normal",
 	"animation",
+	"timeline",
 	"frame"
 ];
 /** The name prefix a role suggests (`char/<id>/` is used for portraits when the character is known). */
@@ -2086,6 +2135,7 @@ var ROLE_PREFIX = {
 	voice: "voice/",
 	video: "video/",
 	animation: "anim/",
+	timeline: "timeline/",
 	normal: "nrm/",
 	frame: "frame/"
 };
@@ -2175,7 +2225,8 @@ var UPLOAD_ACCEPT = {
 	image: ".png,.jpg,.jpeg,.webp,image/png,image/jpeg,image/webp",
 	audio: ".mp3,.ogg,audio/mpeg,audio/ogg",
 	video: ".mp4,.webm,video/mp4,video/webm",
-	animation: ".json,application/json"
+	animation: ".json,application/json",
+	scene: ".json,application/json"
 };
 /** Every file a picker may take: pictures, sounds and video, never an animation document. */
 var UPLOAD_ACCEPT_ALL = [
@@ -2187,7 +2238,8 @@ var UPLOAD_MAX_BYTES = {
 	image: 10485760,
 	audio: 26214400,
 	video: 104857600,
-	animation: 2097152
+	animation: 2097152,
+	scene: 4194304
 };
 /** A video above this size is slow to load on a phone; the picker warns about it. */
 var VIDEO_WARN_BYTES = 8388608;
@@ -2350,6 +2402,7 @@ var OP_ROLE = /* @__PURE__ */ new Map([
 var ITEM_ROLE = /* @__PURE__ */ new Map([
 	["image", "scene"],
 	["video", "video"],
+	["animation", "animation"],
 	["sound", "sfx"],
 	["voice", "voice"],
 	["music", "music"]
@@ -2369,6 +2422,7 @@ function collectAssetRoles(node, found) {
 	if (role && typeof record.asset === "string" && !found.has(record.asset)) found.set(record.asset, role);
 	if (typeof record.voice === "string" && !found.has(record.voice)) found.set(record.voice, "voice");
 	if (typeof record.backgroundAsset === "string" && !found.has(record.backgroundAsset)) found.set(record.backgroundAsset, "background");
+	if (record.type === "play-scene" && typeof record.asset === "string" && !found.has(record.asset)) found.set(record.asset, "timeline");
 	const itemRole = typeof record.type === "string" ? ITEM_ROLE.get(record.type) : void 0;
 	if (itemRole && typeof record.src === "string" && record.src !== "" && !found.has(record.src)) found.set(record.src, itemRole);
 	for (const [key, value] of Object.entries(record)) if (PORTRAIT_MAPS.has(key) && value !== null && typeof value === "object") {
@@ -2409,7 +2463,29 @@ function parseByteRange(header) {
 }
 //#endregion
 //#region ../schema/src/spriteSheet.ts
-/** Uniform cells, read left-to-right then top-to-bottom. Frame numbers are zero-based in storage. */
+/** One cel of a sliced sheet: its box on the picture, in whole pixels (left, top, width, height). */
+var SpriteSliceSchema = z.tuple([
+	z.number().int().min(0).max(65536),
+	z.number().int().min(0).max(65536),
+	z.number().int().min(1).max(65536),
+	z.number().int().min(1).max(65536)
+]);
+/** Placement defaults in the map's world units; absent height follows the source frame's aspect ratio. */
+var GraphicSizeSchema = z.strictObject({
+	width: z.number().positive().max(1e5),
+	height: z.number().positive().max(1e5).optional()
+});
+/** Most cels a sliced sheet holds. */
+var MAX_SPRITE_SLICES = 256;
+/**
+* Uniform cells, read left-to-right then top-to-bottom. Frame numbers are zero-based in storage.
+*
+* A sliced sheet lists its cels in `slices` instead (boxes of any size anywhere on the picture, for sheets that do not
+* divide into a grid). It keeps the grid fields in step, as one row of `slices.length` columns with no margin or
+* spacing, so code that counts cells as `columns * rows` still counts its cels; read a cel's box with
+* `spriteFrameRect` and its size with `spriteCell`. Its cels are parts, not frames: it is always `animated: false`
+* and shows the cel it is set to (a layer or a picture picks another), never playing by itself.
+*/
 var SpriteSheetSchema = z.strictObject({
 	columns: z.number().int().min(1).max(256),
 	rows: z.number().int().min(1).max(256),
@@ -2424,14 +2500,69 @@ var SpriteSheetSchema = z.strictObject({
 		"ping-pong"
 	]),
 	randomStart: z.boolean().optional(),
-	animated: z.boolean().optional()
+	animated: z.boolean().optional(),
+	slices: z.array(SpriteSliceSchema).min(1).max(256).optional(),
+	/** Optional names aligned with slices; empty entries keep their numbered fallback. */
+	sliceNames: z.array(z.string().trim().max(80)).max(256).optional(),
+	sliceSizes: z.array(GraphicSizeSchema.nullable()).max(256).optional()
 }).superRefine((sheet, ctx) => {
+	if (sheet.sliceSizes && (!sheet.slices || sheet.sliceSizes.length > sheet.slices.length)) ctx.addIssue({
+		code: "custom",
+		message: "Slice sizes must belong to existing slices."
+	});
+	if (sheet.sliceNames && (!sheet.slices || sheet.sliceNames.length > sheet.slices.length)) ctx.addIssue({
+		code: "custom",
+		message: "Slice names must belong to existing slices."
+	});
 	if (sheet.columns * sheet.rows > 4096 || sheet.firstFrame + sheet.frameCount > sheet.columns * sheet.rows) ctx.addIssue({
 		code: "custom",
 		message: "Frames must fit inside the sheet."
 	});
+	if (sheet.slices && (sheet.columns !== sheet.slices.length || sheet.rows !== 1 || sheet.margin !== 0 || sheet.spacing !== 0)) ctx.addIssue({
+		code: "custom",
+		message: "A sliced sheet is one row of its cels, with no margin or spacing."
+	});
+	if (sheet.slices && sheet.animated !== false) ctx.addIssue({
+		code: "custom",
+		message: "A sliced sheet never plays by itself."
+	});
 });
-function spriteCell(sheet, width, height) {
+/** The grid fields of a sliced sheet, kept in step with its cels (frames that no longer exist are dropped). */
+function slicedSheet(sheet, slices, names = sheet.sliceNames ?? [], sizes = sheet.sliceSizes ?? []) {
+	const count = Math.max(1, Math.min(256, slices.length));
+	const firstFrame = Math.min(sheet.firstFrame, count - 1);
+	const rest = { ...sheet };
+	delete rest.randomStart;
+	delete rest.sliceNames;
+	delete rest.sliceSizes;
+	const keptSizes = sizes.slice(0, count);
+	const keptNames = slices.slice(0, count).map((_, i) => (names[i] ?? "").trim().slice(0, 80));
+	return {
+		...rest,
+		animated: false,
+		columns: count,
+		rows: 1,
+		margin: 0,
+		spacing: 0,
+		firstFrame,
+		frameCount: Math.max(1, Math.min(sheet.frameCount, count - firstFrame)),
+		slices: slices.slice(0, 256).map((s) => [...s]),
+		...keptNames.some(Boolean) ? { sliceNames: keptNames } : {},
+		...keptSizes.some(Boolean) ? { sliceSizes: keptSizes } : {}
+	};
+}
+/**
+* The size of a frame's cell: every cell of a grid is the same size; a sliced sheet's cels differ, so this is the size
+* of cel `frame` (left out: the sheet's first frame).
+*/
+function spriteCell(sheet, width, height, frame) {
+	if (sheet.slices) {
+		const rect = spriteFrameRect(sheet, width, height, frame ?? sheet.firstFrame);
+		return rect ? {
+			width: rect.width,
+			height: rect.height
+		} : null;
+	}
 	const w = (width - 2 * sheet.margin - (sheet.columns - 1) * sheet.spacing) / sheet.columns;
 	const h = (height - 2 * sheet.margin - (sheet.rows - 1) * sheet.spacing) / sheet.rows;
 	return Number.isFinite(w) && Number.isFinite(h) && w >= 1 && h >= 1 ? {
@@ -2441,6 +2572,18 @@ function spriteCell(sheet, width, height) {
 }
 /** Rounded shared boundaries cover resized sheets without gaps; display size still uses the nominal cell. */
 function spriteFrameRect(sheet, width, height, frame) {
+	if (sheet.slices) {
+		const box = sheet.slices[Math.max(0, Math.min(sheet.slices.length - 1, Math.floor(frame)))];
+		if (!box || !(width >= 1) || !(height >= 1)) return null;
+		const x = Math.min(box[0], width - 1);
+		const y = Math.min(box[1], height - 1);
+		return {
+			x,
+			y,
+			width: Math.max(1, Math.min(box[2], width - x)),
+			height: Math.max(1, Math.min(box[3], height - y))
+		};
+	}
 	const cell = spriteCell(sheet, width, height);
 	if (!cell) return null;
 	const left = sheet.margin + frame % sheet.columns * (cell.width + sheet.spacing);
@@ -2463,7 +2606,7 @@ function spriteStartOffset(sheet, instanceId) {
 }
 /** Once holds its final frame; ping-pong does not repeat either endpoint. */
 function spriteFrame(sheet, elapsedMs, instanceId) {
-	if (sheet.animated === false) return sheet.firstFrame;
+	if (sheet.animated === false || sheet.slices) return sheet.firstFrame;
 	const step = Math.floor(Math.max(0, elapsedMs) * sheet.fps / 1e3) + spriteStartOffset(sheet, instanceId);
 	const n = sheet.frameCount;
 	if (sheet.playback === "once") return sheet.firstFrame + Math.min(step, n - 1);
@@ -2473,11 +2616,6 @@ function spriteFrame(sheet, elapsedMs, instanceId) {
 	}
 	return sheet.firstFrame + step % n;
 }
-/** Placement defaults in the map's world units; absent height follows the source frame's aspect ratio. */
-var GraphicSizeSchema = z.strictObject({
-	width: z.number().positive().max(1e5),
-	height: z.number().positive().max(1e5).optional()
-});
 /** Shared image presentation defaults; each game declares which of these fields it supports. */
 var GRAPHIC_BLEND_MODES = [
 	"source-over",
@@ -2495,6 +2633,8 @@ var GraphicAppearanceSchema = z.strictObject({
 	opacity: z.number().min(0).max(1),
 	blendMode: z.enum(GRAPHIC_BLEND_MODES)
 });
+/** A cel's optional authoring name, independent of its crop or playback range. */
+var spriteSliceName = (sheet, cell) => sheet?.slices?.[cell] ? sheet.sliceNames?.[cell]?.trim() || void 0 : void 0;
 //#endregion
 //#region ../schema/src/lights.ts
 var DEFAULT_AMBIENT = {
@@ -2714,8 +2854,15 @@ var ANIM_TRACKS = [
 	"bloom",
 	"shake",
 	"progress",
-	"visible"
+	"visible",
+	"rate"
 ];
+/** A named part of a clip, `start` to `end` in ms of the clip (see `AnimClipSchema.ranges`). */
+var AnimRangeSchema = z.strictObject({
+	name: Id,
+	start: z.number().min(0).max(36e5),
+	end: z.number().min(0).max(36e5)
+}).refine((r) => r.end > r.start, { message: "A range ends after it starts" });
 var AnimKeyframeSchema = z.strictObject({
 	t: z.number().min(0).max(36e5),
 	value: z.number().min(-1e5).max(1e5),
@@ -2741,6 +2888,20 @@ var AnimStateKeySchema = z.strictObject({
 	state: Id,
 	restart: z.literal(true).optional()
 });
+/**
+* A Sprite layer's Frame keys (plan 035, "Frame keys"): from `t` on the layer shows frame `frame` of what it plays (a
+* cell of its spritesheet counted from the sheet's first frame, or a place in its frame list). Without `play` the key
+* holds that frame, as the frame is set up and with no tween or crossfade toward the next, until the next key; with
+* `play` the layer jumps to that frame and plays on from there with the frames' own timing and its playback (Loop,
+* Once, Ping-pong), tweens and crossfades included. A key always cuts in; nothing blends across one. Before the first
+* key, and in a clip bar that began after the last key, the layer plays as it does with none. A frame past the last is
+* the last. A runtime that does not know them plays the layer as if it had none.
+*/
+var AnimFrameKeySchema = z.strictObject({
+	t: z.number().min(0).max(36e5),
+	frame: z.number().int().min(0).max(4095),
+	play: z.literal(true).optional()
+});
 /** Sparse tracks of one node. A track adds to the node's rest value (x, y, rotation, skew) or multiplies it (scale, scaleY, opacity). */
 var AnimNodeTracksSchema = z.strictObject({
 	x: track.optional(),
@@ -2751,9 +2912,9 @@ var AnimNodeTracksSchema = z.strictObject({
 	opacity: track.optional(),
 	skew: track.optional(),
 	/**
-	* Draw order: how many places a layer moves in front of (positive) or behind (negative) the other layers in its
-	* parent, from where the layer list puts it (the far arm passing behind the body). Whole numbers, held until the next
-	* key; the rest is 0. A runtime that does not know it draws the layer list's order.
+	* Draw order: how many places a layer moves in front of (positive) or behind (negative) its setup position.
+	* By default this is relative to siblings; a custom draw stack uses its artwork order. Whole numbers, held until
+	* the next key; the rest is 0.
 	*/
 	order: track.optional(),
 	/** A light's strength and reach, added to its own (plan 035, "Lighting"). */
@@ -2770,7 +2931,7 @@ var AnimNodeTracksSchema = z.strictObject({
 	facing: track.optional(),
 	/**
 	* How the layer is blended with what is drawn under it, keyed as the mode's place in `ANIM_BLEND_MODES` (0 Normal,
-	* 1 Add, 2 Screen, 3 Multiply). The keys are the mode itself, held until the next key: a layer never fades between
+	* 1 Add, 2 Screen, 3 Multiply, 4 Lighten, 5 Darken). The keys are the mode itself, held until the next key: a layer never fades between
 	* modes.
 	*/
 	blend: track.optional(),
@@ -2803,20 +2964,30 @@ var AnimNodeTracksSchema = z.strictObject({
 	* at the clip's start). With none it is always drawn; hidden, what is inside it is hidden too.
 	*/
 	visible: track.optional(),
+	/** Time rate, on a group (see `ANIM_TRACKS`): 1 normal, 0 frozen. */
+	rate: track.optional(),
 	/** A nested animation's State keys (see `AnimStateKeySchema`). */
-	state: z.array(AnimStateKeySchema).max(500).optional()
+	state: z.array(AnimStateKeySchema).max(500).optional(),
+	/** A Sprite layer's Frame keys (see `AnimFrameKeySchema`). */
+	frame: z.array(AnimFrameKeySchema).max(500).optional()
 });
 /**
 * How a layer is blended with what is drawn under it (plan 035, "Effects"): `normal` paints over it; `add` adds its
-* light (glows, sparks, fire); `screen` lightens more softly (mist, light rays); `multiply` darkens (shadows, stains).
-* A group or nested animation draws what is inside it together first, then blends the result. New modes can be added
+* light (glows, sparks, fire); `screen` lightens more softly (mist, light rays); `multiply` darkens (shadows, stains);
+* `lighten` keeps the lighter of the layer and what is under it, `darken` the darker, channel by channel. A group or nested animation draws what is inside it together first, then blends the result. New modes can be added
 * without a version change; a runtime that does not know one draws it Normal. A track keys a mode by its place here.
 */
 var ANIM_BLEND_MODES = [
 	"normal",
 	"add",
 	"screen",
-	"multiply"
+	"multiply",
+	"lighten",
+	"darken",
+	"overlay",
+	"soft-light",
+	"hard-light",
+	"difference"
 ];
 var AnimBlendSchema = z.enum(ANIM_BLEND_MODES);
 var HexColor = z.string().regex(/^#[0-9a-fA-F]{6}$/);
@@ -2985,6 +3156,12 @@ var nodeBase = {
 	/** Drawn size in pixels. Images and sprites may omit it and use the picture's own size. */
 	size: z.tuple([z.number().min(1).max(1e5), z.number().min(1).max(1e5)]).optional(),
 	opacity: z.number().min(0).max(1).optional(),
+	/** Optional display name; references continue to use the stable id. */
+	label: z.string().trim().min(1).max(512).optional(),
+	/** Position among explicitly ordered drawing layers in the same compositing scope, back to front. */
+	drawRank: z.number().int().min(0).max(1999).optional(),
+	/** The editor generated this layer name from its source cel; manual renaming sets false. */
+	autoName: z.boolean().optional(),
 	/** Editor only: the layer cannot be picked or moved on the stage (and neither can what is inside a locked group). */
 	locked: z.boolean().optional(),
 	/** Editor only: the layer is not drawn on the stage (a hidden group hides what is inside). The game still plays it. */
@@ -3115,7 +3292,13 @@ var AnimSpriteSheetSchema = z.strictObject({
 		"ping-pong"
 	]).optional(),
 	/** Frames to skip at the start (0 starts on the sheet's first frame), so layers of one sheet can be out of step. */
-	offset: z.number().int().min(0).max(4096).optional()
+	offset: z.number().int().min(0).max(4096).optional(),
+	/**
+	* Whether the layer plays the sheet by time: `false` holds its start frame (a cel picked from the sheet; Frame keys
+	* pick others), `true` plays even a sheet the graphic editor set as still, left out follows the sheet's own
+	* `animated`. Studio places new sheet layers with `false`; older layers leave it out and play as before.
+	*/
+	animated: z.boolean().optional()
 });
 /** At most this many particles alive in one emitter: its rate times its longest lifetime, or its bursts, stay under it. */
 var MAX_PARTICLES = 256;
@@ -3207,6 +3390,35 @@ function emitterCapacity(e) {
 }
 /** Most points a path may have. */
 var MAX_PATH_POINTS = 64;
+/** Most points a Bezier shape may have. */
+var MAX_SHAPE_POINTS = 64;
+/**
+* One point of a Bezier shape (plan 035, "Shapes for masks"), as a share of the layer's size (0, 0 its top left, 1, 1 its
+* bottom right; a little past is fine), so resizing the layer stretches the shape. `in` and `out` are the handles that
+* shape the curve arriving at and leaving the point, as a distance from it in the same units; left out, none (a corner).
+*/
+var ShapePointSchema = z.strictObject({
+	x: z.number().min(-10).max(11),
+	y: z.number().min(-10).max(11),
+	in: z.tuple([z.number().min(-20).max(20), z.number().min(-20).max(20)]).optional(),
+	out: z.tuple([z.number().min(-20).max(20), z.number().min(-20).max(20)]).optional(),
+	/** Editor only: dragging one handle moves the other to match (a smooth point). */
+	smooth: z.literal(true).optional()
+});
+/** What a shape layer draws, inside its box (its `size`). */
+var ShapeFormSchema = z.discriminatedUnion("kind", [
+	z.strictObject({
+		kind: z.literal("rect"),
+		radius: z.number().min(0).max(1e5).optional()
+	}),
+	z.strictObject({ kind: z.literal("ellipse") }),
+	z.strictObject({
+		kind: z.literal("bezier"),
+		points: z.array(ShapePointSchema).min(2).max(64),
+		/** Joins the last point to the first. An open shape is filled as if closed. */
+		closed: z.literal(true).optional()
+	})
+]);
 var AnimNodeSchema = z.discriminatedUnion("type", [
 	z.strictObject({
 		...nodeBase,
@@ -3280,6 +3492,15 @@ var AnimNodeSchema = z.discriminatedUnion("type", [
 		slot: Id.optional(),
 		/** A mesh over the picture, so it can bend (plan 035, "Meshes"). */
 		mesh: AnimMeshSchema.optional()
+	}),
+	z.strictObject({
+		...nodeBase,
+		type: z.literal("shape"),
+		...effectFields,
+		/** The form it draws in its box (`size`, or a small square). */
+		form: ShapeFormSchema,
+		/** Its color. Left out: white. A mask uses only its opacity, so the color does not matter there. */
+		fill: HexColor.optional()
 	}),
 	z.strictObject({
 		...nodeBase,
@@ -3439,6 +3660,12 @@ var AnimClipSchema = z.strictObject({
 		t: z.number().min(0).max(36e5),
 		name: Id
 	})).max(200).optional(),
+	/**
+	* Named ranges (plan 036, "What 035 must give it"): a part of the clip from `start` to `end` ms, so a story, a scene or
+	* a game can play only that part (`rangeClipTime`). Names are unique in the clip. Markers inside a range are heard
+	* relative to its start.
+	*/
+	ranges: z.array(AnimRangeSchema).max(100).optional(),
 	/** Bends of meshed pictures, by node id: keys of point offsets (FFD). */
 	deform: z.record(Id, z.array(AnimDeformKeySchema).max(500)).optional(),
 	/**
@@ -3856,11 +4083,18 @@ var AnimationDocSchema = z.strictObject({
 			"id"
 		]);
 		clips.add(clip.id);
-		for (const id of Object.keys(clip.tracks)) if (!nodes.has(id)) issue(`Node "${id}" does not exist.`, [
+		for (const [id, own] of Object.entries(clip.tracks)) if (!nodes.has(id)) issue(`Node "${id}" does not exist.`, [
 			"clips",
 			i,
 			"tracks",
 			id
+		]);
+		else if (own.frame?.length && nodes.get(id)?.type !== "sprite") issue("Only a Sprite layer has Frame keys.", [
+			"clips",
+			i,
+			"tracks",
+			id,
+			"frame"
 		]);
 		for (const id of Object.keys(clip.params ?? {})) if (!params.has(id)) issue(`Parameter "${id}" does not exist.`, [
 			"clips",
@@ -4172,8 +4406,15 @@ var KeyClipboardSchema = z.strictObject({
 		dt: z.number().min(0).max(36e5),
 		state: Id,
 		restart: z.literal(true).optional()
+	})).max(500).optional(),
+	/** A Sprite layer's Frame keys: the frame each picks, and whether it plays on from there. */
+	frameKeys: z.array(z.strictObject({
+		node: Id,
+		dt: z.number().min(0).max(36e5),
+		frame: z.number().int().min(0).max(4095),
+		play: z.literal(true).optional()
 	})).max(500).optional()
-}).refine((b) => b.keys.length > 0 || !!b.bends?.length || !!b.states?.length, { message: "Nothing was copied." });
+}).refine((b) => b.keys.length > 0 || !!b.bends?.length || !!b.states?.length || !!b.frameKeys?.length, { message: "Nothing was copied." });
 //#endregion
 //#region ../schema/src/animationTemplates.ts
 /**
@@ -4905,6 +5146,7 @@ function stepStageRefs(step) {
 	const assets = [];
 	if (step.type === "line") who.push(step.speaker);
 	if ((step.type === "line" || step.type === "narration") && step.voice) assets.push(step.voice);
+	if (step.type === "play-scene" && step.asset) assets.push(step.asset);
 	for (const op of step.stage ?? []) {
 		if (op.op === "enter" || op.op === "exit" || op.op === "expr") who.push(op.who);
 		if (op.op === "bg" || op.op === "sfx" || op.op === "show") assets.push(op.asset);
@@ -5186,6 +5428,7 @@ function validateStory(story, ctx = {}) {
 			usedSequences.add(step.ref);
 			if (!(step.ref in story.sequences)) error("unknown-sequence", `Sequence "${step.ref}" is not defined.`, `${path}.ref`);
 		}
+		if (step.type === "play-scene" && !step.asset) warn("no-scene", "This step has no scene to play.", `${path}.asset`);
 		if (step.type === "event") {
 			if (!step.outcomes.includes(step.default)) error("bad-default-outcome", `Default outcome "${step.default}" is not one of the outcomes.`, `${path}.default`);
 			if (new Set(step.outcomes).size !== step.outcomes.length) error("duplicate-outcome", "Outcomes must be unique.", `${path}.outcomes`);
@@ -5237,7 +5480,7 @@ function validateStory(story, ctx = {}) {
 				usedKeys.add(item.textKey);
 				if (ctx.strings && !(item.textKey in ctx.strings.entries)) error("missing-string", `String "${item.textKey}" is missing from the ${ctx.strings.lang} table.`, p);
 			}
-			if ((item.type === "image" || item.type === "text" || item.type === "video" || item.type === "color") && item.endTime !== void 0 && item.endTime <= item.startTime) error("bad-timing", "endTime must be after startTime.", p);
+			if ((item.type === "image" || item.type === "text" || item.type === "video" || item.type === "animation" || item.type === "color") && item.endTime !== void 0 && item.endTime <= item.startTime) error("bad-timing", "endTime must be after startTime.", p);
 			if ("animation" in item && item.animation) {
 				const length = "endTime" in item && item.endTime !== void 0 ? item.endTime - item.startTime : void 0;
 				for (const [track, frames] of Object.entries(item.animation)) {
@@ -5653,4 +5896,2177 @@ function storyDraftJsonSchema() {
 	};
 }
 //#endregion
-export { ANIM_TRACKS as $, FaceSideSchema as $a, SequenceStepSchema as $i, isAssetRole as $n, TEXT_SPEED_CPS as $r, DEFAULT_FLICKER_SPEED as $t, applyCharacterChanges as A, resolveAutoplaySettings as Aa, applyRoutes as Ai, AssetEntrySchema as An, SetOpSchema as Ao, BORDER_PRESETS as Ar, MAX_PARTICLE_COLORS as At, FrameAnimationDocSchema as B, SequenceIdSchema as Ba, DelayStepSchema as Bi, UPLOAD_ACCEPT_ALL as Bn, FlagValue as Bo, DEFAULT_STYLES as Br, behaviorParam as Bt, StoryDocumentSchema as C, patchNarrationPresentation as Ca, portraitOf as Ci, spriteFrameRect as Cn, EFFECT_SPECS as Co, TRIGGER_PRESENTATIONS as Cr, BONE_COLORS as Ct, CollectionSchema as D, AutoplaySettingsSchema as Da, TRANSITION_DEFAULTS as Di, ASSET_ORIGIN_KINDS as Dn, effectSettingsShape as Do, triggerPresentation as Dr, DEFAULT_GRAVITY as Dt, CollectionNodeSchema as E, resolveNarrationPresentation as Ea, stagePictureOf as Ei, ASSET_NOTE_MAX as En, Speed as Eo, storyScenes as Er, CAMERA_PARAM as Et, isAnimationTemplate as F, IMAGE_FOCUS as Fa, routeIndex as Fi, IMAGE_SIZE as Fn, AssetName as Fo, DEFAULT_SCENE_FADE_MS as Fr, PARTICLE_FORMS as Ft, frameAnimationView as G, BRIGHTNESS_MIN as Ga, ForkRouteSchema as Gi, assetNameFromFile as Gn, SCHEMA_VERSION as Go, SCENE_STARTS as Gr, ikConstraintsOf as Gt, emptyFrameAnimation as H, SequenceSchema as Ha, EndStepSchema as Hi, UPLOAD_TYPES as Hn, Id as Ho, DEFAULT_TEXT_STYLE as Hr, defaultBoneColor as Ht, parseAnimationDoc as I, ImageFitSchema as Ia, AutoplayEndStepSchema as Ii, IMAGE_WIDTHS as In, AssetRef as Io, DEFAULT_SCENE_GAP_MS as Ir, PART_PREFIX as It, ANIMATION_DOC_FORMAT as J, TONE_MOODS as Ja, HoldEndStepSchema as Ji, cleanFileName as Jn, StringKey as Jo, StorySettingsSchema as Jr, partDepth as Jt, legacyFrameAnimation as K, BgStyleSchema as Ka, ForkStepSchema as Ki, assetRefOf as Kn, SLOTS as Ko, SceneResetSchema as Kr, jumpHeightOf as Kt, KeyClipboardSchema as L, ImageFocusSchema as La, AutoplayStartStepSchema as Li, ROLE_MEDIA as Ln, AssetRefOrEmpty as Lo, DEFAULT_SCENE_START as Lr, WIND_SPEED as Lt, parseCharacterChanges as M, AnimationSchema as Ma, forkBlockEnd as Mi, AssetManifestSchema as Mn, conditionUsesCompleted as Mo, CORNERS as Mr, MAX_PART_DEPTH as Mt, ANIMATION_TEMPLATES as N, EASINGS as Na, leaveTarget as Ni, FILE_NAME_MAX as Nn, ASSET_ID_REF as No, CornersSchema as Nr, MAX_PATH_POINTS as Nt, FlagRegistrySchema as O, DEFAULT_AUTOPLAY_DELAY_MS as Oa, resolveTransition as Oi, ASSET_PREFIX as On, resolveEffect as Oo, triggeredScenes as Or, DEFAULT_JUMP as Ot, animationTemplate as P, EasingSchema as Pa, routeChain as Pi, HIDDEN_ROLES as Pn, AssetKey as Po, DEFAULT_NAME_TAG as Pr, MOTION_BLUR_SHUTTER as Pt, ANIM_EASINGS as Q, FACE_SIDES as Qa, NarrationStepSchema as Qi, isAssetPrefix as Qn, TEXT_SPEEDS as Qr, DEFAULT_AMBIENT as Qt, LayerClipboardSchema as R, ImageMotionSchema as Ra, ChoiceOptionSchema as Ri, ROLE_PREFIX as Rn, DurationMs as Ro, DEFAULT_SCENE_TITLE_GAP_MS as Rr, animationAssetRefs as Rt, MAX_DOCUMENT_BYTES as S, lineModeIsAutomatic as Sa, nameForLanguage as Si, spriteFrame as Sn, EFFECT_NAMES as So, StorySchema as Sr, AnimationDocSchema as St, ExportBundleSchema as T, resolveLinePresentation as Ta, stageArtOf as Ti, ASSET_KINDS as Tn, Size$1 as To, TriggerSchema as Tr, BoneRoleSchema as Tt, frameAnimationLength as U, BG_STYLES as Ua, EventStepSchema as Ui, VIDEO_WARN_BYTES as Un, LangCode as Uo, NameTagStyleSchema as Ur, emitterCapacity as Ut, animationView as V, SequenceItemSchema as Va, EXPR_CHANGES as Vi, UPLOAD_MAX_BYTES as Vn, HexColor$1 as Vo, DEFAULT_TEXT_SPEED as Vr, constraintNodes as Vt, frameAnimationNode as W, BRIGHTNESS_MAX as Wa, ExprChangeSchema as Wi, assetIdOfRef as Wn, Pos as Wo, SCENE_CARD_MIN_MS as Wr, gravityOf as Wt, ANIMATION_PROFILES as X, DEFAULT_PORTRAIT_POSITION as Xa, LineStepSchema as Xi, forEachAssetRef as Xn, hasControlChar as Xo, TAG_BORDER_PRESETS as Xr, partRef as Xt, ANIMATION_DOC_VERSION as Y, ToneMood as Ya, LeaveStepSchema as Yi, collectAssetRoles as Yn, Unit as Yo, TAG_BACKGROUND_PRESETS as Yr, partIdOf as Yt, ANIM_BLEND_MODES as Z, DEFAULT_PORTRAIT_SETTINGS as Za, MarkStepSchema as Zi, formatAssetOriginRequest as Zn, TEXT_PRESETS as Zr, AmbientSchema as Zt, validateStory as _, SpeakerBadgeSchema as _a, faceOf as _i, GRAPHIC_BLEND_MODES as _n, resolvePortraitEmphasis as _o, DEFAULT_TRIGGER_PRESENTATION as _r, AnimSkinSchema as _t, stepReference as a, TransitionModeSchema as aa, resolveNameTag as ai, POINT_DEFAULTS as an, PORTRAIT_PICTURES as ao, snapImageWidth as ar, AnimDeformKeySchema as at, migrateStoryDocument as b, TextPositionSchema as ba, looksOf as bi, SpriteSheetSchema as bn, showsStage as bo, RequestedFileSchema as br, AnimStateKeySchema as bt, resolveSceneReset as c, DEFAULT_NARRATION_PRESENTATION as ca, CharacterSchema as ci, colorToNumber as cn, PORTRAIT_TONES as co, StringTableSchema as cr, AnimIkConstraintSchema as ct, renameCharacterRefs as d, LineEntranceSchema as da, LooksSchema as di, isDarkColor as dn, PortraitLayerSchema as do, findStaleTranslations as dr, AnimMeshBindSchema as dt, SetStepSchema as ea, TEXT_STYLES as ei, LIGHT_DEFAULTS as en, LinePortraitSchema as eo, looseNameKey as er, AnimBehaviorSchema as et, standInCharacters as f, LinePresentationSchema as fa, PortraitCropSchema as fi, normalizeHex as fn, PortraitPictureSchema as fo, markupMatches as fr, AnimMeshSchema as ft, hasErrors as g, SPEAKER_BADGES as ga, expressionNames as gi, scaledColor as gn, TONE_LOOK as go, ContractSchema as gr, AnimPathConstraintSchema as gt, eventResultFlag as h, PresentationDefaultsSchema as ha, characterIdFromName as hi, previewGlowStops as hn, PortraitToneSchema as ho, hashText as hr, AnimParamSchema as ht, stageReference as i, TransitionChannelSchema as ia, resolveBoxStyle as ii, MAX_LIGHTS as in, PORTRAIT_LAYERS as io, renameAssetRefs as ir, AnimCurveSchema as it, describeCharacterChanges as j, resolveDialogPlayback as ja, effectiveWhen as ji, AssetKind as jn, conditionFlags as jo, BoxStyleSchema as jr, MAX_PARTS as jt, ThemeSchema as k, DialogPlaybackSchema as ka, transitionLength as ki, ASSET_ROLES as kn, ConditionSchema as ko, BACKGROUND_PRESETS as kr, MAX_PARTICLES as kt, sceneResetOps as l, LINE_ENTRANCES as la, DEFAULT_HEAD as li, hexRgb as ln, PortraitAnimationSchema as lo, extractMarkupTags as lr, AnimKeyframeSchema as lt, deriveContract as m, NarrationPresentationSchema as ma, characterFullName as mi, previewBase as mn, PortraitShowSchema as mo, translationEntry as mr, AnimNodeTracksSchema as mt, sequenceDraftJsonSchema as n, TRANSITION_CHANNELS as na, TextStyleSchema as ni, LightColorSchema as nn, PORTRAIT_ANIMATIONS as no, parseAssetOriginRequest as nr, AnimClipSchema as nt, storyDraftJsonSchema as o, TransitionStepSchema as oa, CharacterFitSchema as oi, SUN_DEFAULTS as on, PORTRAIT_POSITIONS as oo, sniffUploadType as or, AnimEasingSchema as ot, branchingEventSteps as p, NARRATION_MODES as pa, autoFlip as pi, numberToColor as pn, PortraitSettingsSchema as po, textOf as pr, AnimNodeSchema as pt, parseAnimationAsset as q, StageOpSchema as qa, GotoStepSchema as qi, assetSlugFromName as qn, Slot as qo, SceneStartSchema as qr, mapAnimationAssetRefs as qt, sequenceItemReference as r, TRANSITION_MODES as ra, cpsOf as ri, MAX_INTENSITY as rn, PORTRAIT_IF_TAKEN as ro, parseByteRange as rr, AnimConstraintSchema as rt, autoplayBlockAt as s, DEFAULT_LINE_PRESENTATION as sa, CharacterHeadSchema as si, SunSchema as sn, PORTRAIT_SHOWS as so, StringEntrySchema as sr, AnimFrameMotionSchema as st, describeType as t, StepSchema as ta, TextSpeedSchema as ti, LIGHT_KINDS as tn, MAX_DIM_EXTRA as to, nameKey as tr, AnimBlendSchema as tt, referencedCharacters as u, LINE_MODES as ua, LOOKS as ui, isColor as un, PortraitIfTakenSchema as uo, findMissingTranslations as ur, AnimLoopSchema as ut, STORY_MIGRATIONS as v, TEXT_ALIGNMENTS as va, fitOf as vi, GraphicAppearanceSchema as vn, resolvePortraitSettings as vo, FlagDeclSchema as vr, AnimSpriteFrameSchema as vt, newStoryDocument as w, presentationForNewStep as wa, publicCharacter as wi, spriteStartOffset as wn, EffectName as wo, TriggerPresentationSchema as wr, BONE_ROLES as wt, parseStory as x, automaticLineMode as xa, mergeCharacters as xi, spriteCell as xn, toneLookFor as xo, SceneSchema as xr, AnimStateSchema as xt, SchemaVersionError as y, TEXT_POSITIONS as ya, headOf as yi, GraphicSizeSchema as yn, showsDialog as yo, MAX_REQUESTED_FILES as yr, AnimSpriteSheetSchema as yt, AnimationAssetDocSchema as z, SequenceDefaultsSchema as za, ChoiceStepSchema as zi, UPLOAD_ACCEPT as zn, FlagName as zo, DEFAULT_SCENE_TITLE_MS as zr, animationProfile as zt };
+//#region ../schema/src/sceneCredits.ts
+var CREDITS_LEVELS = {
+	heading: {
+		size: 1.5,
+		color: void 0,
+		bold: true,
+		caps: true,
+		tracking: .12,
+		lineHeight: 1.2,
+		before: 0,
+		after: .4
+	},
+	sub: {
+		size: 1.15,
+		color: void 0,
+		bold: false,
+		caps: false,
+		tracking: .02,
+		lineHeight: 1.3,
+		before: 0,
+		after: .2
+	},
+	role: {
+		size: 1,
+		color: void 0,
+		bold: void 0,
+		caps: false,
+		tracking: .02,
+		lineHeight: void 0,
+		before: 0,
+		after: 0
+	},
+	text: {
+		size: 1,
+		color: void 0,
+		bold: void 0,
+		caps: false,
+		tracking: 0,
+		lineHeight: void 0,
+		before: 0,
+		after: 0
+	}
+};
+/** The space a blank line leaves, in em, and the fade at the top and bottom edges, in percent of the frame's height. */
+var CREDITS_GAP = 2.2;
+var CREDITS_FADE = 10;
+/** The space between the two columns of a pair, in em. */
+var CREDITS_COLUMNS = 1.2;
+/** A kind's look with what the item sets laid over the defaults. */
+function creditsLevel(credits, kind) {
+	const own = credits?.[kind] ?? {};
+	const base = CREDITS_LEVELS[kind];
+	return {
+		size: own.size ?? base.size,
+		color: own.color ?? base.color,
+		bold: own.bold ?? base.bold,
+		caps: own.caps ?? base.caps,
+		tracking: own.tracking ?? base.tracking,
+		lineHeight: own.lineHeight ?? base.lineHeight,
+		before: own.before ?? base.before,
+		after: own.after ?? base.after
+	};
+}
+/**
+* How far a roll has gone, 0 (just below the frame) to 1 (just above it), `elapsed` ms into a bar `length` ms long.
+* The first `leadMs` and the last `trailMs` of the bar are rest: the roll waits below and then stays above.
+*/
+function creditsProgress(credits, length, elapsed) {
+	const lead = Math.max(0, credits?.leadMs ?? 0);
+	const trail = Math.max(0, credits?.trailMs ?? 0);
+	const moving = Math.max(1, length - lead - trail);
+	return Math.min(1, Math.max(0, (elapsed - lead) / moving));
+}
+/** The words as lines. Blank lines at the start and the end are dropped, as the roll has its own lead in and out. */
+function parseCredits(words) {
+	const lines = words.split("\n").map((raw) => {
+		const line = raw.replace(/\s+$/, "");
+		if (!line.trim()) return { kind: "gap" };
+		if (line.startsWith("## ")) return {
+			kind: "sub",
+			text: line.slice(3).trim()
+		};
+		if (line.startsWith("# ")) return {
+			kind: "heading",
+			text: line.slice(2).trim()
+		};
+		const bar = line.indexOf(" | ");
+		if (bar >= 0) return {
+			kind: "pair",
+			role: line.slice(0, bar).trim(),
+			name: line.slice(bar + 3).trim()
+		};
+		return {
+			kind: "text",
+			text: line.trim()
+		};
+	});
+	while (lines[0]?.kind === "gap") lines.shift();
+	while (lines.at(-1)?.kind === "gap") lines.pop();
+	return lines;
+}
+/**
+* Puts one of the roll's marks into the words at the cursor (`start` to `end`, the selection): a heading or subheading
+* sets (or, if the line has it already, takes off) the `# ` or `## ` the line starts with, a pair makes the line `Role |
+* Name` (or turns the selection into the role), and a gap leaves a blank line after the line. Returns the new words and
+* the selection to put back, so the buttons need no knowledge of the markup.
+*/
+function insertCreditsMark(words, start, end, mark) {
+	const from = Math.max(0, Math.min(start, words.length));
+	const to = Math.max(from, Math.min(end, words.length));
+	const lineStart = words.lastIndexOf("\n", from - 1) + 1;
+	const found = words.indexOf("\n", from);
+	const lineEnd = found < 0 ? words.length : found;
+	const line = words.slice(lineStart, lineEnd);
+	const before = words.slice(0, lineStart);
+	const after = words.slice(lineEnd);
+	const done = (text, cursor, to = cursor) => ({
+		words: before + text + after,
+		start: lineStart + cursor,
+		end: lineStart + to
+	});
+	if (mark === "heading" || mark === "sub") {
+		const prefix = mark === "heading" ? "# " : "## ";
+		const plain = line.replace(/^#{1,2} /, "");
+		const next = line.startsWith(prefix) ? plain : prefix + plain;
+		return done(next, next.length);
+	}
+	if (mark === "gap") return {
+		words: `${before}${line}\n${after}`,
+		start: lineStart + line.length + 1,
+		end: lineStart + line.length + 1
+	};
+	if (line.includes(" | ")) return done(line, line.indexOf(" | ") + 3, line.length);
+	if (to > from && to <= lineEnd) {
+		const text = `${line.slice(0, from - lineStart)}${words.slice(from, to)} | Name${line.slice(to - lineStart)}`;
+		const nameAt = from - lineStart + (to - from) + 3;
+		return done(text, nameAt, nameAt + 4);
+	}
+	if (line.trim() === "") return done("Role | Name", 0, 4);
+	return done(`${line} | Name`, line.length + 3, line.length + 7);
+}
+//#endregion
+//#region ../schema/src/sceneReveal.ts
+var REVEAL_MS = 1500;
+/** The unit a reveal goes by unless it says: typewriters go by letter, fades by line. */
+var revealUnit = (reveal) => reveal.unit ?? (reveal.style === "typewriter" ? "letter" : "line");
+/** How much of the words is revealed, 0 to 1, `elapsed` ms into the bar. */
+function revealFraction(reveal, elapsed) {
+	return Math.min(1, Math.max(0, elapsed / Math.max(1, reveal.ms ?? 1500)));
+}
+/** How visible the `index`th of `count` units is when `fraction` of the words is revealed, 0 to 1. */
+function revealOpacity(reveal, index, count, fraction) {
+	if (index < 0 || fraction >= 1) return 1;
+	if (reveal.style === "typewriter") return index < fraction * count ? 1 : 0;
+	const unit = revealUnit(reveal);
+	const soft = Math.min(Math.max(1, count), unit === "line" ? 1 : unit === "word" ? 2 : 6);
+	return Math.min(1, Math.max(0, (fraction * (count + soft) - index) / soft));
+}
+/** The words cut into units, in order, each with the look of the piece it came from. */
+function revealTokens(pieces, unit) {
+	const tokens = [];
+	let count = 0;
+	let line = -1;
+	let fresh = true;
+	for (const piece of pieces) {
+		const parts = unit === "letter" ? Array.from(piece.text) : unit === "word" ? piece.text.split(/(\s+)/).filter(Boolean) : piece.text.split(/(?<=\n)/).filter(Boolean);
+		for (const text of parts) {
+			const blank = !text.trim();
+			let index = -1;
+			if (unit === "line") {
+				if (fresh && !blank) {
+					line = count++;
+					fresh = false;
+				}
+				index = blank ? -1 : line;
+				if (text.endsWith("\n")) fresh = true;
+			} else if (!blank) index = count++;
+			tokens.push({
+				...piece,
+				text,
+				index
+			});
+		}
+	}
+	return {
+		tokens,
+		count
+	};
+}
+//#endregion
+//#region ../schema/src/sceneDoc.ts
+/**
+* The Scene document (plan 036): a movie-style timeline that assembles animations, sounds, pictures and video, kept as
+* an asset. It holds references, not copies: an item names its source by asset reference, as a Sequence item does.
+*
+* The format name is `vortex-scene`. The Storyboard tool (032) writes `vortex-storyboard` and only keeps a reader for its
+* old files under the same name; a Scene document fails that reader's checks, and the author has no old files. The
+* Sequence's `SceneCard` and a story's scenes are other things again, so the Scene document's names carry a `SceneDoc`
+* prefix. The document knows nothing of stories: it only references assets, so another host (a standalone movie maker)
+* can play it.
+*
+* Time is in ms, from the scene's start.
+*/
+var SCENE_DOC_FORMAT = "vortex-scene";
+var SCENE_DOC_VERSION = 1;
+/** Rows of one kind sit together; the order of visual rows is the drawing order (the first is at the back). */
+var SCENE_TRACK_KINDS = [
+	"visual",
+	"audio",
+	"camera",
+	"event"
+];
+var SceneTrackKindSchema = z.enum(SCENE_TRACK_KINDS);
+var SceneTrackSchema = z.strictObject({
+	id: Id,
+	name: z.string().max(80),
+	kind: SceneTrackKindSchema,
+	muted: z.literal(true).optional(),
+	locked: z.literal(true).optional(),
+	hidden: z.literal(true).optional()
+});
+/** How an item behaves when its source is shorter than the bar: it stops, repeats, holds its last frame, or repeats to fill. */
+var SCENE_LOOPS = [
+	"once",
+	"loop",
+	"hold",
+	"fit"
+];
+var SceneLoopSchema = z.enum(SCENE_LOOPS);
+/** The shape of a fade: a straight line, a smooth start and end, a slow start or a fast start. */
+var SCENE_FADE_CURVES = [
+	"linear",
+	"smooth",
+	"slow",
+	"fast"
+];
+var SceneFadeCurveSchema = z.enum(SCENE_FADE_CURVES);
+/** The fades at a bar's two ends, for what is seen or heard: how long, and the shape of both. */
+var fades = {
+	fadeInMs: DurationMs.optional(),
+	fadeOutMs: DurationMs.optional(),
+	fadeCurve: SceneFadeCurveSchema.optional()
+};
+/** The sides a picture can slide in from or out toward. */
+var SCENE_SLIDE_DIRS = [
+	"down",
+	"up",
+	"left",
+	"right"
+];
+var SceneSlideDirSchema = z.enum(SCENE_SLIDE_DIRS);
+/** What an item can do as it comes in or goes out: slide from a side, or zoom (grow in, shrink out). */
+var SCENE_MOVES = [...SCENE_SLIDE_DIRS, "zoom"];
+var SceneMoveSchema = z.enum(SCENE_MOVES);
+/** How far a slide travels when the item does not say, as a share of the frame. */
+var SCENE_SLIDE_DISTANCE = .1;
+/**
+* A transition for what is seen, on top of its fades: it slides in from a side (or zooms in) over the fade-in length and
+* out toward a side (or zooms out) over the fade-out length, in the fade's shape. `slideDistance` is how far it
+* travels, as a share of the frame (0.1 when left out); a zoom starts that much times two smaller (80 %). With a length
+* and no move it only fades; `inFade` and `outFade` set to false keep it from dimming while it moves.
+*/
+var slides = {
+	slideIn: SceneMoveSchema.optional(),
+	slideOut: SceneMoveSchema.optional(),
+	slideDistance: z.number().min(.01).max(1).optional(),
+	inFade: z.literal(false).optional(),
+	outFade: z.literal(false).optional()
+};
+var Time = DurationMs;
+/** Every item sits on a track, starts at `start` and lasts `length` (at least a millisecond; events may be a point). */
+var itemBase = {
+	id: Id,
+	track: Id,
+	start: Time,
+	length: z.number().int().min(0).max(6e5),
+	label: z.string().max(120).optional(),
+	/** Switched off: kept on the timeline, drawn faded, and neither shown nor heard when playing. */
+	disabled: z.literal(true).optional()
+};
+/** Where in the source an item begins, for trimming its head. */
+var trimIn = Time.optional();
+var speed = z.number().min(.1).max(4).optional();
+/** A key of an item's own transform: `t` ms after the item starts. */
+var keys = (min, max) => z.array(z.strictObject({
+	t: Time,
+	value: z.number().min(min).max(max),
+	ease: AnimEasingSchema.optional()
+})).max(200);
+/** The place, size, turn and fade of a visual item, added to its own: x and y in frame widths and heights. */
+var SceneTransformSchema = z.strictObject({
+	x: keys(-5, 5).optional(),
+	y: keys(-5, 5).optional(),
+	scale: keys(0, 8).optional(),
+	rotation: keys(-3600, 3600).optional(),
+	opacity: keys(0, 1).optional(),
+	/**
+	* Motion: animated, the keys move it; fixed, they are kept but ignored and `rest` holds it still. Left out, an item
+	* with keys is animated (as before this existed) and one without is fixed.
+	*/
+	animated: z.boolean().optional(),
+	/** Where a fixed item stands, and where an animated one stands on a channel with no keys. */
+	rest: z.strictObject({
+		x: z.number().min(-5).max(5).optional(),
+		y: z.number().min(-5).max(5).optional(),
+		scale: z.number().min(0).max(8).optional(),
+		rotation: z.number().min(-3600).max(3600).optional(),
+		opacity: z.number().min(0).max(1).optional()
+	}).optional()
+});
+/**
+* The panel behind a text. Sizes are in `em` (the letters' size), so a panel grows with its words. With `image` it is
+* a nine-slice picture: the corners keep their shape and the edges stretch, `slice` pixels of the picture being the
+* border, shown `padding` thick. With a `tail` it is a speech bubble: a small triangle in the border color on one side
+* of the box (as in Story mode), its place along that side, its length and its width all in `em`. `nameStyle` is the
+* name plate: a tab on the top edge (a dialogue box) or the name inside the box above the words (a bubble), in `nameColor`.
+*/
+/** How a kind of line in a credits roll looks; what is left out is the default of that kind (`sceneCredits.ts`). */
+var CreditsLevelSchema = z.strictObject({
+	size: z.number().min(.3).max(6).optional(),
+	color: HexColor$1.optional(),
+	bold: z.boolean().optional(),
+	caps: z.literal(true).optional(),
+	tracking: z.number().min(0).max(1).optional(),
+	lineHeight: z.number().min(.8).max(3).optional(),
+	before: z.number().min(0).max(10).optional(),
+	after: z.number().min(0).max(10).optional()
+});
+var SceneCreditsSchema = z.strictObject({
+	heading: CreditsLevelSchema.optional(),
+	sub: CreditsLevelSchema.optional(),
+	text: CreditsLevelSchema.optional(),
+	/** The left column of a `role | name` line. */
+	role: CreditsLevelSchema.optional(),
+	/** The space between the two columns, in em. */
+	columns: z.number().min(0).max(10).optional(),
+	/** The space a blank line leaves, in em. */
+	gap: z.number().min(0).max(20).optional(),
+	/** How much of the frame's height the words fade over at the top and the bottom, in percent. */
+	fade: z.number().min(0).max(50).optional(),
+	/** How long the frame rests empty before the words start to roll and after they have left, in ms. */
+	leadMs: z.number().int().min(0).max(6e4).optional(),
+	trailMs: z.number().int().min(0).max(6e4).optional()
+});
+var SceneRevealSchema = z.strictObject({
+	style: z.enum(["typewriter", "fade"]),
+	/** What comes one at a time: a typewriter goes by letter and a fade by line unless this says. */
+	unit: z.enum([
+		"letter",
+		"word",
+		"line"
+	]).optional(),
+	/** How long all of it takes from the start of the bar, in ms. */
+	ms: z.number().int().min(100).max(6e4).optional()
+});
+var SceneTextTailSchema = z.object({
+	side: z.enum([
+		"left",
+		"right",
+		"top",
+		"bottom"
+	]).optional(),
+	/** Where along that side, 0 to 1 from the left or the top. */
+	at: z.number().min(0).max(1).optional(),
+	length: z.number().min(.1).max(4).optional(),
+	/**
+	* The tip's place over the base: in the middle (two equal sides), over one end of it (a right angle there), or `free`,
+	* `skew` em along the side from the middle.
+	*/
+	tip: z.enum([
+		"center",
+		"start",
+		"end",
+		"free"
+	]).optional(),
+	skew: z.number().min(-8).max(8).optional(),
+	/** Filled is a triangle in the border color against the edge; outline is one line with the box, the border open at the base. */
+	style: z.enum(["filled", "outline"]).optional(),
+	/** The longest the tail may be, in em; dragging the tip never makes it longer. */
+	maxLength: z.number().min(.1).max(4).optional(),
+	width: z.number().min(.1).max(4).optional(),
+	/** With a text that follows another item: the tail turns to point at it, whatever the box's own offset is. */
+	aim: z.literal(true).optional()
+});
+var SceneTextPanelSchema = z.strictObject({
+	fill: HexColor$1.optional(),
+	opacity: z.number().min(0).max(1).optional(),
+	radius: z.number().min(0).max(4).optional(),
+	padding: z.number().min(0).max(4).optional(),
+	border: HexColor$1.optional(),
+	borderWidth: z.number().min(.02).max(.5).optional(),
+	borderStyle: z.enum([
+		"solid",
+		"dashed",
+		"dotted"
+	]).optional(),
+	tail: SceneTextTailSchema.optional(),
+	/** A picture beside the words, as Story's dialog box shows the speaker: its framing, its side and its size in em. */
+	avatar: z.strictObject({
+		image: AssetRefOrEmpty,
+		crop: PortraitCropSchema.optional(),
+		side: z.enum(["left", "right"]).optional(),
+		size: z.number().min(1).max(16).optional()
+	}).optional(),
+	nameColor: HexColor$1.optional(),
+	nameStyle: z.enum(["tab", "inline"]).optional(),
+	/** The name plate's own letters, apart from the words': the font, the case (left as written when out) and the size as a multiple of the words' size. */
+	nameFont: z.enum([
+		"serif",
+		"sans",
+		"mono"
+	]).optional(),
+	nameCase: z.enum([
+		"upper",
+		"lower",
+		"title"
+	]).optional(),
+	nameSize: z.number().min(.4).max(2).optional(),
+	image: AssetRefOrEmpty.optional(),
+	slice: z.number().int().min(1).max(512).optional()
+});
+var SceneItemSchema = z.discriminatedUnion("type", [
+	z.strictObject({
+		...itemBase,
+		type: z.literal("animation"),
+		...fades,
+		...slides,
+		src: AssetRefOrEmpty,
+		clip: Id.optional(),
+		state: Id.optional(),
+		range: Id.optional(),
+		/** The animation's own parameters (wind, intensity), by id. */
+		params: z.record(Id, z.number()).optional(),
+		trimIn,
+		loop: SceneLoopSchema.optional(),
+		speed,
+		transform: SceneTransformSchema.optional()
+	}),
+	z.strictObject({
+		...itemBase,
+		type: z.literal("image"),
+		...fades,
+		...slides,
+		src: AssetRefOrEmpty,
+		/** A spritesheet or atlas: show this cel (counted from 0) and hold it. Left out: the sheet's own playback. */
+		cell: z.number().int().min(0).max(4095).optional(),
+		transform: SceneTransformSchema.optional()
+	}),
+	z.strictObject({
+		...itemBase,
+		type: z.literal("video"),
+		...fades,
+		...slides,
+		src: AssetRefOrEmpty,
+		/** The video's own sound: its level (1 when left out), or off. */
+		volume: Unit.optional(),
+		muted: z.literal(true).optional(),
+		trimIn,
+		loop: SceneLoopSchema.optional(),
+		speed,
+		transform: SceneTransformSchema.optional()
+	}),
+	z.strictObject({
+		...itemBase,
+		type: z.literal("sound"),
+		src: AssetRefOrEmpty,
+		trimIn,
+		volume: Unit.optional(),
+		/** Left (-1) to right (1); the middle when left out. */
+		pan: z.number().min(-1).max(1).optional(),
+		...fades
+	}),
+	z.strictObject({
+		...itemBase,
+		type: z.literal("music"),
+		src: AssetRefOrEmpty,
+		trimIn,
+		volume: Unit.optional(),
+		/** Music lowers under sound effects unless this is false. Stored only when switched off. */
+		duck: z.literal(false).optional(),
+		/** How far it lowers, as a share of its volume (0.3 when left out). */
+		duckLevel: Unit.optional(),
+		...fades
+	}),
+	z.strictObject({
+		...itemBase,
+		type: z.literal("text"),
+		...fades,
+		...slides,
+		key: Id,
+		/** Another item this one follows: its place is added to the target's, so the box moves with it. */
+		follow: Id.optional(),
+		/** A credits roll: the words scroll up the frame over the bar, at the speed that makes them end with it. */
+		credits: SceneCreditsSchema.optional(),
+		/** The words come one by one or fade in over the start of the bar (not for a credits roll). */
+		reveal: SceneRevealSchema.optional(),
+		width: z.number().min(.05).max(1).optional(),
+		size: z.number().min(.5).max(60).optional(),
+		font: z.enum([
+			"serif",
+			"sans",
+			"mono"
+		]).optional(),
+		bold: z.literal(true).optional(),
+		italic: z.literal(true).optional(),
+		align: z.enum([
+			"left",
+			"center",
+			"right"
+		]).optional(),
+		color: HexColor$1.optional(),
+		/** The soft shadow behind the letters: on unless it is false, or set here (offsets and blur in `em`). */
+		shadow: z.union([z.literal(false), z.strictObject({
+			color: HexColor$1.optional(),
+			opacity: z.number().min(0).max(1).optional(),
+			blur: z.number().min(0).max(2).optional(),
+			x: z.number().min(-1).max(1).optional(),
+			y: z.number().min(-1).max(1).optional()
+		})]).optional(),
+		/** An outline around the letters, `width` in `em`. */
+		outline: z.strictObject({
+			color: HexColor$1.optional(),
+			width: z.number().min(.01).max(.5).optional()
+		}).optional(),
+		lineHeight: z.number().min(.8).max(3).optional(),
+		/** Space between the letters, in `em` (0 when left out; 0.05 is 5%). */
+		tracking: z.number().min(-.1).max(1).optional(),
+		/** The letters as they are, or all capitals, all lowercase or each word capitalized. */
+		casing: z.enum([
+			"upper",
+			"lower",
+			"title"
+		]).optional(),
+		underline: z.literal(true).optional(),
+		strike: z.literal(true).optional(),
+		/** A box behind the words (a dialogue box or a speech bubble). Left out, the words stand on their own. */
+		panel: SceneTextPanelSchema.optional(),
+		/** A name plate on the panel's top edge: its words are in the scene's `texts` under this key, like the item's own. */
+		nameKey: Id.optional(),
+		transform: SceneTransformSchema.optional()
+	}),
+	z.strictObject({
+		...itemBase,
+		type: z.literal("camera"),
+		x: keys(-5, 5).optional(),
+		y: keys(-5, 5).optional(),
+		zoom: keys(.1, 10).optional()
+	}),
+	z.strictObject({
+		...itemBase,
+		type: z.literal("event"),
+		name: Id,
+		payload: z.record(z.string(), z.json()).optional()
+	})
+]);
+/** Which kind of track an item type belongs on. */
+var SCENE_ITEM_TRACK = {
+	animation: "visual",
+	image: "visual",
+	video: "visual",
+	text: "visual",
+	sound: "audio",
+	music: "audio",
+	camera: "camera",
+	event: "event"
+};
+/** A named part of the scene: for jumping to it, playing only it, and the story step "play this section". */
+var SceneSectionSchema = z.strictObject({
+	name: Id,
+	start: Time,
+	end: Time
+}).refine((s) => s.end > s.start, { message: "A section ends after it starts" });
+/** A guide line dragged out of a ruler: a vertical one (`x`) or a horizontal one (`y`), `at` in the frame's pixels. */
+var SceneGuideSchema = z.strictObject({
+	axis: z.enum(["x", "y"]),
+	at: z.number().min(-16384).max(16384)
+});
+var SceneDocSchema = z.strictObject({
+	format: z.literal(SCENE_DOC_FORMAT),
+	version: z.literal(1),
+	/** The frame (the stage size, as for an animation). */
+	size: z.strictObject({
+		w: z.number().int().min(16).max(8192),
+		h: z.number().int().min(16).max(8192)
+	}),
+	/** The rate the timeline snaps to; playback is not tied to it. */
+	fps: z.number().int().min(1).max(120).default(30),
+	tracks: z.array(SceneTrackSchema).max(64),
+	items: z.array(SceneItemSchema).max(2e3),
+	sections: z.array(SceneSectionSchema).max(100).optional(),
+	/**
+	* The languages the scene's words are in, the default first (`en` when left out). Whoever plays the scene asks for
+	* one; a text missing in it shows in the default.
+	*/
+	languages: z.array(z.string().min(2).max(16)).min(1).max(32).optional(),
+	/** The scene's words by key, then by language, so the scene is translatable on its own, in any host. */
+	texts: z.record(Id, z.record(z.string(), z.string().max(8e3))).optional(),
+	/** Guide lines to align by; they are part of the scene, so they are the same on every visit. */
+	guides: z.array(SceneGuideSchema).max(200).optional(),
+	/** Named flags on the ruler: any words (they are for people), a time each. */
+	markers: z.array(z.strictObject({
+		t: Time,
+		name: z.string().trim().min(1).max(64)
+	})).max(200).optional()
+}).superRefine((doc, ctx) => {
+	const tracks = new Map(doc.tracks.map((t) => [t.id, t]));
+	if (tracks.size !== doc.tracks.length) ctx.addIssue({
+		code: "custom",
+		message: "Track ids must be unique",
+		path: ["tracks"]
+	});
+	const seen = /* @__PURE__ */ new Set();
+	doc.items.forEach((item, i) => {
+		if (seen.has(item.id)) ctx.addIssue({
+			code: "custom",
+			message: "Item ids must be unique",
+			path: [
+				"items",
+				i,
+				"id"
+			]
+		});
+		seen.add(item.id);
+		const track = tracks.get(item.track);
+		if (!track) ctx.addIssue({
+			code: "custom",
+			message: "Item is on an unknown track",
+			path: [
+				"items",
+				i,
+				"track"
+			]
+		});
+		else if (track.kind !== SCENE_ITEM_TRACK[item.type]) ctx.addIssue({
+			code: "custom",
+			message: `A ${item.type} item belongs on a ${SCENE_ITEM_TRACK[item.type]} track`,
+			path: [
+				"items",
+				i,
+				"track"
+			]
+		});
+	});
+});
+/** A new, empty scene: one row of each kind, in the order the editor shows them. */
+/** An empty scene. `language` is what its words are written in (English unless it says). */
+function newSceneDoc(size = {
+	w: 1920,
+	h: 1080
+}, language) {
+	return {
+		format: SCENE_DOC_FORMAT,
+		version: 1,
+		size,
+		fps: 30,
+		tracks: [
+			{
+				id: "visual1",
+				name: "Visuals",
+				kind: "visual"
+			},
+			{
+				id: "audio1",
+				name: "Sound",
+				kind: "audio"
+			},
+			{
+				id: "camera1",
+				name: "Camera",
+				kind: "camera"
+			},
+			{
+				id: "event1",
+				name: "Events",
+				kind: "event"
+			}
+		],
+		items: [],
+		...language && language !== "en" ? { languages: [language] } : {}
+	};
+}
+/** How long the scene plays: where its last item ends. */
+function sceneLength(doc) {
+	let end = 0;
+	for (const item of doc.items) end = Math.max(end, item.start + item.length);
+	return end;
+}
+/**
+* The time of the first event named `name` that is switched on, or null: where a story step that plays the scene
+* `until` it stops. An event over a range counts at its start.
+*/
+function sceneEventTime(doc, name) {
+	let found = null;
+	for (const item of doc.items) {
+		if (item.type !== "event" || item.disabled || item.name !== name) continue;
+		if (found === null || item.start < found) found = item.start;
+	}
+	return found;
+}
+/** The asset references the scene uses, in order and without repeats. */
+function sceneAssetRefs(doc) {
+	const found = /* @__PURE__ */ new Set();
+	for (const item of doc.items) if ("src" in item && item.src) found.add(item.src);
+	return [...found];
+}
+//#endregion
+//#region ../schema/src/sceneEdit.ts
+/**
+* The edit commands of the Scene document (plan 036). Each takes a document and answers a new one, or `null` when the
+* edit does not apply (an unknown id, a track of the wrong kind, a bar that would have no room): the editor then does
+* nothing, and undo has the old document to go back to. Nothing here changes a document in place.
+*/
+/**
+* The item an asset becomes when it is dropped on a scene: a picture, a video or an animation as itself, an audio file
+* as music when its role says so and a sound otherwise. A scene (or anything else) is not placed.
+*/
+function sceneItemTypeFor(kind, role) {
+	if (kind === "image" || kind === "video" || kind === "animation") return kind;
+	if (kind === "audio") return role === "music" ? "music" : "sound";
+	return null;
+}
+/** How long a new item of each type is, in ms. An event is a point. */
+var SCENE_ITEM_LENGTH = {
+	animation: 3e3,
+	image: 3e3,
+	video: 3e3,
+	text: 3e3,
+	sound: 3e3,
+	music: 1e4,
+	camera: 2e3,
+	event: 0
+};
+var MAX_TIME = 36e5;
+/** What a new text says, in the default language. */
+var DEFAULT_TEXT = "Text";
+var MAX_LENGTH = 6e5;
+var KIND_NAMES$1 = {
+	visual: "Visuals",
+	audio: "Sound",
+	camera: "Camera",
+	event: "Events"
+};
+/** The first `${base}${n}` that no id in `taken` uses. */
+function freshId(base, taken) {
+	const used = new Set(taken);
+	let n = 1;
+	while (used.has(`${base}${n}`)) n++;
+	return `${base}${n}`;
+}
+var trackOf = (doc, id) => doc.tracks.find((t) => t.id === id);
+var itemOf = (doc, id) => doc.items.find((i) => i.id === id);
+/** Adds a row of `kind` after the last row of that kind (so the kinds stay together), named `name` or "Visuals 2". */
+function addTrack(doc, kind, name, at) {
+	if (doc.tracks.length >= 64) return null;
+	const id = freshId(kind, doc.tracks.map((t) => t.id));
+	const same = doc.tracks.filter((t) => t.kind === kind).length;
+	const track = {
+		id,
+		kind,
+		name: (name ?? (same ? `${KIND_NAMES$1[kind]} ${same + 1}` : KIND_NAMES$1[kind])).slice(0, 80)
+	};
+	const slots = [];
+	doc.tracks.forEach((t, i) => {
+		if (t.kind === kind) slots.push(i);
+	});
+	const tracks = [...doc.tracks];
+	const last = slots.at(-1) ?? -1;
+	const before = at !== void 0 && at >= 0 && at < slots.length ? slots[at] : void 0;
+	tracks.splice(before ?? (last < 0 ? tracks.length : last + 1), 0, track);
+	return {
+		doc: {
+			...doc,
+			tracks
+		},
+		id
+	};
+}
+/** Removes a row and the items on it. */
+function removeTrack(doc, id) {
+	if (!trackOf(doc, id)) return null;
+	return {
+		...doc,
+		tracks: doc.tracks.filter((t) => t.id !== id),
+		items: doc.items.filter((i) => i.track !== id)
+	};
+}
+function renameTrack(doc, id, name) {
+	const track = trackOf(doc, id);
+	const clean = name.trim().slice(0, 80);
+	if (!track || !clean || clean === track.name) return null;
+	return {
+		...doc,
+		tracks: doc.tracks.map((t) => t.id === id ? {
+			...t,
+			name: clean
+		} : t)
+	};
+}
+/**
+* Sets the guide lines (the whole list, so dragging one out, moving it and dragging it back to remove it are each one
+* edit). Positions are rounded to whole pixels; an empty list leaves none in the document. Null when nothing changes.
+*/
+function setGuides(doc, guides) {
+	const next = guides.map((g) => ({
+		axis: g.axis,
+		at: Math.round(g.at)
+	}));
+	const had = doc.guides ?? [];
+	if (next.length === had.length && next.every((g, i) => g.axis === had[i].axis && g.at === had[i].at)) return null;
+	const { guides: _old, ...rest } = doc;
+	return next.length ? {
+		...rest,
+		guides: next
+	} : rest;
+}
+/** Switches a row's mute, lock or hide on or off. */
+function setTrackFlag(doc, id, flag, on) {
+	const track = trackOf(doc, id);
+	if (!track || track[flag] === true === on) return null;
+	const next = { ...track };
+	if (on) next[flag] = true;
+	else delete next[flag];
+	return {
+		...doc,
+		tracks: doc.tracks.map((t) => t.id === id ? next : t)
+	};
+}
+/** Moves a row one step up or down among the rows of its own kind (for visuals, the drawing order). */
+function moveTrack(doc, id, delta) {
+	const track = trackOf(doc, id);
+	if (!track) return null;
+	const same = doc.tracks.filter((t) => t.kind === track.kind);
+	const to = same[same.findIndex((t) => t.id === id) + delta];
+	if (!to) return null;
+	const tracks = [...doc.tracks];
+	const a = tracks.findIndex((t) => t.id === id);
+	const b = tracks.findIndex((t) => t.id === to.id);
+	[tracks[a], tracks[b]] = [tracks[b], tracks[a]];
+	return {
+		...doc,
+		tracks
+	};
+}
+/** Moves a row to place `index` among the rows of its kind (0 is the top), as dragging its name does. */
+function placeTrack(doc, id, index) {
+	const track = trackOf(doc, id);
+	if (!track) return null;
+	const same = doc.tracks.filter((t) => t.kind === track.kind);
+	const from = same.findIndex((t) => t.id === id);
+	const to = Math.min(same.length - 1, Math.max(0, Math.round(index)));
+	if (from === to) return null;
+	same.splice(to, 0, ...same.splice(from, 1));
+	let next = 0;
+	return {
+		...doc,
+		tracks: doc.tracks.map((t) => t.kind === track.kind ? same[next++] : t)
+	};
+}
+/**
+* Brings a picture, animation, video or text in front of what it overlaps, or sends it behind (all the way, or past the
+* nearest thing it overlaps). The order is kept in the list of items: in a row, what comes later is in front, and what is
+* in a row further up is in front of the rows below. So it first changes its place among what it overlaps in its own
+* row, and only then moves to another row (the nearest one that has something under the bar, or the top or bottom row),
+* where it takes the front or the back of that row. Answers null when it is there already.
+*/
+function restackItem(doc, id, how) {
+	const item = itemOf(doc, id);
+	if (!item || SCENE_ITEM_TRACK[item.type] !== "visual" || trackOf(doc, item.track)?.locked) return null;
+	const rows = doc.tracks.filter((t) => t.kind === "visual");
+	const at = rows.findIndex((t) => t.id === item.track);
+	const index = doc.items.findIndex((i) => i.id === id);
+	const meets = (trackId) => doc.items.flatMap((i, n) => i.track === trackId && i.id !== id && i.start < item.start + item.length && i.start + i.length > item.start ? [n] : []);
+	const up = how === "front" || how === "forward";
+	const all = how === "front" || how === "back";
+	const ahead = meets(item.track).filter((n) => up ? n > index : n < index);
+	let next = doc;
+	if (ahead.length) {
+		const nearest = all ? -1 : up ? Math.min(...ahead) : Math.max(...ahead);
+		next = reorder(next, id, all ? up ? "end" : "start" : nearest, how);
+		if (!all) return next;
+	}
+	const withBar = (up ? rows.slice(0, at).reverse() : rows.slice(at + 1)).filter((r) => meets(r.id).length > 0);
+	if (!withBar.length) return next === doc ? null : next;
+	const pass = all ? withBar[withBar.length - 1] : withBar[0];
+	const target = how === "front" ? rows[0] : how === "back" ? rows[rows.length - 1] : pass;
+	const room = target.locked && target.id !== item.track ? addTrack(next, "visual", void 0, up ? 0 : rows.length) : {
+		doc: next,
+		id: target.id
+	};
+	const moved = room && (room.id === item.track ? room.doc : moveToRow(room.doc, id, room.id));
+	return moved ? reorder(moved, id, up ? "end" : "start", how) : next === doc ? null : next;
+}
+/** An item on another row, at the same time. */
+function moveToRow(doc, id, trackId) {
+	const item = itemOf(doc, id);
+	return item ? moveItem(doc, id, item.start, trackId) : null;
+}
+/**
+* An item's place in the list of items, which is its place in the stack: at the end (in front of the rest), at the start
+* (behind them), or just past the one at `beside` (one step forward) or just before it (one step back).
+*/
+function reorder(doc, id, where, how) {
+	const items = doc.items.filter((i) => i.id !== id);
+	const item = doc.items.find((i) => i.id === id);
+	const beside = typeof where === "number" ? doc.items[where] : void 0;
+	const at = beside ? items.indexOf(beside) + (how === "forward" ? 1 : 0) : where === "end" ? items.length : 0;
+	items.splice(at, 0, item);
+	return {
+		...doc,
+		items
+	};
+}
+/** Copies items (a text with its words) for `pasteClip`. */
+function copyItems(doc, ids) {
+	const items = doc.items.filter((i) => ids.includes(i.id));
+	if (!items.length) return null;
+	const texts = {};
+	for (const i of items) {
+		if (i.type !== "text") continue;
+		for (const key of [i.key, ...i.nameKey ? [i.nameKey] : []]) if (doc.texts?.[key]) texts[key] = { ...doc.texts[key] };
+	}
+	return {
+		vortex: "scene-items",
+		version: 1,
+		items: structuredClone(items),
+		texts
+	};
+}
+/** Reads a clip from text (the system clipboard); anything else answers null. */
+function parseSceneClip(text) {
+	if (text.length > 2e6) return null;
+	try {
+		const clip = JSON.parse(text);
+		if (clip?.vortex !== "scene-items" || clip.version !== 1) return null;
+		if (!Array.isArray(clip.items) || !clip.items.length || clip.items.length > 200) return null;
+		const items = clip.items.map((i) => SceneItemSchema.safeParse(i));
+		if (items.some((r) => !r.success)) return null;
+		const texts = {};
+		for (const [key, words] of Object.entries(clip.texts ?? {})) if (words && typeof words === "object") texts[key] = Object.fromEntries(Object.entries(words).filter(([, v]) => typeof v === "string"));
+		return {
+			...clip,
+			items: items.map((r) => r.data),
+			texts
+		};
+	} catch {
+		return null;
+	}
+}
+/**
+* Puts copied items in this scene with the earliest at `start`, each on its own row when that row is here and open (or the
+* first open row of the kind), with ids and words of their own. Answers the new ids.
+*/
+function pasteClip(doc, clip, start) {
+	if (doc.items.length + clip.items.length > 2e3) return null;
+	const first = Math.min(...clip.items.map((i) => i.start));
+	let next = doc;
+	const items = [...doc.items];
+	const texts = { ...doc.texts };
+	const ids = [];
+	for (const source of clip.items) {
+		const kind = SCENE_ITEM_TRACK[source.type];
+		let track = next.tracks.find((t) => t.id === source.track && t.kind === kind && !t.locked);
+		track ??= next.tracks.find((t) => t.kind === kind && !t.locked);
+		if (!track) {
+			const made = addTrack(next, kind);
+			if (!made) return null;
+			next = made.doc;
+			track = next.tracks.find((t) => t.id === made.id);
+		}
+		const id = freshId(source.type, items.map((i) => i.id));
+		const copy = {
+			...structuredClone(source),
+			id,
+			track: track.id,
+			start: Math.max(0, Math.round(start + source.start - first))
+		};
+		if (copy.type === "text") {
+			const key = freshId("text", Object.keys(texts));
+			texts[key] = { ...clip.texts[copy.key] };
+			copy.key = key;
+			if (copy.nameKey) {
+				const nameKey = freshId("name", Object.keys(texts));
+				texts[nameKey] = { ...clip.texts[copy.nameKey] };
+				copy.nameKey = nameKey;
+			}
+		}
+		items.push(copy);
+		ids.push(id);
+	}
+	return {
+		doc: {
+			...next,
+			items,
+			...Object.keys(texts).length ? { texts } : {}
+		},
+		ids
+	};
+}
+/** Puts a new item of `type` on a row of the right kind, at `start`. Answers the document and the item's id. */
+function addItem(doc, trackId, type, start, init = {}) {
+	const track = trackOf(doc, trackId);
+	if (!track || track.kind !== SCENE_ITEM_TRACK[type] || doc.items.length >= 2e3) return null;
+	const id = freshId(type, doc.items.map((i) => i.id));
+	const base = {
+		id,
+		track: trackId,
+		start: Math.min(MAX_TIME, Math.max(0, Math.round(start))),
+		length: SCENE_ITEM_LENGTH[type]
+	};
+	const textKey = type === "text" ? freshId("text", Object.keys(doc.texts ?? {})) : "";
+	const item = type === "event" ? {
+		...base,
+		type,
+		name: "event"
+	} : type === "text" ? {
+		...base,
+		type,
+		key: textKey
+	} : "src" in init || [
+		"animation",
+		"image",
+		"video",
+		"sound",
+		"music"
+	].includes(type) ? {
+		...base,
+		type,
+		src: ""
+	} : {
+		...base,
+		type
+	};
+	const added = {
+		...doc,
+		items: [...doc.items, {
+			...item,
+			...init,
+			id,
+			track: trackId
+		}]
+	};
+	return {
+		doc: type === "text" ? {
+			...added,
+			texts: {
+				...added.texts,
+				[textKey]: { [sceneLanguages(doc)[0]]: DEFAULT_TEXT }
+			}
+		} : added,
+		id
+	};
+}
+function removeItem(doc, id) {
+	if (!itemOf(doc, id)) return null;
+	return withoutOrphanTexts({
+		...doc,
+		items: doc.items.filter((i) => i.id !== id)
+	});
+}
+/** Drops the words no text item uses any more (undo has the document from before). */
+function withoutOrphanTexts(doc) {
+	if (!doc.texts) return doc;
+	const used = new Set(doc.items.flatMap((i) => i.type === "text" ? [i.key, ...i.nameKey ? [i.nameKey] : []] : []));
+	const kept = Object.fromEntries(Object.entries(doc.texts).filter(([key]) => used.has(key)));
+	const { texts: _old, ...rest } = doc;
+	return Object.keys(kept).length ? {
+		...rest,
+		texts: kept
+	} : rest;
+}
+/** The scene's languages, the default first (`en` when it names none). */
+var sceneLanguages = (doc) => doc.languages ?? ["en"];
+/** The words of a text key in a language; a language that has none shows the default's. */
+function sceneText(doc, key, language) {
+	const own = doc.texts?.[key];
+	return own?.[language] ?? own?.[sceneLanguages(doc)[0]] ?? "";
+}
+/** Sets a text in one language. An empty text removes that language's words (the default shows instead). */
+function setSceneText(doc, key, language, value) {
+	if (!doc.items.some((i) => i.type === "text" && (i.key === key || i.nameKey === key))) return null;
+	if (!sceneLanguages(doc).includes(language)) return null;
+	const words = { ...doc.texts?.[key] };
+	if ((words[language] ?? "") === value) return null;
+	if (value === "" && language !== sceneLanguages(doc)[0]) delete words[language];
+	else words[language] = value;
+	return {
+		...doc,
+		texts: {
+			...doc.texts,
+			[key]: words
+		}
+	};
+}
+/** Puts a name plate on a text (its words start as "Name") or takes it off, with its words. */
+function setNamePlate(doc, id, on) {
+	const item = itemOf(doc, id);
+	if (!item || item.type !== "text" || on === (item.nameKey !== void 0)) return null;
+	if (!on) {
+		const { nameKey: _gone, ...rest } = item;
+		return withoutOrphanTexts({
+			...doc,
+			items: doc.items.map((i) => i.id === id ? rest : i)
+		});
+	}
+	const nameKey = freshId("name", Object.keys(doc.texts ?? {}));
+	return {
+		...doc,
+		items: doc.items.map((i) => i.id === id ? {
+			...item,
+			nameKey
+		} : i),
+		texts: {
+			...doc.texts,
+			[nameKey]: { [sceneLanguages(doc)[0]]: "Name" }
+		}
+	};
+}
+/**
+* What a dialogue box or a speech bubble starts as: the look Story mode has (dark panel, warm border, serif letters, the
+* name on a tab or inside, a small tail in the border color), sized in the frame's own units.
+*/
+var SCENE_TEXT_PRESETS = {
+	dialogue: {
+		init: {
+			width: .634,
+			size: 1.54,
+			font: "serif",
+			align: "left",
+			color: "#fff3e2",
+			shadow: false,
+			lineHeight: 1.4,
+			y: .3,
+			panel: {
+				fill: "#12151a",
+				opacity: .85,
+				radius: .25,
+				padding: 1.1,
+				border: "#eec68b",
+				nameColor: "#eec68b",
+				nameStyle: "tab"
+			}
+		},
+		plate: true
+	},
+	bubble: {
+		init: {
+			width: .25,
+			size: 1.2,
+			font: "serif",
+			align: "left",
+			color: "#fff3e2",
+			shadow: false,
+			lineHeight: 1.3,
+			panel: {
+				fill: "#12151a",
+				opacity: .85,
+				radius: .3,
+				padding: 1.15,
+				border: "#eec68b",
+				nameColor: "#eec68b",
+				nameStyle: "inline",
+				tail: {
+					side: "left",
+					at: .35,
+					length: .6,
+					width: .75
+				}
+			}
+		},
+		plate: true
+	},
+	credits: {
+		init: {
+			width: .6,
+			size: 2.6,
+			font: "serif",
+			align: "center",
+			color: "#fff3e2",
+			lineHeight: 1.35,
+			credits: {}
+		},
+		plate: false,
+		words: "# Directed by\nYour name\n\n# Cast\nHero | Actor name\nVillain | Actor name\n\n## Special thanks\nEveryone who helped",
+		length: 12e3
+	}
+};
+/**
+* Adds a text made as a preset: a dialogue box (a wide panel low on the frame with a name plate) or a speech bubble (a
+* round panel with a tail). The place it is made at is keyed as the position (`y`).
+*/
+function addTextPreset(doc, trackId, preset, start) {
+	const spec = SCENE_TEXT_PRESETS[preset];
+	const { y, ...look } = spec.init;
+	const made = addItem(doc, trackId, "text", start, {
+		...look,
+		...y !== void 0 ? { transform: { y: [{
+			t: 0,
+			value: y
+		}] } } : {}
+	});
+	if (!made) return null;
+	if (!("words" in spec)) {
+		if (!spec.plate) return made;
+	} else {
+		const item = made.doc.items.find((i) => i.id === made.id);
+		const said = item?.type === "text" ? setSceneText(made.doc, item.key, sceneLanguages(made.doc)[0], spec.words) : null;
+		return {
+			doc: resizeItem(said ?? made.doc, made.id, start, spec.length) ?? said ?? made.doc,
+			id: made.id
+		};
+	}
+	const plated = setNamePlate(made.doc, made.id, true);
+	return plated ? {
+		doc: plated,
+		id: made.id
+	} : made;
+}
+/** Adds a language to the scene (after the others). Null when it has it or the code is not a language code. */
+function addSceneLanguage(doc, code) {
+	const clean = code.trim();
+	if (!/^[A-Za-z]{2,3}(-[A-Za-z0-9]{2,8})*$/.test(clean) || sceneLanguages(doc).includes(clean)) return null;
+	if (sceneLanguages(doc).length >= 32) return null;
+	return {
+		...doc,
+		languages: [...sceneLanguages(doc), clean]
+	};
+}
+/** How many texts have words in a language. */
+var sceneTextCount = (doc, code) => Object.values(doc.texts ?? {}).filter((words) => (words[code] ?? "") !== "").length;
+/** The language the scene is written in is locked once another language has words, as they are translated from it. */
+var sceneWrittenLocked = (doc) => sceneLanguages(doc).slice(1).some((code) => sceneTextCount(doc, code) > 0);
+/**
+* Changes the language the scene is written in, while it has no translations: the words move to the new language and
+* nothing else changes. Nothing when it is locked or the language is the same.
+*/
+function setSceneWritten(doc, code) {
+	const next = code.trim();
+	const langs = sceneLanguages(doc);
+	const old = langs[0];
+	if (next === old || sceneWrittenLocked(doc)) return null;
+	if (!/^[A-Za-z]{2,3}(-[A-Za-z0-9]{2,8})*$/.test(next)) return null;
+	const texts = doc.texts ? Object.fromEntries(Object.entries(doc.texts).map(([key, words]) => {
+		const moved = {};
+		if (words[old] !== void 0) moved[next] = words[old];
+		return [key, moved];
+	})) : void 0;
+	const { texts: _old, ...rest } = doc;
+	return {
+		...rest,
+		languages: [next, ...langs.slice(1).filter((l) => l !== next)],
+		...texts ? { texts } : {}
+	};
+}
+/** Takes a language out, with its words. The default (the first) stays. */
+function removeSceneLanguage(doc, code) {
+	const langs = sceneLanguages(doc);
+	if (langs[0] === code || !langs.includes(code)) return null;
+	const texts = doc.texts ? Object.fromEntries(Object.entries(doc.texts).map(([key, words]) => [key, Object.fromEntries(Object.entries(words).filter(([lang]) => lang !== code))])) : void 0;
+	const { texts: _old, ...rest } = doc;
+	return {
+		...rest,
+		languages: langs.filter((l) => l !== code),
+		...texts ? { texts } : {}
+	};
+}
+var FIXED_FIELDS = [
+	"id",
+	"type",
+	"track",
+	"start",
+	"length"
+];
+/** Changes the fields of one item (a source, a clip, a volume). The id, type and place are not changed here. */
+function setItem(doc, id, patch) {
+	if (!itemOf(doc, id)) return null;
+	const rest = Object.fromEntries(Object.entries(patch).filter(([key]) => !FIXED_FIELDS.includes(key)));
+	return {
+		...doc,
+		items: doc.items.map((i) => i.id === id ? {
+			...i,
+			...rest
+		} : i)
+	};
+}
+/** Moves an item to `start`, and to another row of the same kind when `trackId` is given. A locked row keeps its items. */
+function moveItem(doc, id, start, trackId) {
+	const item = itemOf(doc, id);
+	if (!item) return null;
+	const from = trackOf(doc, item.track);
+	const to = trackOf(doc, trackId ?? item.track);
+	if (!from || !to || from.locked || to.locked || to.kind !== from.kind) return null;
+	const at = Math.min(MAX_TIME, Math.max(0, Math.round(start)));
+	if (at === item.start && to.id === item.track) return null;
+	return {
+		...doc,
+		items: doc.items.map((i) => i.id === id ? {
+			...i,
+			start: at,
+			track: to.id
+		} : i)
+	};
+}
+/**
+* Sets an item's start and length together, as dragging its edges does. Dragging the left edge past the right one is
+* stopped at one millisecond, and a trimmed source keeps its place: the head cut off moves `trimIn` with the start.
+* With `stretch` the item's keys scale with its length, so the motion takes the new length as a whole (the story
+* editor's Option-drag); without it they keep their time on the scene.
+*/
+function resizeItem(doc, id, start, length, stretch = false) {
+	const item = itemOf(doc, id);
+	if (!item || trackOf(doc, item.track)?.locked) return null;
+	const end = item.start + item.length;
+	const newStart = Math.min(MAX_TIME, Math.max(0, Math.round(start)));
+	const minLength = item.type === "event" ? 0 : 1;
+	const newLength = Math.min(MAX_LENGTH, Math.max(minLength, Math.round(length)));
+	if (newStart === item.start && newLength === item.length) return null;
+	const next = {
+		...item,
+		start: newStart,
+		length: newLength
+	};
+	if (stretch && item.length > 0 && hasTransform(item) && item.transform) {
+		const ratio = newLength / item.length;
+		const scaled = { ...item.transform };
+		for (const c of CHANNELS) {
+			const keys = item.transform[c];
+			if (!keys?.length) continue;
+			const moved = keys.map((k) => ({
+				...k,
+				t: Math.min(newLength, Math.max(0, Math.round(k.t * ratio)))
+			}));
+			scaled[c] = moved.filter((k, i) => i === moved.length - 1 || moved[i + 1].t !== k.t);
+		}
+		next.transform = scaled;
+	} else if (newStart !== item.start && hasTransform(item) && item.transform) {
+		const delta = item.start - newStart;
+		const shifted = { ...item.transform };
+		for (const c of CHANNELS) {
+			const keys = item.transform[c];
+			if (!keys?.length) continue;
+			const moved = keys.map((k) => ({
+				...k,
+				t: Math.max(0, k.t + delta)
+			}));
+			let lastZero = -1;
+			moved.forEach((k, i) => {
+				if (k.t === 0) lastZero = i;
+			});
+			shifted[c] = moved.filter((k, i) => k.t > 0 || i === lastZero);
+		}
+		next.transform = shifted;
+	}
+	if (newStart !== item.start && newStart + newLength === end) {
+		if (item.type === "animation" || item.type === "video" || item.type === "sound" || item.type === "music") {
+			const trimmed = Math.max(0, (item.trimIn ?? 0) + (newStart - item.start) * ("speed" in item && item.speed || 1));
+			next.trimIn = Math.round(trimmed);
+		}
+	}
+	return {
+		...doc,
+		items: doc.items.map((i) => i.id === id ? next : i)
+	};
+}
+/** Cuts an item in two at `at` (a time inside it). The second part is a new item that carries on where the first stops. */
+function splitItem(doc, id, at) {
+	const item = itemOf(doc, id);
+	if (!item || trackOf(doc, item.track)?.locked) return null;
+	const cut = Math.round(at);
+	if (cut <= item.start || cut >= item.start + item.length) return null;
+	const nextId = freshId(item.type, doc.items.map((i) => i.id));
+	const first = {
+		...item,
+		length: cut - item.start
+	};
+	const second = {
+		...item,
+		id: nextId,
+		start: cut,
+		length: item.start + item.length - cut
+	};
+	if (second.type === "animation" || second.type === "video" || second.type === "sound" || second.type === "music") {
+		const speed = "speed" in second && second.speed || 1;
+		second.trimIn = Math.round((second.trimIn ?? 0) + (cut - item.start) * speed);
+	}
+	return {
+		doc: {
+			...doc,
+			items: doc.items.flatMap((i) => i.id === id ? [first, second] : [i])
+		},
+		id: nextId
+	};
+}
+/** Copies an item to right after itself on its row (or at `start`), with a new id. A locked row keeps its items. */
+function duplicateItem(doc, id, start) {
+	const item = itemOf(doc, id);
+	if (!item || trackOf(doc, item.track)?.locked || doc.items.length >= 2e3) return null;
+	const nextId = freshId(item.type, doc.items.map((i) => i.id));
+	const copy = {
+		...item,
+		id: nextId,
+		start: Math.max(0, Math.round(start ?? item.start + item.length))
+	};
+	if (item.type === "text" && copy.type === "text") {
+		const key = freshId("text", Object.keys(doc.texts ?? {}));
+		copy.key = key;
+		const texts = {
+			...doc.texts,
+			[key]: { ...doc.texts?.[item.key] }
+		};
+		if (item.nameKey) {
+			copy.nameKey = freshId("name", Object.keys(texts));
+			texts[copy.nameKey] = { ...doc.texts?.[item.nameKey] };
+		}
+		return {
+			doc: {
+				...doc,
+				items: [...doc.items, copy],
+				texts
+			},
+			id: nextId
+		};
+	}
+	return {
+		doc: {
+			...doc,
+			items: [...doc.items, copy]
+		},
+		id: nextId
+	};
+}
+/** Switches an item off or on. Off items stay where they are but are not played. */
+function setItemDisabled(doc, id, off) {
+	const item = itemOf(doc, id);
+	if (!item || Boolean(item.disabled) === off) return null;
+	return {
+		...doc,
+		items: doc.items.map((i) => {
+			if (i.id !== id) return i;
+			const rest = { ...i };
+			delete rest.disabled;
+			return off ? {
+				...rest,
+				disabled: true
+			} : rest;
+		})
+	};
+}
+/** What a cross fade lasts when the two bars do not overlap yet, in ms (shorter when a bar is short). */
+var CROSS_FADE_MS = 1e3;
+/** The next bar after `id` on its row that a fade can join: the one that starts soonest at or after this one's start. */
+function nextOnRow(doc, id) {
+	const item = itemOf(doc, id);
+	if (!item || item.type === "camera" || item.type === "event") return null;
+	let next = null;
+	for (const other of doc.items) {
+		if (other.id === id || other.track !== item.track || other.type !== item.type) continue;
+		if (other.start < item.start || other.start === item.start && other.id < id) continue;
+		if (!next || other.start < next.start) next = other;
+	}
+	return next;
+}
+/**
+* Joins a bar to the next one on its row with a cross fade: the first fades out and the next fades in over the time they
+* overlap. Bars that only touch, or have a gap, are moved together to overlap by `CROSS_FADE_MS` (less for short bars),
+* so the join never lengthens the scene. Both bars keep their own fade curve. A locked row is left alone.
+*/
+function crossFade(doc, id) {
+	const first = itemOf(doc, id);
+	const second = first ? nextOnRow(doc, id) : null;
+	if (!first || !second || trackOf(doc, first.track)?.locked) return null;
+	const end = first.start + first.length;
+	let overlap = end - second.start;
+	let start = second.start;
+	if (overlap <= 0) {
+		overlap = Math.min(CROSS_FADE_MS, Math.floor(Math.min(first.length, second.length) / 2));
+		if (overlap <= 0) return null;
+		start = end - overlap;
+	}
+	overlap = Math.min(overlap, first.length, second.length);
+	return {
+		...doc,
+		items: doc.items.map((i) => {
+			if (i.id === first.id) return {
+				...i,
+				fadeOutMs: overlap
+			};
+			if (i.id === second.id) return {
+				...i,
+				start,
+				fadeInMs: overlap
+			};
+			return i;
+		})
+	};
+}
+/** The items that can be placed on the stage: animations, pictures, videos and text. */
+var hasTransform = (item) => item.type === "animation" || item.type === "image" || item.type === "video" || item.type === "text";
+var CHANNEL_RANGE = {
+	x: [-5, 5],
+	y: [-5, 5],
+	scale: [0, 8],
+	rotation: [-3600, 3600],
+	opacity: [0, 1]
+};
+/**
+* Sets the value of one transform channel of a visual item `t` ms into the item, as keying does: a key at that time is
+* replaced (within a millisecond) or added in order. A channel with no keys gets its first, which holds everywhere.
+*/
+function setTransformKey(doc, id, channel, t, value) {
+	const item = itemOf(doc, id);
+	if (!item || !hasTransform(item) || trackOf(doc, item.track)?.locked) return null;
+	const [min, max] = CHANNEL_RANGE[channel];
+	const at = Math.max(0, Math.round(t));
+	const next = Math.min(max, Math.max(min, value));
+	const keys = item.transform?.[channel] ?? [];
+	if (keys.length >= 200 && !keys.some((k) => Math.abs(k.t - at) <= 1)) return null;
+	const without = keys.filter((k) => Math.abs(k.t - at) > 1);
+	const replaced = keys.find((k) => Math.abs(k.t - at) <= 1);
+	if (replaced && replaced.value === next) return null;
+	const made = [...without, {
+		...replaced?.ease ? { ease: replaced.ease } : {},
+		t: at,
+		value: next
+	}].sort((a, b) => a.t - b.t);
+	return {
+		...doc,
+		items: doc.items.map((i) => i.id === id && hasTransform(i) ? {
+			...i,
+			transform: {
+				...i.transform,
+				[channel]: made
+			}
+		} : i)
+	};
+}
+/** Takes the keys off a channel, so it goes back to its rest value. */
+function clearTransformKeys(doc, id, channel) {
+	const item = itemOf(doc, id);
+	if (!item || !hasTransform(item) || !item.transform?.[channel]) return null;
+	const rest = { ...item.transform };
+	delete rest[channel];
+	return {
+		...doc,
+		items: doc.items.map((i) => i.id === id ? {
+			...i,
+			transform: rest
+		} : i)
+	};
+}
+/** What a channel stands at with no keys and no rest value. */
+var CHANNEL_DEFAULT = {
+	x: 0,
+	y: 0,
+	scale: 1,
+	rotation: 0,
+	opacity: 1
+};
+var CHANNELS = [
+	"x",
+	"y",
+	"scale",
+	"rotation",
+	"opacity"
+];
+var SCENE_EASES = ANIM_EASINGS;
+/** Changes the transform of one placeable item; `null` from `change` (or a locked row) makes no edit. */
+function withTransform(doc, id, change) {
+	const item = itemOf(doc, id);
+	if (!item || !hasTransform(item) || trackOf(doc, item.track)?.locked) return null;
+	const made = change({ ...item.transform }, item);
+	if (!made) return null;
+	return {
+		...doc,
+		items: doc.items.map((i) => i.id === id ? {
+			...i,
+			transform: made
+		} : i)
+	};
+}
+/** Whether an item's keys move it (`animated`, or keys with nothing said). Fixed, its rest values hold it still. */
+function transformAnimated(item) {
+	if (!hasTransform(item)) return false;
+	const t = item.transform;
+	return t?.animated ?? CHANNELS.some((c) => (t?.[c]?.length ?? 0) > 1);
+}
+/**
+* Switches an item between Fixed and Animated, as the sequence editor does. Back to Fixed takes the keys away (undo
+* brings them back) and the item stands where it does now: `now` is what each channel is at the playhead, which the
+* caller knows (the engine plays the keys), and a keyed channel not given there stands at its rest place.
+*/
+function setTransformMotion(doc, id, animated, now = {}) {
+	return withTransform(doc, id, (tr, item) => {
+		if (animated) return tr.animated === true ? null : {
+			...tr,
+			animated: true
+		};
+		if (!transformAnimated(item)) return null;
+		const rest = { ...tr.rest };
+		for (const c of CHANNELS) {
+			const value = now[c];
+			if (tr[c]?.length && value !== void 0) {
+				const [min, max] = CHANNEL_RANGE[c];
+				rest[c] = Math.min(max, Math.max(min, value));
+			}
+		}
+		return Object.keys(rest).length ? { rest } : {};
+	});
+}
+/** Sets where a fixed item stands on one channel. */
+function setTransformRest(doc, id, channel, value) {
+	const [min, max] = CHANNEL_RANGE[channel];
+	const next = Math.min(max, Math.max(min, value));
+	return withTransform(doc, id, (tr) => tr.rest?.[channel] === next ? null : {
+		...tr,
+		rest: {
+			...tr.rest,
+			[channel]: next
+		}
+	});
+}
+/**
+* What a change of value means for the item as it is: Fixed, it moves the rest place; Animated, it keys the channel at
+* `t` ms into the item. The first key of a channel at a later time is preceded by one at the start holding the value it
+* had, so the change plays as a move from there (a lone key would hold everywhere and nothing would move).
+*/
+function editTransform(doc, id, channel, t, value) {
+	const item = itemOf(doc, id);
+	if (!item || !hasTransform(item)) return null;
+	if (!transformAnimated(item)) return setTransformRest(doc, id, channel, value);
+	const keys = item.transform?.[channel] ?? [];
+	const at = Math.max(0, Math.round(t));
+	if (keys.length === 0 && at > 1) {
+		const seeded = setTransformKey(doc, id, channel, 0, item.transform?.rest?.[channel] ?? CHANNEL_DEFAULT[channel]) ?? doc;
+		return setTransformKey(seeded, id, channel, at, value) ?? (seeded === doc ? null : seeded);
+	}
+	return setTransformKey(doc, id, channel, at, value);
+}
+/** Takes one key off a channel; a channel left with none goes back to its rest value. */
+function deleteTransformKey(doc, id, channel, index) {
+	return withTransform(doc, id, (tr) => {
+		const keys = tr[channel];
+		if (!keys?.[index]) return null;
+		const left = keys.filter((_, i) => i !== index);
+		const { [channel]: _gone, ...rest } = tr;
+		return left.length ? {
+			...rest,
+			[channel]: left
+		} : rest;
+	});
+}
+/** How a move from one key to the next eases. */
+function setTransformEase(doc, id, channel, index, ease) {
+	return withTransform(doc, id, (tr) => {
+		const keys = tr[channel];
+		const key = keys?.[index];
+		if (!keys || !key || (key.ease ?? "linear") === ease) return null;
+		const { ease: _old, ...bare } = key;
+		const made = {
+			...bare,
+			...ease === "linear" ? {} : { ease }
+		};
+		return {
+			...tr,
+			[channel]: keys.map((k, i) => i === index ? made : k)
+		};
+	});
+}
+/**
+* Moves keys in time, as dragging diamonds does. Keys go no earlier than the item's start nor later than its end, and a
+* move that would put one on another key of its channel (within a millisecond) is refused as a whole.
+*/
+function moveTransformKeys(doc, id, moves) {
+	return withTransform(doc, id, (tr, item) => {
+		const out = { ...tr };
+		let changed = false;
+		for (const channel of CHANNELS) {
+			const keys = tr[channel];
+			const own = moves.filter((m) => m.channel === channel);
+			if (!keys || !own.length) continue;
+			const moving = /* @__PURE__ */ new Set();
+			const placed = keys.map((k, index) => {
+				const m = own.find((o) => Math.abs(o.from - k.t) <= 1 && !moving.has(index));
+				if (!m) return k;
+				moving.add(index);
+				const to = Math.min(item.length, Math.max(0, Math.round(m.to)));
+				if (to !== k.t) changed = true;
+				return {
+					...k,
+					t: to
+				};
+			});
+			const times = placed.map((k) => k.t).sort((a, b) => a - b);
+			if (times.some((x, i) => i > 0 && x - times[i - 1] <= 1)) return null;
+			out[channel] = [...placed].sort((a, b) => a.t - b.t);
+		}
+		return changed ? out : null;
+	});
+}
+/** The times (ms into the item) of every key of an item, once each and in order. */
+function transformKeyTimes(item) {
+	if (!hasTransform(item)) return [];
+	const times = /* @__PURE__ */ new Set();
+	for (const c of CHANNELS) for (const k of item.transform?.[c] ?? []) times.add(k.t);
+	return [...times].sort((a, b) => a - b);
+}
+/**
+* The sub-row of each item among those of one row of the timeline, 0 being the top. The items come in their stacking
+* order, the last one being in front (the list of items keeps it, whatever the times are). Items that overlap in time go
+* on sub-rows of their own, so every bar can be grabbed: each is placed under every front item it overlaps, and a bar
+* that overlaps none stays on the top. The engine draws by it too, so the timeline and the stage agree: what is further
+* up is in front, as in Premiere.
+*/
+function packRows(items) {
+	const placed = [];
+	const rows = /* @__PURE__ */ new Map();
+	for (const item of [...items].reverse()) {
+		const end = item.start + Math.max(1, item.length);
+		let row = 0;
+		for (const p of placed) if (p.start < end && p.end > item.start) row = Math.max(row, p.row + 1);
+		placed.push({
+			start: item.start,
+			end,
+			row
+		});
+		rows.set(item.id, row);
+	}
+	return rows;
+}
+/** The sizes the settings offer: the aspect ratio as written out, and width and height in pixels. */
+var SCENE_SIZES = [
+	{
+		id: "hd",
+		ratio: "16:9",
+		w: 1920,
+		h: 1080
+	},
+	{
+		id: "hd720",
+		ratio: "16:9",
+		w: 1280,
+		h: 720
+	},
+	{
+		id: "uhd",
+		ratio: "16:9",
+		w: 3840,
+		h: 2160
+	},
+	{
+		id: "portrait",
+		ratio: "9:16",
+		w: 1080,
+		h: 1920
+	},
+	{
+		id: "post",
+		ratio: "4:5",
+		w: 1080,
+		h: 1350
+	},
+	{
+		id: "square",
+		ratio: "1:1",
+		w: 1080,
+		h: 1080
+	}
+];
+/** The frame rates the settings offer. */
+var SCENE_FPS = [
+	24,
+	25,
+	30,
+	50,
+	60
+];
+/**
+* Sets the frame size and the frame rate. Items are placed as a share of the frame, so they keep their relative places
+* when the size changes. Answers null when nothing changes.
+*/
+function setSceneFormat(doc, patch) {
+	const clamp = (n, min, max) => Math.min(max, Math.max(min, Math.round(n)));
+	const w = patch.w !== void 0 && Number.isFinite(patch.w) ? clamp(patch.w, 16, 8192) : doc.size.w;
+	const h = patch.h !== void 0 && Number.isFinite(patch.h) ? clamp(patch.h, 16, 8192) : doc.size.h;
+	const fps = patch.fps !== void 0 && Number.isFinite(patch.fps) ? clamp(patch.fps, 1, 120) : doc.fps;
+	if (w === doc.size.w && h === doc.size.h && fps === doc.fps) return null;
+	return {
+		...doc,
+		size: {
+			w,
+			h
+		},
+		fps
+	};
+}
+/** The transition fields a preset sets; the ones it leaves out are cleared. */
+var TRANSITION_FIELDS = [
+	"fadeInMs",
+	"fadeOutMs",
+	"fadeCurve",
+	"slideIn",
+	"slideOut",
+	"slideDistance",
+	"inFade",
+	"outFade"
+];
+/** Quick transitions for what is seen: one pick sets the lengths, the shape and the moves of both ends. */
+var SCENE_TRANSITION_PRESETS = [
+	{
+		id: "none",
+		icon: "i-lucide-circle-slash",
+		patch: {}
+	},
+	{
+		id: "fade",
+		icon: "i-lucide-sun",
+		patch: {
+			fadeInMs: 400,
+			fadeOutMs: 400,
+			fadeCurve: "smooth"
+		}
+	},
+	{
+		id: "slideUp",
+		icon: "i-lucide-arrow-up",
+		patch: {
+			fadeInMs: 450,
+			fadeOutMs: 450,
+			fadeCurve: "fast",
+			slideIn: "down",
+			slideOut: "down"
+		}
+	},
+	{
+		id: "slideDown",
+		icon: "i-lucide-arrow-down",
+		patch: {
+			fadeInMs: 450,
+			fadeOutMs: 450,
+			fadeCurve: "fast",
+			slideIn: "up",
+			slideOut: "up"
+		}
+	},
+	{
+		id: "slideRight",
+		icon: "i-lucide-arrow-right",
+		patch: {
+			fadeInMs: 450,
+			fadeOutMs: 450,
+			fadeCurve: "fast",
+			slideIn: "left",
+			slideOut: "left"
+		}
+	},
+	{
+		id: "slideLeft",
+		icon: "i-lucide-arrow-left",
+		patch: {
+			fadeInMs: 450,
+			fadeOutMs: 450,
+			fadeCurve: "fast",
+			slideIn: "right",
+			slideOut: "right"
+		}
+	},
+	{
+		id: "pop",
+		icon: "i-lucide-maximize-2",
+		patch: {
+			fadeInMs: 350,
+			fadeOutMs: 250,
+			fadeCurve: "fast",
+			slideIn: "zoom",
+			slideOut: "zoom"
+		}
+	}
+];
+/** The kinds of item that can slide or zoom (sound and music only fade). */
+var MOVING_TYPES = [
+	"animation",
+	"image",
+	"video",
+	"text"
+];
+/** Puts a preset's transition on each of the items that can have one (the others are left as they are). Null when none changes. */
+function applyTransitionPreset(doc, ids, preset) {
+	const found = SCENE_TRANSITION_PRESETS.find((p) => p.id === preset);
+	if (!found) return null;
+	const patch = {
+		...Object.fromEntries(TRANSITION_FIELDS.map((f) => [f, void 0])),
+		...found.patch
+	};
+	let next = doc;
+	let changed = false;
+	for (const id of ids) {
+		const item = next.items.find((i) => i.id === id);
+		if (!item || !MOVING_TYPES.includes(item.type)) continue;
+		const made = setItem(next, id, patch);
+		if (made) {
+			next = made;
+			changed = true;
+		}
+	}
+	return changed ? next : null;
+}
+/** The effect an item has at one end, as `setEndTransition` would have set it. */
+function endEffectOf(item, edge) {
+	if (item.type === "camera" || item.type === "event") return "none";
+	const set = item;
+	const move = edge === "in" ? set.slideIn : set.slideOut;
+	if (move) return move;
+	return ((edge === "in" ? set.fadeInMs : set.fadeOutMs) ?? 0) > 0 ? "fade" : "none";
+}
+/**
+* Sets what one end of a bar does (the click on a fade handle). A length is given if the end had none, and a slide or
+* zoom starts with the fast-start shape unless the item has one; it fades as it moves. Sound and music only fade.
+*/
+function setEndTransition(doc, id, edge, effect) {
+	const item = doc.items.find((i) => i.id === id);
+	if (!item || item.type === "camera" || item.type === "event") return null;
+	if (effect !== "none" && effect !== "fade" && !MOVING_TYPES.includes(item.type)) return null;
+	if (endEffectOf(item, edge) === effect) return null;
+	const lengthKey = edge === "in" ? "fadeInMs" : "fadeOutMs";
+	const moveKey = edge === "in" ? "slideIn" : "slideOut";
+	const flagKey = edge === "in" ? "inFade" : "outFade";
+	if (effect === "none") return setItem(doc, id, {
+		[lengthKey]: void 0,
+		[moveKey]: void 0,
+		[flagKey]: void 0
+	});
+	const had = item[lengthKey];
+	const curve = item.fadeCurve;
+	return setItem(doc, id, {
+		[lengthKey]: typeof had === "number" && had > 0 ? had : Math.min(400, item.length),
+		[moveKey]: effect === "fade" ? void 0 : effect,
+		[flagKey]: void 0,
+		...effect !== "fade" && (!curve || curve === "linear") ? { fadeCurve: "fast" } : {}
+	});
+}
+/** Sets what one end of the bar does on each of the items given (the ones that cannot do it are left as they are). Null when none changes. */
+function applyEndTransition(doc, ids, edge, effect) {
+	let next = doc;
+	let changed = false;
+	for (const id of ids) {
+		const made = setEndTransition(next, id, edge, effect);
+		if (made) {
+			next = made;
+			changed = true;
+		}
+	}
+	return changed ? next : null;
+}
+var validMarkerName = (name) => name.trim() === name && name.length > 0 && name.length <= 64;
+var MAX_MARKERS = 200;
+var byTime = (a, b) => a.t - b.t;
+/**
+* The next free marker name in a scene: marker1, marker2, ... With `from` (a copy of that marker) the number after its
+* words goes up: "intro" becomes "intro2", "marker1" becomes "marker2".
+*/
+function nextSceneMarkerName(doc, from) {
+	const used = new Set((doc.markers ?? []).map((m) => m.name));
+	const base = from ? from.replace(/\d+$/, "") || "marker" : "marker";
+	let n = from ? Number(/\d+$/.exec(from)?.[0] ?? 1) + 1 : 1;
+	while (used.has(`${base}${n}`)) n++;
+	return `${base}${n}`;
+}
+/** The time of the marker before or after `t` (a millisecond of room), or null when there is none that way. */
+function stepSceneMarker(doc, t, direction) {
+	const times = (doc.markers ?? []).map((m) => m.t);
+	return (direction === 1 ? times.find((x) => x > t + 1) : [...times].reverse().find((x) => x < t - 1)) ?? null;
+}
+/** Puts a marker at a time (the playhead's, where the editor asks). Null when the name is not valid or there are too many. */
+function addSceneMarker(doc, name, t) {
+	if (!validMarkerName(name) || (doc.markers?.length ?? 0) >= MAX_MARKERS) return null;
+	const at = Math.round(Math.min(Math.max(t, 0), MAX_TIME));
+	if (doc.markers?.some((m) => m.name === name && m.t === at)) return doc;
+	return {
+		...doc,
+		markers: [...doc.markers ?? [], {
+			t: at,
+			name
+		}].sort(byTime)
+	};
+}
+/** Moves a marker (by its place in the list) to a time. Null when it is unknown or the spot is taken. */
+function moveSceneMarker(doc, index, t) {
+	const marker = doc.markers?.[index];
+	if (!doc.markers || !marker) return null;
+	const at = Math.round(Math.min(Math.max(t, 0), MAX_TIME));
+	if (at === marker.t) return doc;
+	if (doc.markers.some((m, i) => i !== index && m.name === marker.name && m.t === at)) return null;
+	return {
+		...doc,
+		markers: doc.markers.map((m, i) => i === index ? {
+			...m,
+			t: at
+		} : m).sort(byTime)
+	};
+}
+/** Gives a marker another name. Null for an invalid name or when that name is taken at its time. */
+function renameSceneMarker(doc, index, name) {
+	const marker = doc.markers?.[index];
+	if (!doc.markers || !marker || !validMarkerName(name)) return null;
+	if (name === marker.name) return doc;
+	if (doc.markers.some((m, i) => i !== index && m.name === name && m.t === marker.t)) return null;
+	return {
+		...doc,
+		markers: doc.markers.map((m, i) => i === index ? {
+			...m,
+			name
+		} : m)
+	};
+}
+/** Takes a marker away; the list is left out of the scene when it is empty. */
+function removeSceneMarker(doc, index) {
+	if (!doc.markers?.[index]) return null;
+	const markers = doc.markers.filter((_, i) => i !== index);
+	const { markers: _old, ...rest } = doc;
+	return markers.length ? {
+		...rest,
+		markers
+	} : rest;
+}
+//#endregion
+//#region ../schema/src/sceneTranslate.ts
+/** Every text of the scene, in the order they show (then the order of the list), each key once. */
+function sceneTextRefs(doc) {
+	const source = sceneLanguages(doc)[0];
+	const refs = [];
+	const seen = /* @__PURE__ */ new Set();
+	const items = doc.items.map((item, order) => ({
+		item,
+		order
+	})).filter(({ item }) => item.type === "text").sort((a, b) => a.item.start - b.item.start || a.order - b.order);
+	for (const { item } of items) {
+		if (item.type !== "text") continue;
+		const ones = [[item.key, item.credits ? "credits" : "text"]];
+		if (item.nameKey) ones.push([item.nameKey, "name"]);
+		for (const [key, kind] of ones) {
+			if (seen.has(key)) continue;
+			seen.add(key);
+			refs.push({
+				key,
+				kind,
+				item: item.id,
+				start: item.start,
+				source: doc.texts?.[key]?.[source] ?? ""
+			});
+		}
+	}
+	return refs;
+}
+/** Whether a language has words for a text. (A translation does not remember which version of the source it answers.) */
+var sceneTextDone = (doc, key, lang) => (doc.texts?.[key]?.[lang] ?? "") !== "";
+/** The texts a request would hold: those with words in the default language, and without a translation unless `all`. */
+function sceneTextsToTranslate(doc, lang, all = false) {
+	return sceneTextRefs(doc).filter((ref) => ref.source.trim() !== "" && (all || !sceneTextDone(doc, ref.key, lang)));
+}
+var SCENE_MAX_PART_CHARS = 4e4;
+var KIND_NAMES = {
+	text: "on-screen text",
+	name: "name plate",
+	credits: "credits roll"
+};
+var wordsIn = (text) => {
+	const spaced = text.trim().split(/\s+/).filter(Boolean).length;
+	const cjk = text.match(/[぀-ヿ㐀-鿿가-힯]/g)?.length ?? 0;
+	return cjk > spaced ? cjk : spaced;
+};
+var INSTRUCTIONS = (from, to, part) => [
+	`Translate the on-screen texts of a short film scene (titles, captions, dialogue, name plates and credits) from ${from} to ${to}.`,
+	"",
+	"Rules:",
+	"- Translate every entry. Keep each \"key\" exactly as given.",
+	"- Keep every [tag], such as [i]...[/i] or [b]...[/b], exactly as written and in the same place around the words. Never translate, move or remove tags.",
+	"- Keep line breaks as they are: the same number of lines, in the same order.",
+	"- In a \"credits roll\" a line that starts with \"# \" or \"## \" is a heading or subheading, and \" | \" splits a line into a role and a name. Keep those marks and translate the words around them. Do not translate people's names.",
+	"- Write natural speech in a speaker's voice for dialogue, short and clear for captions. Keep the tone of the original.",
+	"- \"kind\" is context only. Do not return it.",
+	"",
+	"Reply with only JSON and no other text, in this shape:",
+	"{\"entries\":[{\"key\":\"…\",\"text\":\"…\"}]}",
+	...part ? ["", part] : [],
+	"",
+	"Here are the texts:"
+].join("\n");
+/** The text to paste into an AI chat. `from` and `to` are the languages' names, in English. */
+function buildSceneRequest(doc, lang, options) {
+	const texts = sceneTextsToTranslate(doc, lang, options.all);
+	if (texts.length === 0) return {
+		parts: [],
+		count: 0,
+		words: 0
+	};
+	const rows = texts.map((ref) => JSON.stringify({
+		key: ref.key,
+		kind: KIND_NAMES[ref.kind],
+		text: ref.source
+	}));
+	const limit = options.maxPartChars ?? 4e4;
+	const groups = [];
+	let size = 0;
+	for (const row of rows) {
+		if (groups.length === 0 || size + row.length > limit && groups.at(-1).length > 0) {
+			groups.push([]);
+			size = 0;
+		}
+		groups.at(-1).push(row);
+		size += row.length + 2;
+	}
+	const source = sceneLanguages(doc)[0];
+	return {
+		parts: groups.map((group, index) => {
+			const label = groups.length > 1 ? `This is part ${index + 1} of ${groups.length}.` : "";
+			const head = `{"from":${JSON.stringify(source)},"to":${JSON.stringify(lang)},"entries":[`;
+			return `${INSTRUCTIONS(options.from, options.to, label)}\n${head}\n${group.join(",\n")}\n]}`;
+		}),
+		count: texts.length,
+		words: texts.reduce((sum, r) => sum + wordsIn(r.source), 0)
+	};
+}
+var lineCount = (text) => text.trim().split("\n").length;
+/** Sorts what an AI sent back, as key and text pairs, into what can be written and what is left out, with the reason. */
+function readSceneReply(doc, pairs) {
+	const known = new Map(sceneTextRefs(doc).map((ref) => [ref.key, ref]));
+	const accepted = /* @__PURE__ */ new Map();
+	const skipped = [];
+	for (const [key, raw] of pairs) {
+		const ref = known.get(key);
+		const text = raw?.trim();
+		if (!ref) skipped.push({
+			key,
+			reason: "unknown"
+		});
+		else if (!text) skipped.push({
+			key,
+			reason: "empty"
+		});
+		else if (!markupMatches(ref.source, text)) skipped.push({
+			key,
+			reason: "tags"
+		});
+		else if (ref.kind === "credits" && lineCount(ref.source) !== lineCount(text)) skipped.push({
+			key,
+			reason: "lines"
+		});
+		else accepted.set(key, text);
+	}
+	return {
+		accepted,
+		skipped
+	};
+}
+/** Writes the accepted translations. Returns the new document and how many were new and how many replaced one. */
+function applySceneReply(doc, lang, reply) {
+	let next = doc;
+	let added = 0;
+	let replaced = 0;
+	for (const [key, text] of reply.accepted) {
+		const before = next.texts?.[key]?.[lang] ?? "";
+		const changed = setSceneText(next, key, lang, text);
+		if (!changed) continue;
+		next = changed;
+		if (before === "") added++;
+		else replaced++;
+	}
+	return {
+		doc: next,
+		added,
+		replaced
+	};
+}
+//#endregion
+export { setGuides as $, NameTagStyleSchema as $a, Id as $c, VIDEO_WARN_BYTES as $i, ANIM_EASINGS as $n, EventStepSchema as $o, mapAnimationAssetRefs as $r, SequenceSchema as $s, creditsProgress as $t, moveSceneMarker as A, RequestedFileSchema as Aa, showsDialog as Ac, spriteCell as Ai, ThemeSchema as An, looksOf as Ao, DEFAULT_GRAVITY as Ar, TEXT_POSITIONS as As, SceneMoveSchema as At, removeSceneLanguage as B, BORDER_PRESETS as Ba, ConditionSchema as Bc, AssetEntrySchema as Bi, AnimationAssetDocSchema as Bn, applyRoutes as Bo, PART_PREFIX as Br, DialogPlaybackSchema as Bs, sceneAssetRefs as Bt, copyItems as C, textOf as Ca, PortraitPictureSchema as Cc, GRAPHIC_BLEND_MODES as Ci, MAX_DOCUMENT_BYTES as Cn, autoFlip as Co, AnimStateKeySchema as Cr, LinePresentationSchema as Cs, SCENE_TRACK_KINDS as Ct, editTransform as D, DEFAULT_TRIGGER_PRESENTATION as Da, TONE_LOOK as Dc, SpriteSheetSchema as Di, CollectionNodeSchema as Dn, faceOf as Do, BONE_ROLES as Dr, SPEAKER_BADGES as Ds, SceneGuideSchema as Dt, duplicateItem as E, ContractSchema as Ea, PortraitToneSchema as Ec, MAX_SPRITE_SLICES as Ei, ExportBundleSchema as En, expressionNames as Eo, BONE_COLORS as Er, PresentationDefaultsSchema as Es, SceneFadeCurveSchema as Et, packRows as F, TriggerSchema as Fa, EffectName as Fc, ASSET_KINDS as Fi, animationTemplate as Fn, stageArtOf as Fo, MAX_PART_DEPTH as Fr, presentationForNewStep as Fs, SceneTextTailSchema as Ft, resizeItem as G, DEFAULT_SCENE_FADE_MS as Ga, AssetKey as Gc, IMAGE_SIZE as Gi, frameAnimationNode as Gn, routeIndex as Go, animationProfile as Gr, EasingSchema as Gs, revealOpacity as Gt, removeTrack as H, CORNERS as Ha, conditionFlags as Hc, AssetManifestSchema as Hi, animationView as Hn, forkBlockEnd as Ho, ShapePointSchema as Hr, resolveDialogPlayback as Hs, sceneLength as Ht, parseSceneClip as I, storyScenes as Ia, Size$1 as Ic, ASSET_NOTE_MAX as Ii, isAnimationTemplate as In, stagePictureOf as Io, MAX_PATH_POINTS as Ir, resolveLinePresentation as Is, SceneTrackKindSchema as It, sceneLanguages as J, DEFAULT_SCENE_TITLE_GAP_MS as Ja, AssetRefOrEmpty as Jc, ROLE_PREFIX as Ji, parseAnimationAsset as Jn, ChoiceOptionSchema as Jo, defaultBoneColor as Jr, ImageFocusSchema as Js, CREDITS_COLUMNS as Jt, restackItem as K, DEFAULT_SCENE_GAP_MS as Ka, AssetName as Kc, IMAGE_WIDTHS as Ki, frameAnimationView as Kn, AutoplayEndStepSchema as Ko, behaviorParam as Kr, IMAGE_FOCUS as Ks, revealTokens as Kt, pasteClip as L, triggerPresentation as La, Speed as Lc, ASSET_ORIGIN_KINDS as Li, parseAnimationDoc as Ln, TRANSITION_DEFAULTS as Lo, MAX_SHAPE_POINTS as Lr, resolveNarrationPresentation as Ls, SceneTrackSchema as Lt, moveTransformKeys as M, StorySchema as Ma, toneLookFor as Mc, spriteFrameRect as Mi, describeCharacterChanges as Mn, nameForLanguage as Mo, MAX_PARTICLES as Mr, automaticLineMode as Ms, SceneSectionSchema as Mt, nextOnRow as N, TRIGGER_PRESENTATIONS as Na, EFFECT_NAMES as Nc, spriteSliceName as Ni, parseCharacterChanges as Nn, portraitOf as No, MAX_PARTICLE_COLORS as Nr, lineModeIsAutomatic as Ns, SceneSlideDirSchema as Nt, endEffectOf as O, FlagDeclSchema as Oa, resolvePortraitEmphasis as Oc, SpriteSliceSchema as Oi, CollectionSchema as On, fitOf as Oo, BoneRoleSchema as Or, SpeakerBadgeSchema as Os, SceneItemSchema as Ot, nextSceneMarkerName as P, TriggerPresentationSchema as Pa, EFFECT_SPECS as Pc, spriteStartOffset as Pi, ANIMATION_TEMPLATES as Pn, publicCharacter as Po, MAX_PARTS as Pr, patchNarrationPresentation as Ps, SceneTextPanelSchema as Pt, setEndTransition as Q, DEFAULT_TEXT_STYLE as Qa, HexColor$1 as Qc, UPLOAD_TYPES as Qi, ANIM_BLEND_MODES as Qn, EndStepSchema as Qo, jumpHeightOf as Qr, SequenceItemSchema as Qs, creditsLevel as Qt, placeTrack as R, triggeredScenes as Ra, effectSettingsShape as Rc, ASSET_PREFIX as Ri, KeyClipboardSchema as Rn, resolveTransition as Ro, MOTION_BLUR_SHUTTER as Rr, AutoplaySettingsSchema as Rs, SceneTransformSchema as Rt, clearTransformKeys as S, markupMatches as Sa, PortraitLayerSchema as Sc, scaledColor as Si, parseStory as Sn, PortraitCropSchema as So, AnimSpriteSheetSchema as Sr, LineEntranceSchema as Ss, SCENE_SLIDE_DISTANCE as St, deleteTransformKey as T, hashText as Ta, PortraitShowSchema as Tc, GraphicSizeSchema as Ti, newStoryDocument as Tn, characterIdFromName as To, AnimationDocSchema as Tr, NarrationPresentationSchema as Ts, SceneDocSchema as Tt, renameSceneMarker as U, CornersSchema as Ua, conditionUsesCompleted as Uc, FILE_NAME_MAX as Ui, emptyFrameAnimation as Un, leaveTarget as Uo, WIND_SPEED as Ur, AnimationSchema as Us, REVEAL_MS as Ut, removeSceneMarker as V, BoxStyleSchema as Va, SetOpSchema as Vc, AssetKind as Vi, FrameAnimationDocSchema as Vn, effectiveWhen as Vo, ShapeFormSchema as Vr, resolveAutoplaySettings as Vs, sceneEventTime as Vt, renameTrack as W, DEFAULT_NAME_TAG as Wa, ASSET_ID_REF as Wc, HIDDEN_ROLES as Wi, frameAnimationLength as Wn, routeChain as Wo, animationAssetRefs as Wr, EASINGS as Ws, revealFraction as Wt, sceneTextCount as X, DEFAULT_STYLES as Xa, FlagName as Xc, UPLOAD_ACCEPT_ALL as Xi, ANIMATION_DOC_VERSION as Xn, DelayStepSchema as Xo, gravityOf as Xr, SequenceDefaultsSchema as Xs, CREDITS_GAP as Xt, sceneText as Y, DEFAULT_SCENE_TITLE_MS as Ya, DurationMs as Yc, UPLOAD_ACCEPT as Yi, ANIMATION_DOC_FORMAT as Yn, ChoiceStepSchema as Yo, emitterCapacity as Yr, ImageMotionSchema as Ys, CREDITS_FADE as Yt, sceneWrittenLocked as Z, DEFAULT_TEXT_SPEED as Za, FlagValue as Zc, UPLOAD_MAX_BYTES as Zi, ANIMATION_PROFILES as Zn, EXPR_CHANGES as Zo, ikConstraintsOf as Zr, SequenceIdSchema as Zs, CREDITS_LEVELS as Zt, addSceneMarker as _, StringEntrySchema as _a, PORTRAIT_POSITIONS as _c, isDarkColor as _i, hasErrors as _n, CharacterHeadSchema as _o, AnimParamSchema as _r, TransitionStepSchema as _s, SCENE_FADE_CURVES as _t, sceneTextDone as a, collectAssetRoles as aa, TONE_MOODS as ac, DEFAULT_FLICKER_SPEED as ai, StringKey as al, stageReference as an, TAG_BACKGROUND_PRESETS as ao, AnimCurveSchema as ar, LeaveStepSchema as as, setSceneWritten as at, applyEndTransition as b, findMissingTranslations as ba, PortraitAnimationSchema as bc, previewBase as bi, SchemaVersionError as bn, LOOKS as bo, AnimSkinSchema as br, LINE_ENTRANCES as bs, SCENE_MOVES as bt, CROSS_FADE_MS as c, isAssetPrefix as ca, DEFAULT_PORTRAIT_SETTINGS as cc, LightColorSchema as ci, autoplayBlockAt as cn, TEXT_SPEEDS as co, AnimFrameKeySchema as cr, NarrationStepSchema as cs, setTransformKey as ct, SCENE_ITEM_LENGTH as d, nameKey as da, LinePortraitSchema as dc, POINT_DEFAULTS as di, referencedCharacters as dn, TextSpeedSchema as do, AnimKeyframeSchema as dr, SetStepSchema as ds, splitItem as dt, assetIdOfRef as ea, BG_STYLES as ec, partDepth as ei, LangCode as el, insertCreditsMark as en, SCENE_CARD_MIN_MS as eo, ANIM_TRACKS as er, ExprChangeSchema as es, setItem as et, SCENE_SIZES as f, parseAssetOriginRequest as fa, MAX_DIM_EXTRA as fc, SUN_DEFAULTS as fi, renameCharacterRefs as fn, TextStyleSchema as fo, AnimLoopSchema as fr, StepSchema as fs, stepSceneMarker as ft, addSceneLanguage as g, sniffUploadType as ga, PORTRAIT_PICTURES as gc, isColor as gi, eventResultFlag as gn, CharacterFitSchema as go, AnimNodeTracksSchema as gr, TransitionModeSchema as gs, SCENE_DOC_VERSION as gt, addItem as h, snapImageWidth as ha, PORTRAIT_LAYERS as hc, hexRgb as hi, deriveContract as hn, resolveNameTag as ho, AnimNodeSchema as hr, TransitionChannelSchema as hs, SCENE_DOC_FORMAT as ht, readSceneReply as i, cleanFileName as ia, StageOpSchema as ic, DEFAULT_AMBIENT as ii, Slot as il, sequenceItemReference as in, StorySettingsSchema as io, AnimConstraintSchema as ir, HoldEndStepSchema as is, setSceneText as it, moveTrack as j, SceneSchema as ja, showsStage as jc, spriteFrame as ji, applyCharacterChanges as jn, mergeCharacters as jo, DEFAULT_JUMP as jr, TextPositionSchema as js, SceneRevealSchema as jt, moveItem as k, MAX_REQUESTED_FILES as ka, resolvePortraitSettings as kc, slicedSheet as ki, FlagRegistrySchema as kn, headOf as ko, CAMERA_PARAM as kr, TEXT_ALIGNMENTS as ks, SceneLoopSchema as kt, SCENE_EASES as l, isAssetRole as la, FACE_SIDES as lc, MAX_INTENSITY as li, resolveSceneReset as ln, TEXT_SPEED_CPS as lo, AnimFrameMotionSchema as lr, PlaySceneStepSchema as ls, setTransformMotion as lt, SCENE_TRANSITION_PRESETS as m, renameAssetRefs as ma, PORTRAIT_IF_TAKEN as mc, colorToNumber as mi, branchingEventSteps as mn, resolveBoxStyle as mo, AnimMeshSchema as mr, TRANSITION_MODES as ms, transformKeyTimes as mt, applySceneReply as n, assetRefOf as na, BRIGHTNESS_MIN as nc, partRef as ni, SCHEMA_VERSION as nl, describeType as nn, SceneResetSchema as no, AnimBlendSchema as nr, ForkStepSchema as ns, setNamePlate as nt, sceneTextRefs as o, forEachAssetRef as oa, ToneMood as oc, LIGHT_DEFAULTS as oi, Unit as ol, stepReference as on, TAG_BORDER_PRESETS as oo, AnimDeformKeySchema as or, LineStepSchema as os, setTrackFlag as ot, SCENE_TEXT_PRESETS as p, parseByteRange as pa, PORTRAIT_ANIMATIONS as pc, SunSchema as pi, standInCharacters as pn, cpsOf as po, AnimMeshBindSchema as pr, TRANSITION_CHANNELS as ps, transformAnimated as pt, sceneItemTypeFor as q, DEFAULT_SCENE_START as qa, AssetRef as qc, ROLE_MEDIA as qi, legacyFrameAnimation as qn, AutoplayStartStepSchema as qo, constraintNodes as qr, ImageFitSchema as qs, revealUnit as qt, buildSceneRequest as r, assetSlugFromName as ra, BgStyleSchema as rc, AmbientSchema as ri, SLOTS as rl, sequenceDraftJsonSchema as rn, SceneStartSchema as ro, AnimClipSchema as rr, GotoStepSchema as rs, setSceneFormat as rt, sceneTextsToTranslate as s, formatAssetOriginRequest as sa, DEFAULT_PORTRAIT_POSITION as sc, LIGHT_KINDS as si, hasControlChar as sl, storyDraftJsonSchema as sn, TEXT_PRESETS as so, AnimEasingSchema as sr, MarkStepSchema as ss, setTransformEase as st, SCENE_MAX_PART_CHARS as t, assetNameFromFile as ta, BRIGHTNESS_MAX as tc, partIdOf as ti, Pos as tl, parseCredits as tn, SCENE_STARTS as to, AnimBehaviorSchema as tr, ForkRouteSchema as ts, setItemDisabled as tt, SCENE_FPS as u, looseNameKey as ua, FaceSideSchema as uc, MAX_LIGHTS as ui, sceneResetOps as un, TEXT_STYLES as uo, AnimIkConstraintSchema as ur, SequenceStepSchema as us, setTransformRest as ut, addTextPreset as v, StringTableSchema as va, PORTRAIT_SHOWS as vc, normalizeHex as vi, validateStory as vn, CharacterSchema as vo, AnimPathConstraintSchema as vr, DEFAULT_LINE_PRESENTATION as vs, SCENE_ITEM_TRACK as vt, crossFade as w, translationEntry as wa, PortraitSettingsSchema as wc, GraphicAppearanceSchema as wi, StoryDocumentSchema as wn, characterFullName as wo, AnimStateSchema as wr, NARRATION_MODES as ws, SceneCreditsSchema as wt, applyTransitionPreset as x, findStaleTranslations as xa, PortraitIfTakenSchema as xc, previewGlowStops as xi, migrateStoryDocument as xn, LooksSchema as xo, AnimSpriteFrameSchema as xr, LINE_MODES as xs, SCENE_SLIDE_DIRS as xt, addTrack as y, extractMarkupTags as ya, PORTRAIT_TONES as yc, numberToColor as yi, STORY_MIGRATIONS as yn, DEFAULT_HEAD as yo, AnimRangeSchema as yr, DEFAULT_NARRATION_PRESENTATION as ys, SCENE_LOOPS as yt, removeItem as z, BACKGROUND_PRESETS as za, resolveEffect as zc, ASSET_ROLES as zi, LayerClipboardSchema as zn, transitionLength as zo, PARTICLE_FORMS as zr, DEFAULT_AUTOPLAY_DELAY_MS as zs, newSceneDoc as zt };

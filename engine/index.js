@@ -1,4 +1,4 @@
-import { Aa as resolveAutoplaySettings, Ai as applyRoutes, Dr as triggerPresentation, Ea as resolveNarrationPresentation, Fi as routeIndex, Ni as leaveTarget, Oi as resolveTransition, Pi as routeChain, Rr as DEFAULT_SCENE_TITLE_GAP_MS, Si as nameForLanguage, Ta as resolveLinePresentation, _ as validateStory, bo as showsStage, c as resolveSceneReset, g as hasErrors, h as eventResultFlag, ja as resolveDialogPlayback, l as sceneResetOps, pr as textOf, vo as resolvePortraitSettings, yo as showsDialog } from "../shared/src.js";
+import { Ac as showsDialog, Bo as applyRoutes, Ca as textOf, F as packRows, Go as routeIndex, Hs as resolveDialogPlayback, Is as resolveLinePresentation, Ja as DEFAULT_SCENE_TITLE_GAP_MS, La as triggerPresentation, Ls as resolveNarrationPresentation, Mo as nameForLanguage, Ro as resolveTransition, Uo as leaveTarget, Vs as resolveAutoplaySettings, Wo as routeChain, _n as hasErrors, gn as eventResultFlag, jc as showsStage, kc as resolvePortraitSettings, ln as resolveSceneReset, un as sceneResetOps, vn as validateStory } from "../shared/src.js";
 //#region ../engine/src/types.ts
 /**
 * The host contract: how a game, the studio preview or the shared-URL player drives a story.
@@ -794,6 +794,16 @@ function createEngine() {
 				trigger: step.trigger,
 				...step.skipPromptKey ? { skipPrompt: text(step.skipPromptKey) } : {}
 			};
+			case "play-scene": return {
+				kind: "scene",
+				...playback,
+				stepId: step.id,
+				asset: step.asset,
+				blocking: step.blocking,
+				keepDialog: !!step.keepDialog,
+				skippable: step.skippable,
+				...step.until ? { until: step.until } : {}
+			};
 			case "delay": return {
 				kind: "delay",
 				...playback,
@@ -943,6 +953,21 @@ function createEngine() {
 					if (step.hold && !playing) openHolds.set(step.id, flat.sceneId);
 					if (step.blocking) {
 						phase = "sequence";
+						present(view, ops);
+						return;
+					}
+					present(view, ops);
+					i++;
+					continue;
+				}
+				case "play-scene": {
+					if (!step.asset) {
+						i++;
+						continue;
+					}
+					const view = viewFor(step);
+					if (step.blocking) {
+						phase = "scene";
 						present(view, ops);
 						return;
 					}
@@ -1214,6 +1239,10 @@ function createEngine() {
 			if (phase !== "sequence") return;
 			run(cursor + 1);
 		},
+		sceneDone() {
+			if (phase !== "scene") return;
+			run(cursor + 1);
+		},
 		delayDone() {
 			if (phase !== "delay") return;
 			run(cursor + 1);
@@ -1303,6 +1332,9 @@ function createEngine() {
 					break;
 				case "sequence":
 					phase = "sequence";
+					break;
+				case "play-scene":
+					phase = "scene";
 					break;
 				case "delay":
 					phase = "delay";
@@ -1621,6 +1653,38 @@ function videoNeedsSeek(currentSec, targetSec, loopSec) {
 	if (loopSec !== void 0 && loopSec > 0) gap = Math.min(gap, loopSec - gap % loopSec);
 	return gap * 1e3 > 150;
 }
+/**
+* Where in its animation an `animation` item is when the sequence clock reads `t` ms (plan 036): the clip time in ms,
+* and whether a play that does not loop has run out. `range` is the part of the clip it plays (the clip's whole
+* length when omitted). The item's `speed` scales the time. Before it starts it shows the first frame of the range.
+*/
+function animationItemTime(item, t, clipLengthMs, range) {
+	const start = range ? range.start : 0;
+	const length = Math.max(1, (range ? range.end : clipLengthMs) - start);
+	const elapsed = Math.max(0, t - item.startTime) * (item.speed ?? 1);
+	if (item.loop) return {
+		time: start + elapsed % length,
+		done: false
+	};
+	return {
+		time: start + Math.min(elapsed, length),
+		done: elapsed >= length
+	};
+}
+/**
+* Puts two lists of layers in one drawing order, by their place in the sequence's item list (later is in front). The
+* order inside each list is kept: an animation goes before the first picture that is after it in the list, so it sits
+* between pictures instead of always over them.
+*/
+function interleaveLayers(first, second) {
+	const rest = [...second].sort((a, b) => a.index - b.index);
+	const out = [];
+	for (const layer of first) {
+		while (rest.length > 0 && rest[0].index < layer.index) out.push(rest.shift());
+		out.push(layer);
+	}
+	return [...out, ...rest];
+}
 //#endregion
 //#region ../engine/src/autoplay.ts
 /** Automatic text advancement shared by browser and game hosts. No timers or DOM ownership. */
@@ -1653,4 +1717,294 @@ tick(ms, typed, speaking) {
 	} };
 }
 //#endregion
-export { ANIMATION_REST, DEFAULT_IMAGE_FADE_MS, EASE, ENGINE_API_VERSION, MAX_JUMPS, MUSIC_END_FADE_MS, TITLE_TAIL_MS, VIDEO_DRIFT_MS, applySetOp, applyStageOp, applyStageOps, applyStep, autoplayReadingMs, createAutoplayClock, createEngine, emptyStage, endSceneTime, evaluateCondition, flattenScenes, imageFades, imageMotions, imageOpacity, imageSlide, initialFlags, itemAnimated, itemFrame, itemsStartingIn, musicAt, parseMarkup, sampleAnimation, sampleTrack, sequenceDuration, sequenceEnd, staysWhenHeld, stripMarkup, videoNeedsSeek, videoTime, visibleImages, visibleVisuals };
+//#region ../engine/src/sceneAudio.ts
+/**
+* What a sound or music item sounds like at a time (plan 036): its level after its own volume, its fades and, for music,
+* the lowering under sound effects (ducking); and where it sits left to right. Pure, so the editor, the player and a
+* test agree. The browser's audio graph only applies these numbers.
+*/
+/** How far music lowers under a sound effect, as a share of its own level, when the item does not say. */
+var DUCK_LEVEL = .3;
+/** How long the music takes to lower before an effect starts and to come back after it ends. */
+var DUCK_RAMP_MS = 300;
+var clamp01 = (x) => Math.min(1, Math.max(0, x));
+/** The shapes a fade (and a slide) can have: 0 to 1 in, 0 to 1 out. */
+var FADE_SHAPES = {
+	linear: (x) => x,
+	smooth: (x) => x * x * (3 - 2 * x),
+	slow: (x) => x * x,
+	fast: (x) => 1 - (1 - x) * (1 - x)
+};
+/**
+* 0 to 1 over the fade in and out at the item's ends, in the item's curve. Pictures, video and animations fade their
+* opacity with it, sound and music their level. Camera moves and events have no fades.
+*/
+function fadeGain(item, t) {
+	if (item.type === "camera" || item.type === "event") return 1;
+	const local = t - item.start;
+	const fadeIn = item.fadeInMs ?? 0;
+	const fadeOut = item.fadeOutMs ?? 0;
+	const shape = FADE_SHAPES[item.fadeCurve ?? "linear"];
+	return (fadeIn > 0 && !("inFade" in item && item.inFade === false) ? shape(clamp01(local / fadeIn)) : 1) * (fadeOut > 0 && !("outFade" in item && item.outFade === false) ? shape(clamp01((item.length - local) / fadeOut)) : 1);
+}
+/** How much a music item is lowered at `t`: 1 when nothing plays over it, its duck level when an effect does. */
+function duckFactor(doc, item, t) {
+	if (item.type !== "music" || item.duck === false) return 1;
+	const quiet = new Set(doc.tracks.filter((tr) => tr.kind === "audio" && tr.muted).map((tr) => tr.id));
+	let strength = 0;
+	for (const other of doc.items) {
+		if (other.type !== "sound" || other.disabled || quiet.has(other.track)) continue;
+		const end = other.start + other.length;
+		const away = t < other.start ? other.start - t : t > end ? t - end : 0;
+		strength = Math.max(strength, clamp01(1 - away / 300));
+		if (strength === 1) break;
+	}
+	return 1 - (1 - (item.duckLevel ?? .3)) * strength;
+}
+/** The level of a sound or music item at `t`, from 0 to 1. */
+function soundGain(doc, item, t) {
+	if (item.type !== "sound" && item.type !== "music") return 0;
+	return clamp01(item.volume ?? 1) * fadeGain(item, t) * duckFactor(doc, item, t);
+}
+/** Where a sound sits, -1 (left) to 1 (right). */
+var soundPan = (item) => item.type === "sound" ? Math.min(1, Math.max(-1, item.pan ?? 0)) : 0;
+/** The level of a video's own sound at `t`: off when muted, else its volume and its fades. */
+function videoGain(item, t) {
+	if (item.type !== "video" || item.muted) return 0;
+	return clamp01(item.volume ?? 1) * fadeGain(item, t);
+}
+//#endregion
+//#region ../engine/src/sceneDoc.ts
+/** A bounce out: reaches 1 and bounces three times, each lower (a dropped ball). */
+function bounceOut(k) {
+	const n = 7.5625;
+	const d = 2.75;
+	if (k < 1 / d) return n * k * k;
+	if (k < 2 / d) return n * (k -= 1.5 / d) * k + .75;
+	if (k < 2.5 / d) return n * (k -= 2.25 / d) * k + .9375;
+	return n * (k -= 2.625 / d) * k + .984375;
+}
+/**
+* How a move eases, by name. `in`, `out` and `inOut` are the gentle (quadratic) ones scenes have always had; `back`
+* (overshoot), `bounce` and `elastic` are the animation editor's formulas.
+*/
+var EASE$1 = {
+	linear: (x) => x,
+	in: (x) => x * x,
+	out: (x) => 1 - (1 - x) * (1 - x),
+	inOut: (x) => x < .5 ? 2 * x * x : 1 - 2 * (1 - x) * (1 - x),
+	hold: () => 0,
+	back: (x) => {
+		return 1 + 2.70158 * (x - 1) ** 3 + 1.70158 * (x - 1) ** 2;
+	},
+	bounce: bounceOut,
+	elastic: (x) => x <= 0 ? 0 : x >= 1 ? 1 : 2 ** (-10 * x) * Math.sin((x * 10 - .75) * (2 * Math.PI / 3)) + 1
+};
+/** The value of a list of keys `t` ms into an item: the first key before it starts, the last after it ends. */
+function keyValue(keys, t, fallback) {
+	if (!keys || keys.length === 0) return fallback;
+	const sorted = keys.length > 1 && keys.some((k, i) => i > 0 && k.t < keys[i - 1].t) ? [...keys].sort((a, b) => a.t - b.t) : keys;
+	const first = sorted[0];
+	if (t <= first.t) return first.value;
+	const last = sorted[sorted.length - 1];
+	if (t >= last.t) return last.value;
+	let i = 1;
+	while (sorted[i].t < t) i++;
+	const a = sorted[i - 1];
+	const b = sorted[i];
+	const x = (t - a.t) / Math.max(1, b.t - a.t);
+	return a.value + (b.value - a.value) * EASE$1[a.ease ?? "linear"](x);
+}
+/** Whether an item is on at `t`: from its start up to, but not including, its end. A point (an event) is on only at its start. */
+var itemOn = (item, t) => item.length === 0 ? t === item.start : t >= item.start && t < item.start + item.length;
+/**
+* The items that are on at `t`, in drawing order (back to front), skipping hidden rows. What is further up the timeline is
+* in front, as in Premiere: the first row of visuals is on top of the ones below it, and in a row where bars overlap the
+* upper sub-row (`packRows`) is on top of the lower.
+*/
+function activeVisuals(doc, t) {
+	const out = [];
+	for (const track of [...doc.tracks].reverse()) {
+		if (track.kind !== "visual" || track.hidden) continue;
+		const own = doc.items.filter((item) => item.track === track.id);
+		const rows = packRows(own);
+		out.push(...own.filter((item) => !item.disabled && itemOn(item, t)).sort((a, b) => (rows.get(b.id) ?? 0) - (rows.get(a.id) ?? 0)));
+	}
+	return out;
+}
+/** The sound and music items that are on at `t`, skipping muted rows. */
+function activeSounds(doc, t) {
+	const out = [];
+	for (const track of doc.tracks) {
+		if (track.kind !== "audio" || track.muted) continue;
+		for (const item of doc.items) if (item.track === track.id && !item.disabled && itemOn(item, t)) out.push(item);
+	}
+	return out;
+}
+/**
+* Where in its source an item is at `t`, and whether it has run out. `sourceMs` is the length of what plays (the clip, the
+* range, the video); without it a loop cannot wrap, so it plays straight on. Before it starts it shows its first frame.
+*/
+function sourceTime(item, t, sourceMs) {
+	const trim = "trimIn" in item ? item.trimIn ?? 0 : 0;
+	const speed = "speed" in item ? item.speed ?? 1 : 1;
+	const loop = "loop" in item ? item.loop ?? "once" : "once";
+	const elapsed = Math.max(0, t - item.start);
+	if (!sourceMs || sourceMs <= 0) return {
+		time: trim + elapsed * speed,
+		done: false
+	};
+	const length = Math.max(1, sourceMs - trim);
+	if (loop === "loop") return {
+		time: trim + elapsed * speed % length,
+		done: false
+	};
+	if (loop === "fit") return {
+		time: trim + elapsed * (Math.max(1, Math.round(item.length * speed / length)) * length / Math.max(1, item.length)) % length,
+		done: false
+	};
+	const at = elapsed * speed;
+	return {
+		time: trim + Math.min(at, length),
+		done: at >= length && loop === "once"
+	};
+}
+/**
+* An item's place at `t` (x and y in frame widths and heights from the middle; scale and opacity 1 when not keyed). With
+* the `doc`, a text that follows another item is moved by where that item is, and by where the one it follows is, and so
+* on (a loop stops where it comes round).
+*/
+function placeAt(item, t, doc) {
+	const own = ownPlace(item, t);
+	if (!doc || item.type !== "text" || !item.follow) return own;
+	const seen = /* @__PURE__ */ new Set([item.id]);
+	let at = item;
+	while (at && at.type === "text" && at.follow) {
+		const target = doc.items.find((i) => i.id === at.follow);
+		if (!target || seen.has(target.id)) break;
+		seen.add(target.id);
+		const moved = ownPlace(target, t);
+		own.x += moved.x;
+		own.y += moved.y;
+		at = target;
+	}
+	return own;
+}
+var CHANNELS = [
+	"x",
+	"y",
+	"scale",
+	"rotation",
+	"opacity"
+];
+/**
+* Whether an item's keys move it: said so, or (when left unsaid) a value has two keys or more. A lone key is a place, as
+* it was before motion existed. Fixed, the `rest` place holds it still.
+*/
+function isAnimated(transform) {
+	return transform?.animated ?? CHANNELS.some((c) => (transform?.[c]?.length ?? 0) > 1);
+}
+var CHANNEL_REST = {
+	x: 0,
+	y: 0,
+	scale: 1,
+	rotation: 0,
+	opacity: 1
+};
+/** One channel of an item's transform `local` ms into it: its keys when it is animated, its rest place when not. */
+function channelAt(own, channel, local) {
+	const lone = own?.[channel]?.length === 1 ? own[channel][0].value : void 0;
+	const resting = own?.rest?.[channel] ?? lone ?? CHANNEL_REST[channel];
+	return isAnimated(own) ? keyValue(own?.[channel], local, resting) : resting;
+}
+/** What a placeable item's channel stands at on the scene at `t`, without the fades (what a key written there holds). */
+function transformValueAt(item, channel, t) {
+	return channelAt("transform" in item ? item.transform : void 0, channel, t - item.start);
+}
+function ownPlace(item, t) {
+	const own = "transform" in item ? item.transform : void 0;
+	const local = t - item.start;
+	return {
+		x: channelAt(own, "x", local),
+		y: channelAt(own, "y", local),
+		scale: channelAt(own, "scale", local),
+		rotation: channelAt(own, "rotation", local),
+		opacity: channelAt(own, "opacity", local) * fadeGain(item, t)
+	};
+}
+var SLIDE_VECTOR = {
+	left: [-1, 0],
+	right: [1, 0],
+	up: [0, -1],
+	down: [0, 1]
+};
+/**
+* Where an item's slide in or out holds it away from its place at `t`, in frame widths and heights, and how much a
+* zoom holds its size down (add them to what `placeAt` gives to draw it): the whole distance at the start of a slide in and the end of a slide out, none once
+* it has arrived. It is for drawing only; what is keyed and dragged stays the item's own place.
+*/
+function slideOffset(item, t) {
+	const off = {
+		x: 0,
+		y: 0,
+		scale: 1
+	};
+	if (!("slideIn" in item) || !item.slideIn && !item.slideOut) return off;
+	const local = t - item.start;
+	const dist = item.slideDistance ?? .1;
+	const shape = FADE_SHAPES[item.fadeCurve ?? "linear"];
+	const move = (dir, left) => {
+		if (dir === "zoom") {
+			off.scale *= Math.max(0, 1 - left * dist * 2);
+			return;
+		}
+		const [dx, dy] = SLIDE_VECTOR[dir];
+		off.x += dx * left * dist;
+		off.y += dy * left * dist;
+	};
+	const inMs = item.fadeInMs ?? 0;
+	if (item.slideIn && inMs > 0 && local < inMs) move(item.slideIn, 1 - shape(Math.max(0, local / inMs)));
+	const outMs = item.fadeOutMs ?? 0;
+	const toEnd = item.length - local;
+	if (item.slideOut && outMs > 0 && toEnd < outMs) move(item.slideOut, 1 - shape(Math.max(0, toEnd / outMs)));
+	return off;
+}
+/** What is drawn: the item's place with its slide added (`placeAt` stays the place that is keyed and dragged). */
+function shownPlaceAt(item, t, doc) {
+	const place = placeAt(item, t, doc);
+	const slide = slideOffset(item, t);
+	return {
+		...place,
+		x: place.x + slide.x,
+		y: place.y + slide.y,
+		scale: place.scale * slide.scale
+	};
+}
+/** The camera at `t`: the camera moves that are on, the later one over the earlier. Rests at the middle, zoom 1. */
+function cameraAt(doc, t) {
+	let view = {
+		x: 0,
+		y: 0,
+		zoom: 1
+	};
+	for (const track of doc.tracks) {
+		if (track.kind !== "camera") continue;
+		for (const item of doc.items) {
+			if (item.track !== track.id || item.type !== "camera") continue;
+			if (t < item.start) continue;
+			const local = Math.min(t, item.start + item.length) - item.start;
+			view = {
+				x: keyValue(item.x, local, view.x),
+				y: keyValue(item.y, local, view.y),
+				zoom: keyValue(item.zoom, local, view.zoom)
+			};
+		}
+	}
+	return view;
+}
+/** The events that fire when playing from `from` (not included) to `to` (included), in time order. */
+function eventsPassed(doc, from, to) {
+	return doc.items.filter((i) => i.type === "event" && i.start > from && i.start <= to).sort((a, b) => a.start - b.start);
+}
+//#endregion
+export { ANIMATION_REST, DEFAULT_IMAGE_FADE_MS, DUCK_LEVEL, DUCK_RAMP_MS, EASE, ENGINE_API_VERSION, FADE_SHAPES, MAX_JUMPS, MUSIC_END_FADE_MS, TITLE_TAIL_MS, VIDEO_DRIFT_MS, activeSounds, activeVisuals, animationItemTime, applySetOp, applyStageOp, applyStageOps, applyStep, autoplayReadingMs, cameraAt, createAutoplayClock, createEngine, duckFactor, emptyStage, endSceneTime, evaluateCondition, eventsPassed, fadeGain, flattenScenes, imageFades, imageMotions, imageOpacity, imageSlide, initialFlags, interleaveLayers, isAnimated, itemAnimated, itemFrame, itemOn, itemsStartingIn, keyValue, musicAt, parseMarkup, placeAt, sampleAnimation, sampleTrack, sequenceDuration, sequenceEnd, shownPlaceAt, slideOffset, soundGain, soundPan, sourceTime, staysWhenHeld, stripMarkup, transformValueAt, videoGain, videoNeedsSeek, videoTime, visibleImages, visibleVisuals };

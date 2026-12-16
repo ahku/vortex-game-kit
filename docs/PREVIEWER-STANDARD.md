@@ -223,8 +223,22 @@ preserve these explicit values when writing map data, and must not persist resol
 Map width/height and picture dimensions use the game's world/map units, independent of image pixels and editor
 snap-grid spacing. Source-grid margin/spacing and frame rectangles remain image pixels.
 
-A game declaring `animation` accepts a resolved uniform spritesheet definition on each picture:
-`{ columns, rows, margin, spacing, firstFrame, frameCount, fps, playback, randomStart?, animated? }`. Rows/columns are integers 1–256,
+The optional layer descriptor list `graphics` declares which graphics a game draws: `sheet` for uniform grid
+spritesheets, `sliced` for sprite atlases, and `frames` for standalone Frame animations. With no list, declaring
+`animation` in `pictureFields` implies grid sheets only. An explicit empty list declares no support for these
+graphics.
+
+Grid sheets and atlases use the picture's `animation` field:
+`{ columns, rows, margin, spacing, firstFrame, frameCount, fps, playback, randomStart?, animated?, slices?, sliceNames? }`.
+An atlas lists up to 256 cel boxes `[x, y, width, height]` in whole source pixels. It has one row, one column per cel,
+zero margin and spacing, and `animated: false`. Use `firstFrame` to choose a cel and its rectangle for cropping and
+sizing. Optional `sliceNames` are labels aligned by index with `slices` and do not affect rendering.
+
+For `frames`, the picture's `src` identifies a `vortex-frame-animation` asset. Resolve the file and its frame
+images together. The picture's size scales the animation canvas and an explicit `anchor` overrides the file's
+origin divided by its canvas size. Use the animation's playback mode, durations, and random start.
+
+For grid sheets, rows and columns are integers 1–256,
 with at most 4,096 cells. Margin/spacing are integer source pixels 0–4,096. Frames are zero-based, read left-to-right
 then top-to-bottom; firstFrame is nonnegative, frameCount is 1–4,096 and their sum must fit the grid. FPS is finite,
 0.1–120. Playback is `loop`, `once` (hold the last frame), or `ping-pong` (do not double the endpoints).

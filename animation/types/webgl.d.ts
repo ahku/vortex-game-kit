@@ -73,6 +73,13 @@ export type CanvasBox = {
     width: number;
     height: number;
 };
+/**
+ * A box on the target canvas as GL's pixels (rows from the bottom) on a canvas `c` that holds the drawing's `box` in its
+ * top left corner, cut to `box`.
+ */
+export declare function glBox(own: CanvasBox, c: {
+    height: number;
+}, box: CanvasBox): CanvasBox;
 type Canvas = HTMLCanvasElement | OffscreenCanvas;
 export declare class LitRenderer {
     readonly canvas: Canvas;
@@ -95,6 +102,8 @@ export declare class LitRenderer {
     private values;
     private bound;
     private unit;
+    /** The copy of what is drawn that Lighten and Darken read (unit 2), as big as the canvas. */
+    private dst;
     private wraps;
     private blendKey;
     private constructor();
@@ -140,7 +149,8 @@ export declare class LitRenderer {
     /**
      * Lays a blended run's texture over what is drawn, with its blend and opacity (colors premultiplied), through the
      * same shader at full glow (its colors as they are). Multiply is the full sum, `s·d + d·(1 − sa) + s·(1 − da)`, in
-     * two passes, so over nothing it shows as it is, as Canvas2D's multiply does.
+     * two passes, so over nothing it shows as it is, as Canvas2D's multiply does. Destination-dependent modes read a copy of what
+     * is drawn (`readDst`, made first by the caller).
      */
     private drawLayer;
     /**
@@ -150,6 +160,11 @@ export declare class LitRenderer {
      * renderer's own time.)
      */
     private upload;
+    /**
+     * Copies what the bound framebuffer holds in `region` (GL's pixels, rows from the bottom) onto unit 2, where Lighten
+     * and Darken read it at the same place. Unit 0 is left active, so a picture uploaded next does not take its place.
+     */
+    private readDst;
     /** Binds `texture` on `unit` with its edges wrapped as asked, skipping what is already so. */
     private useTexture;
     private bind;
@@ -158,7 +173,8 @@ export declare class LitRenderer {
     /**
      * The blend function for an item inside its run (colors are premultiplied). Add adds; Screen adds what is left to
      * light; Multiply darkens what is under it, where something is (over nothing it is lost, as a run is cleared clear;
-     * only a blend inside a blended group meets that).
+     * only a blend inside a blended group meets that). Destination-dependent modes are worked out in the shader from a copy of
+     * what is under them, and replace it.
      */
     private blendFor;
     private drawItem;

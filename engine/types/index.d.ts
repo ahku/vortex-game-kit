@@ -7,3 +7,5 @@ export * from './sequence';
 export * from './animation';
 export * from './autoplay';
 export * from './scenes';
+export * from './sceneDoc';
+export * from './sceneAudio';

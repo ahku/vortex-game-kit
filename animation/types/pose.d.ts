@@ -87,6 +87,14 @@ export interface NodePose {
     matrix: Matrix;
     /** Sprite nodes playing a frame list (the clip's, else their own): which frame of it shows. */
     frame?: number;
+    /**
+     * A Sprite playing a spritesheet the pose could not read (no `sheetOf`), with a Frame key in effect: the key's frame
+     * (cells after the sheet's first) and, for a Play key, ms since it. The renderer picks the cell (`keyedSheetCell`).
+     */
+    frameKey?: {
+        frame: number;
+        since?: number;
+    };
     /** Sprite nodes playing a frame list: the picture that frame shows, and the cell when it is one of a sheet. */
     picture?: SpritePicture;
     /**
@@ -228,8 +236,7 @@ export declare function sampleState(doc: AnimationDoc, play: StatePlay, extra?: 
 /** The state to go to now: the state's `next` once its clip has played to its end, else the state it is in. */
 export declare function nextState(doc: AnimationDoc, state: string, time: number): string;
 /**
- * The order nodes are drawn in at a pose, as indexes into the pose: the layer list's order (parents before their
- * children, depth first), each parent's children moved by their keyed draw order. Without keyed order it is the pose's
- * own order.
+ * The order nodes are drawn in at a pose, as indexes into the pose. Defaults to hierarchy order with
+ * sibling keys, and uses the custom artwork stack where one is authored.
  */
 export declare function drawOrderOf(doc: AnimationDoc, pose: Pose): number[];

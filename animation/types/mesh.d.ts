@@ -53,3 +53,13 @@ export declare const MESH_TRIANGLES_WARN = 300;
  * is visible.
  */
 export declare function meshFromAlpha(rgba: ArrayLike<number>, width: number, height: number, target?: number): AnimMesh | null;
+/**
+ * A simple mesh: four points, one in each corner of the picture, and two triangles, as Spine starts a mesh. Points are
+ * then moved, added (double-click) and removed by hand, for a few well-placed points instead of a traced grid.
+ */
+export declare function meshBox(): AnimMesh;
+/**
+ * Resets a picture's mesh to the simple mesh (four corners), as Spine's Reset does: its weights and every clip's bend
+ * keys for it go, as they no longer fit its points. Null for a layer without a mesh.
+ */
+export declare function resetMesh(doc: AnimationDoc, id: string): AnimationDoc | null;

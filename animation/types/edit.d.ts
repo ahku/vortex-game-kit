@@ -1,4 +1,4 @@
-import { type AnimationDoc, type AnimBlend, type AnimNode, type AnimSpriteSheet } from '../../schema/types/index';
+import { type AnimationDoc, type AnimBlend, type AnimNode, type AnimSpriteSheet, type ShapeForm } from '../../schema/types/index';
 import type { Matrix } from './matrix';
 export declare const isNodeId: (value: string) => boolean;
 /** The fields the inspector edits on any node. `undefined` takes a field away, back to its default. */
@@ -20,6 +20,9 @@ export type NodePatch = Partial<Pick<AnimNode, 'x' | 'y' | 'rotation' | 'scale' 
     spriteLengths?: Record<string, number>;
     length?: number;
     color?: string | undefined;
+    /** A shape layer's fill color and form (plan 035, "Shapes for masks"); never animated. */
+    fill?: string | undefined;
+    form?: ShapeForm;
     /** Blend, on a picture, sprite, group or nested animation (plan 035, "Effects"). Left out: Normal. */
     blend?: Exclude<AnimBlend, 'normal'> | undefined;
     /** Soft and motion blur, on the same layers (plan 035, "Effects"). Left out: none. */
