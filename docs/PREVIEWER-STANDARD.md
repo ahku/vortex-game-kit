@@ -293,8 +293,11 @@ not overlap the stage or pictures paths. `kinds` is the game's list of `{ value,
 `id`, `kind` and ordered `points: [{ x, y }]` in stage/world units; either winding is accepted. Other row and map
 fields must survive edits unchanged. An absent list means no terrain; a malformed list must never be replaced silently.
 
-`constraints` declares `minPoints`, `maxPoints`, `convex: true`, `withinStage` (boolean), `grid` (positive snap step),
-`maxShapes`, and optional hard `minEdge`. Grid is an editor snap preference, not a validity requirement. Games whose
+`constraints` declares `minPoints`, `maxPoints`, `convex` (boolean), `withinStage` (boolean), `grid` (positive snap step),
+`maxShapes`, and optional hard `minEdge`. `convex: true` keeps every corner turning the same way; `convex: false` accepts any
+simple polygon (edges that do not cross, no repeated corner), so an area may have dents. Only terrain and regions may
+declare `convex: false`, because they are tested for what is inside them and never collided with; collision walls,
+sections and rectangular collections must declare `true`, and a descriptor that says otherwise is refused. Grid is an editor snap preference, not a validity requirement. Games whose
 short edges are advice omit `minEdge`; game validation remains authoritative for advice and gameplay. Terrain areas
 may overlap. An absent terrain descriptor leaves existing picture-only editing unchanged. Older v1 readers ignore
 this optional addition; no protocol or map-schema version changes. Collision-wall declarations reuse the geometry tools through a separate optional declaration below.

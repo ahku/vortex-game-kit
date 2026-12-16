@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.23.0
+
+- **Terrain and regions can be free-form.** `ShapeEditorConstraints.convex` is now a boolean in the layer editor
+  description. `convex: false` lets an author draw any simple polygon (dents allowed, edges may not cross), with the
+  game's own `maxPoints` (up to 100). Only `terrain` and `regions` may declare it: they are tested for what is inside
+  them, never collided with. Collision walls, sections and rectangular collections still need `convex: true` and a
+  descriptor that declares `false` for them is refused. Every existing descriptor says `true` and reads as before; a
+  Studio built against 0.22 refuses a descriptor that declares `false`, so a game raises its kit version first. No
+  protocol or map-schema version changes.
+
 ## 0.22.2
 
 - **The story player mounts again in a game** (built from the Studio at v0.23.5). Since 0.21.0 the player failed to mount

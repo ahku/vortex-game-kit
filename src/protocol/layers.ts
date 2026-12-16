@@ -50,11 +50,16 @@ export interface LayerField {
   default?: number | string | boolean;
 }
 
-/** Geometry limits declared by the game, in stage/world units. Grid is a suggested snap step, never mandatory. */
+/**
+ * Geometry limits declared by the game, in stage/world units. Grid is a suggested snap step, never mandatory.
+ * `convex: true` keeps every corner turning the same way (walls, sections, platforms: things a body collides with).
+ * `convex: false` accepts any simple polygon, one whose edges do not cross or repeat a corner. Only terrain areas and
+ * regions may declare it, because those are tested for what is inside them, never collided with.
+ */
 export interface ShapeEditorConstraints {
   minPoints: number;
   maxPoints: number;
-  convex: true;
+  convex: boolean;
   withinStage: boolean;
   grid: number;
   /** Hard minimum; omit when short edges are advice only. */
@@ -164,7 +169,7 @@ function shapeConstraintsOf(value: unknown): ShapeEditorConstraints | undefined 
     !integer(value.maxPoints) ||
     value.maxPoints < value.minPoints ||
     value.maxPoints > 100 ||
-    value.convex !== true ||
+    typeof value.convex !== 'boolean' ||
     typeof value.withinStage !== 'boolean' ||
     !positive(value.grid) ||
     !integer(value.maxShapes) ||
@@ -174,7 +179,7 @@ function shapeConstraintsOf(value: unknown): ShapeEditorConstraints | undefined 
   return {
     minPoints: value.minPoints,
     maxPoints: value.maxPoints,
-    convex: true,
+    convex: value.convex,
     withinStage: value.withinStage,
     grid: value.grid,
     maxShapes: value.maxShapes,
@@ -184,6 +189,11 @@ function shapeConstraintsOf(value: unknown): ShapeEditorConstraints | undefined 
 
 /** Reads the parsed JSON of a descriptor. Unknown fields are ignored; anything wrong is listed. */
 export function readLayerEditor(data: unknown): LayerEditorReadResult {
+  return readLayerEditorWith(data, false);
+}
+
+/** `freeShapes` lets the `collisions` slot carry a free-form list (regions); walls, sections and platforms stay convex. */
+function readLayerEditorWith(data: unknown, freeShapes: boolean): LayerEditorReadResult {
   if (!isObject(data))
     return {
       ok: false,
@@ -276,7 +286,7 @@ export function readLayerEditor(data: unknown): LayerEditorReadResult {
       )
         errors.push('"terrain.kinds" must be 1 to 100 different { value, label } pairs.');
       if (!shapeConstraintsOf(c))
-        errors.push('"terrain.constraints" needs convex geometry limits, a positive grid and a shape count.');
+        errors.push('"terrain.constraints" needs geometry limits (with convex true or false), a positive grid and a shape count.');
       // Keep only declared fields, as with the picture descriptor.
       if (!errors.length && isObject(c))
         terrain = {
@@ -305,7 +315,9 @@ export function readLayerEditor(data: unknown): LayerEditorReadResult {
         typeof v === 'boolean' ||
         (typeof v === 'string' && v.length <= 1000) ||
         (typeof v === 'number' && Number.isFinite(v));
-      if (!constraints) errors.push('"collisions.constraints" needs convex geometry limits.');
+      if (!constraints) errors.push('"collisions.constraints" needs geometry limits.');
+      else if (!constraints.convex && !freeShapes)
+        errors.push('"collisions.constraints.convex" must be true: walls, sections and platforms are convex.');
       if (
         !Array.isArray(presets) ||
         !presets.length ||
@@ -370,7 +382,7 @@ export function readLayerEditor(data: unknown): LayerEditorReadResult {
 
   let regions: CollisionEditorDescriptor | undefined;
   if (data.regions !== undefined) {
-    const checked = readLayerEditor({version:data.version, stage:data.stage, pictures:data.pictures, bands:data.bands, defaultBand:data.defaultBand, collisions:data.regions});
+    const checked = readLayerEditorWith({version:data.version, stage:data.stage, pictures:data.pictures, bands:data.bands, defaultBand:data.defaultBand, collisions:data.regions}, true);
     if (!checked.ok || !checked.descriptor.collisions) errors.push('Invalid regions descriptor.');
     else regions=checked.descriptor.collisions;
   }
