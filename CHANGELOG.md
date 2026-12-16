@@ -9,6 +9,17 @@
   descriptor that declares `false` for them is refused. Every existing descriptor says `true` and reads as before; a
   Studio built against 0.22 refuses a descriptor that declares `false`, so a game raises its kit version first. No
   protocol or map-schema version changes.
+- **A game can say which graphics it draws.** The layer editor description has a new optional list `graphics`:
+  `sheet` (uniform grid spritesheets), `sliced` (sprite atlases) and `frames` (standalone Frame animations). Without the
+  list, `animation` in `pictureFields` still means grid sheets only, and an explicit empty list means none of them. An
+  atlas picture lists up to 256 cel boxes `[x, y, width, height]` in whole source pixels in `animation.slices`, with
+  optional `sliceNames`; for `frames` the picture's `src` is a `vortex-frame-animation` file. Unknown kinds are refused
+  and a game that declares nothing reads as before. See `docs/PREVIEWER-STANDARD.md`.
+- **Player, engine, schema and animation synced from Studio v0.33.0** (they were from 0.27.0). Animation clips can key
+  which frame a Frames layer shows (`tracks[layerId].frame`, a list of `{ t, frame, play? }`), and a Frames layer playing a
+  spritesheet can hold its start frame with `sheet.animated: false`. A runtime that does not know Frame keys plays the
+  layer as if it had none. Both are described in `docs/START-HERE.md`. `PLAYER_CONTRACT` stays 1, and stories play as
+  before.
 
 ## 0.22.2
 
