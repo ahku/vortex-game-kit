@@ -235,6 +235,11 @@ The game is the **host**: it owns the engine, the audio and the page. The player
 reader's clicks. A story's game events (a battle, a puzzle) are skipped on their default result when the host does not
 claim them, so any story plays to its end with no gameplay.
 
+**Character variants.** Published story bundles contain complete characters. Studio resolves library and story-local
+variants before publishing, so a child and adult can have separate IDs while sharing names or color. Their portraits
+are already chosen as a complete unit. Use each character's ID and fields as usual; the game does not implement
+inheritance or interpret author-only `variantOf`, group, label or note fields. This keeps the player contract unchanged.
+
 ```ts
 import { createEngine } from 'vortex-game-kit/engine';
 import { ExportBundleSchema } from 'vortex-game-kit/schema';
