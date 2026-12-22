@@ -79,3 +79,11 @@ Unset `VGK_DEV` and the game uses the version in its `package.json`. Do not comm
   stamp disagree.
 - A `next` version is never the one a game's `package.json` pins in a commit that ships. Ship `latest`.
 - The kit's own tests do not test the player's look; the lists above do. Say what you did not test.
+
+## Portrait lighting compatibility
+
+The Studio 0.44.0 player/runtime in kit 0.25.0 accepts optional image adjustments on `light` and `show` operations
+and a story-local `settings.lightingPresets` recipe library. Recipes are authoring conveniences: application copies
+values to a specific portrait from a specific step; there are no live preset bindings or scene-wide lighting changes.
+`PLAYER_CONTRACT` remains 1. When updating a game, test two portraits with different lighting, step progression,
+expression changes and snapshot restore against the packed or published kit, not an older installed runtime.

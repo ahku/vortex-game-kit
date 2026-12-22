@@ -6,6 +6,13 @@ export declare const TextPositionSchema: z.ZodEnum<{
     bottom: "bottom";
 }>;
 export declare const LINE_MODES: readonly ["bubble", "face-box", "box"];
+/** Where the speaker's dialog portrait sits when a face box shows: inside the box or larger beside it. */
+export declare const FACE_PLACEMENTS: readonly ["inside", "outside"];
+export declare const FacePlacementSchema: z.ZodEnum<{
+    inside: "inside";
+    outside: "outside";
+}>;
+export type FacePlacement = z.infer<typeof FacePlacementSchema>;
 export declare const NARRATION_MODES: readonly ["standard", "long"];
 /**
  * How a line's box and a stage portrait that is arriving on it are timed: the portrait comes first and the box
@@ -37,6 +44,10 @@ export declare const LinePresentationSchema: z.ZodObject<{
     position: z.ZodOptional<z.ZodEnum<{
         top: "top";
         bottom: "bottom";
+    }>>;
+    facePlacement: z.ZodOptional<z.ZodEnum<{
+        inside: "inside";
+        outside: "outside";
     }>>;
     enter: z.ZodOptional<z.ZodEnum<{
         "portrait-short": "portrait-short";
@@ -77,6 +88,10 @@ export declare const PresentationDefaultsSchema: z.ZodObject<{
         position: z.ZodOptional<z.ZodEnum<{
             top: "top";
             bottom: "bottom";
+        }>>;
+        facePlacement: z.ZodOptional<z.ZodEnum<{
+            inside: "inside";
+            outside: "outside";
         }>>;
         enter: z.ZodOptional<z.ZodEnum<{
             "portrait-short": "portrait-short";
@@ -142,6 +157,7 @@ export type PresentedTextStep = {
 export type NewLinePresentation = {
     mode?: ResolvedLinePresentation['mode'] | 'auto';
     position: ResolvedLinePresentation['position'];
+    facePlacement?: ResolvedLinePresentation['facePlacement'];
 };
 /** A new step snapshots applicable selected-step settings; other creation keeps following story defaults. */
 export declare function presentationForNewStep(type: 'line', source?: PresentedTextStep, defaults?: PresentationDefaults): NewLinePresentation | undefined;

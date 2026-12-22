@@ -1,4 +1,27 @@
 import { z } from "zod";
+//#region \0rolldown/runtime.js
+var __create = Object.create;
+var __defProp = Object.defineProperty;
+var __getOwnPropDesc = Object.getOwnPropertyDescriptor;
+var __getOwnPropNames = Object.getOwnPropertyNames;
+var __getProtoOf = Object.getPrototypeOf;
+var __hasOwnProp = Object.prototype.hasOwnProperty;
+var __commonJSMin = (cb, mod) => () => (mod || (cb((mod = { exports: {} }).exports, mod), cb = null), mod.exports);
+var __copyProps = (to, from, except, desc) => {
+	if (from && typeof from === "object" || typeof from === "function") for (var keys = __getOwnPropNames(from), i = 0, n = keys.length, key; i < n; i++) {
+		key = keys[i];
+		if (!__hasOwnProp.call(to, key) && key !== except) __defProp(to, key, {
+			get: ((k) => from[k]).bind(null, key),
+			enumerable: !(desc = __getOwnPropDesc(from, key)) || desc.enumerable
+		});
+	}
+	return to;
+};
+var __toESM = (mod, isNodeMode, target) => (target = mod != null ? __create(__getProtoOf(mod)) : {}, __copyProps(isNodeMode || !mod || !mod.__esModule || !__hasOwnProp.call(mod, "default") ? __defProp(target, "default", {
+	value: mod,
+	enumerable: true
+}) : target, mod));
+//#endregion
 //#region ../schema/src/common.ts
 /** Current story/strings/collection format version. Bump with a migration in migrate.ts. */
 var SCHEMA_VERSION = 1;
@@ -437,134 +460,6 @@ var PORTRAIT_POSITIONS = [
 ];
 var DEFAULT_PORTRAIT_POSITION = "left";
 //#endregion
-//#region ../schema/src/stage.ts
-/** Scene mood presets, taken from the prototype editors. */
-var TONE_MOODS = [
-	"dawn",
-	"day",
-	"dusk",
-	"night",
-	"storm",
-	"dream"
-];
-var ToneMood = z.enum(TONE_MOODS);
-/**
-* How a new background replaces the old one. `fade` is the cross-fade (the default, so older stories do not change),
-* `cut` swaps at once and `blur` dissolves through a soft focus. Only the background follows the style.
-*/
-var BG_STYLES = [
-	"fade",
-	"cut",
-	"blur"
-];
-var BgStyleSchema = z.enum(BG_STYLES);
-/**
-* A stage operation changes what is on screen. The engine folds these over the steps to compute the
-* stage at any step, so save/load, skip and "preview from here" all work from one mechanism.
-* Things stay on stage until changed or removed.
-*/
-/** A brightness multiplier. 1 is the picture as drawn; the bounds keep a picture from going black or burning out. */
-var BRIGHTNESS_MIN = .25;
-var BRIGHTNESS_MAX = 2;
-var Brightness = z.number().min(BRIGHTNESS_MIN).max(2);
-var StageOpSchema = z.discriminatedUnion("op", [
-	z.strictObject({
-		op: z.literal("bg"),
-		asset: AssetRef,
-		fadeMs: DurationMs.optional(),
-		style: BgStyleSchema.optional()
-	}),
-	z.strictObject({
-		op: z.literal("music"),
-		asset: AssetRef.nullable(),
-		fadeMs: DurationMs.optional(),
-		volume: Unit.optional()
-	}),
-	z.strictObject({
-		op: z.literal("sfx"),
-		asset: AssetRef,
-		volume: Unit.optional()
-	}),
-	z.strictObject({
-		op: z.literal("enter"),
-		who: Id,
-		slot: Slot.optional(),
-		pos: Pos.optional(),
-		expr: z.string().max(64).optional(),
-		/** When the position is taken: leave the one there (`share`) or send them off (default). */
-		share: z.boolean().optional(),
-		/** Mirror this placement, on top of the picture's own mirror. */
-		flip: z.boolean().optional(),
-		/** Keep the portrait behind or in front of the others; absent is automatic (the speaker in front). */
-		layer: PortraitLayerSchema.optional(),
-		/** How the portrait arrives; absent follows the story. */
-		animation: PortraitAnimationSchema.optional(),
-		fadeMs: DurationMs.optional()
-	}),
-	z.strictObject({
-		op: z.literal("exit"),
-		who: Id,
-		/** How the portrait leaves; absent follows the story. */
-		animation: PortraitAnimationSchema.optional(),
-		fadeMs: DurationMs.optional()
-	}),
-	z.strictObject({
-		op: z.literal("expr"),
-		who: Id,
-		expr: z.string().max(64)
-	}),
-	z.strictObject({
-		op: z.literal("show"),
-		id: Id,
-		asset: AssetRef,
-		slot: Slot.optional(),
-		pos: Pos.optional(),
-		layer: z.enum(["back", "front"]).optional(),
-		fadeMs: DurationMs.optional()
-	}),
-	z.strictObject({
-		op: z.literal("hide"),
-		id: Id,
-		fadeMs: DurationMs.optional()
-	}),
-	z.strictObject({
-		op: z.literal("effect"),
-		name: EffectName,
-		...effectSettingsShape
-	}),
-	z.strictObject({
-		op: z.literal("tone"),
-		mood: ToneMood,
-		fadeMs: DurationMs.optional()
-	}),
-	z.strictObject({
-		op: z.literal("dim"),
-		amount: Unit
-	}),
-	z.strictObject({
-		op: z.literal("backdrop"),
-		brightness: Brightness.optional(),
-		blur: Unit.optional()
-	}),
-	z.strictObject({
-		op: z.literal("light"),
-		who: Id,
-		brightness: Brightness
-	}),
-	z.strictObject({
-		op: z.literal("clear"),
-		what: z.enum([
-			"portraits",
-			"objects",
-			"all"
-		]),
-		/** How the portraits leave; absent follows the story. */
-		animation: PortraitAnimationSchema.optional(),
-		/** `before`: the portraits leave first and the step's text shows after. Absent (`with`): both happen together. */
-		when: z.enum(["with", "before"]).optional()
-	})
-]);
-//#endregion
 //#region ../schema/src/sequence.ts
 var Time$1 = DurationMs;
 var Position = z.union([Slot, Pos]);
@@ -848,6 +743,204 @@ var SequenceSchema = z.strictObject({
 });
 var SequenceIdSchema = Id;
 //#endregion
+//#region ../schema/src/stage.ts
+/** Scene mood presets, taken from the prototype editors. */
+var TONE_MOODS = [
+	"dawn",
+	"day",
+	"dusk",
+	"night",
+	"storm",
+	"dream"
+];
+var ToneMood = z.enum(TONE_MOODS);
+/**
+* How a new background replaces the old one. `fade` is the cross-fade (the default, so older stories do not change),
+* `cut` swaps at once and `blur` dissolves through a soft focus. Only the background follows the style.
+*/
+var BG_STYLES = [
+	"fade",
+	"cut",
+	"blur"
+];
+var BgStyleSchema = z.enum(BG_STYLES);
+/**
+* A stage operation changes what is on screen. The engine folds these over the steps to compute the
+* stage at any step, so save/load, skip and "preview from here" all work from one mechanism.
+* Things stay on stage until changed or removed.
+*/
+/** A brightness multiplier. 1 is the picture as drawn; the bounds keep a picture from going black or burning out. */
+var BRIGHTNESS_MIN = .25;
+var BRIGHTNESS_MAX = 2;
+var Brightness = z.number().min(BRIGHTNESS_MIN).max(2);
+/**
+* A frame of the author's own size and shape for a shown object. `width` and `height` are shares of the stage's width
+* and height, so the frame can be any shape. `fit` is how the picture fills it: `contain` shows all of it (with empty
+* space where the shapes differ), `cover` fills the frame and crops what overflows, `stretch` squeezes or stretches the
+* picture to the frame's shape. `focus` is the part that stays in view (cover) or where the picture rests (contain).
+* Absent (older stories): the picture's own shape, sized by `pos.scale`, as if contained.
+*/
+var ObjectFrameSchema = z.strictObject({
+	fit: z.enum([
+		"contain",
+		"cover",
+		"stretch"
+	]),
+	width: z.number().min(.02).max(2),
+	height: z.number().min(.02).max(2),
+	focus: ImageFocusSchema.optional()
+});
+/** How a shown object is dressed: a drop shadow, or a border like the dialog box's. Absent: plain. */
+var OBJECT_STYLES = ["shadow", "border"];
+var ObjectStyleSchema = z.enum(OBJECT_STYLES);
+/**
+* Shared picture settings: brightness, contrast and saturation are multipliers (neutral 1). Temperature is relative
+* cool/warm color balance (neutral 0). Neutral values can be omitted. Alpha, borders and shadows are unchanged.
+*/
+var OBJECT_ADJUST_RANGE = {
+	brightness: {
+		min: BRIGHTNESS_MIN,
+		max: 2
+	},
+	contrast: {
+		min: .25,
+		max: 2
+	},
+	saturation: {
+		min: 0,
+		max: 2
+	},
+	temperature: {
+		min: -1,
+		max: 1
+	}
+};
+var OBJECT_ADJUSTS = [
+	"brightness",
+	"contrast",
+	"saturation",
+	"temperature"
+];
+var ObjectAdjustSchema = z.strictObject({
+	/** Relative color warmth, not Kelvin: negative is cool, positive is warm, zero is neutral. */
+	temperature: z.number().min(-1).max(1).optional(),
+	brightness: z.number().min(OBJECT_ADJUST_RANGE.brightness.min).max(OBJECT_ADJUST_RANGE.brightness.max).optional(),
+	contrast: z.number().min(OBJECT_ADJUST_RANGE.contrast.min).max(OBJECT_ADJUST_RANGE.contrast.max).optional(),
+	saturation: z.number().min(OBJECT_ADJUST_RANGE.saturation.min).max(OBJECT_ADJUST_RANGE.saturation.max).optional()
+});
+/** Shared image color controls. Object names remain aliases for existing consumers. */
+var ImageAdjustSchema = ObjectAdjustSchema;
+var IMAGE_ADJUST_RANGE = OBJECT_ADJUST_RANGE;
+var IMAGE_ADJUSTS = OBJECT_ADJUSTS;
+var StageOpSchema = z.discriminatedUnion("op", [
+	z.strictObject({
+		op: z.literal("bg"),
+		asset: AssetRef,
+		fadeMs: DurationMs.optional(),
+		style: BgStyleSchema.optional()
+	}),
+	z.strictObject({
+		op: z.literal("music"),
+		asset: AssetRef.nullable(),
+		fadeMs: DurationMs.optional(),
+		volume: Unit.optional()
+	}),
+	z.strictObject({
+		op: z.literal("sfx"),
+		asset: AssetRef,
+		volume: Unit.optional()
+	}),
+	z.strictObject({
+		op: z.literal("enter"),
+		who: Id,
+		slot: Slot.optional(),
+		pos: Pos.optional(),
+		expr: z.string().max(64).optional(),
+		/** When the position is taken: leave the one there (`share`) or send them off (default). */
+		share: z.boolean().optional(),
+		/** Mirror this placement, on top of the picture's own mirror. */
+		flip: z.boolean().optional(),
+		/** Keep the portrait behind or in front of the others; absent is automatic (the speaker in front). */
+		layer: PortraitLayerSchema.optional(),
+		/** How the portrait arrives; absent follows the story. */
+		animation: PortraitAnimationSchema.optional(),
+		fadeMs: DurationMs.optional()
+	}),
+	z.strictObject({
+		op: z.literal("exit"),
+		who: Id,
+		/** How the portrait leaves; absent follows the story. */
+		animation: PortraitAnimationSchema.optional(),
+		fadeMs: DurationMs.optional()
+	}),
+	z.strictObject({
+		op: z.literal("expr"),
+		who: Id,
+		expr: z.string().max(64)
+	}),
+	z.strictObject({
+		op: z.literal("show"),
+		id: Id,
+		asset: AssetRef,
+		slot: Slot.optional(),
+		pos: Pos.optional(),
+		layer: z.enum(["back", "front"]).optional(),
+		/** A frame of its own size and how the picture fits it; absent sizes the object by its picture (auto). */
+		frame: ObjectFrameSchema.optional(),
+		/** A shadow or a border (like the dialog's); absent is plain. */
+		style: ObjectStyleSchema.optional(),
+		/** Shared image color settings; absent is as drawn. */
+		adjust: ObjectAdjustSchema.optional(),
+		/** The picture mirrored left to right and/or top to bottom (inside its frame); absent is as drawn. */
+		flipX: z.literal(true).optional(),
+		flipY: z.literal(true).optional(),
+		fadeMs: DurationMs.optional()
+	}),
+	z.strictObject({
+		op: z.literal("hide"),
+		id: Id,
+		fadeMs: DurationMs.optional()
+	}),
+	z.strictObject({
+		op: z.literal("effect"),
+		name: EffectName,
+		...effectSettingsShape
+	}),
+	z.strictObject({
+		op: z.literal("tone"),
+		mood: ToneMood,
+		fadeMs: DurationMs.optional()
+	}),
+	z.strictObject({
+		op: z.literal("dim"),
+		amount: Unit
+	}),
+	z.strictObject({
+		op: z.literal("backdrop"),
+		brightness: Brightness.optional(),
+		blur: Unit.optional()
+	}),
+	z.strictObject({
+		op: z.literal("light"),
+		who: Id,
+		brightness: Brightness,
+		/** Shared picture adjustments; brightness stays in the legacy field above. */
+		adjust: ObjectAdjustSchema.omit({ brightness: true }).optional()
+	}),
+	z.strictObject({
+		op: z.literal("clear"),
+		what: z.enum([
+			"portraits",
+			"objects",
+			"all"
+		]),
+		/** How the portraits leave; absent follows the story. */
+		animation: PortraitAnimationSchema.optional(),
+		/** `before`: the portraits leave first and the step's text shows after. Absent (`with`): both happen together. */
+		when: z.enum(["with", "before"]).optional()
+	})
+]);
+//#endregion
 //#region ../schema/src/playback.ts
 /** Scene defaults and individual text-step overrides. Unset values inherit. */
 var DialogPlaybackSchema = z.strictObject({
@@ -892,6 +985,9 @@ var LINE_MODES = [
 	"face-box",
 	"box"
 ];
+/** Where the speaker's dialog portrait sits when a face box shows: inside the box or larger beside it. */
+var FACE_PLACEMENTS = ["inside", "outside"];
+var FacePlacementSchema = z.enum(FACE_PLACEMENTS);
 var NARRATION_MODES = ["standard", "long"];
 /**
 * How a line's box and a stage portrait that is arriving on it are timed: the portrait comes first and the box
@@ -917,6 +1013,8 @@ var LinePresentationSchema = z.strictObject({
 	mode: z.enum([...LINE_MODES, "auto"]).optional(),
 	/** Retained while in bubble mode, but only used by fixed boxes. */
 	position: TextPositionSchema.optional(),
+	/** Where the dialog portrait sits on a face box: inside the box or beside it. Retained while not in face-box mode. */
+	facePlacement: FacePlacementSchema.optional(),
 	/** Timing between the box and a stage portrait arriving on this line. Absent follows the story. */
 	enter: LineEntranceSchema.optional()
 });
@@ -935,6 +1033,7 @@ var PresentationDefaultsSchema = z.strictObject({
 var DEFAULT_LINE_PRESENTATION = {
 	mode: "face-box",
 	position: "bottom",
+	facePlacement: "inside",
 	enter: "portrait-short"
 };
 var DEFAULT_NARRATION_PRESENTATION = {
@@ -958,6 +1057,7 @@ function resolveLinePresentation(own, defaults, context) {
 	return {
 		mode: lineModeIsAutomatic(own, defaults) ? automaticLineMode(context?.stagePortrait) : own?.mode ?? defaults?.line?.mode,
 		position: own?.position ?? defaults?.line?.position ?? DEFAULT_LINE_PRESENTATION.position,
+		facePlacement: own?.facePlacement ?? defaults?.line?.facePlacement ?? DEFAULT_LINE_PRESENTATION.facePlacement,
 		enter: own?.enter ?? defaults?.line?.enter ?? DEFAULT_LINE_PRESENTATION.enter
 	};
 }
@@ -982,9 +1082,11 @@ function presentationForNewStep(type, source, defaults) {
 	if (type === "line") {
 		const fixed = (own, { position }) => {
 			const mode = own?.mode ?? defaults?.line?.mode;
+			const facePlacement = own?.facePlacement ?? defaults?.line?.facePlacement;
 			return {
 				...mode ? { mode } : {},
-				position
+				position,
+				...facePlacement ? { facePlacement } : {}
 			};
 		};
 		if (source.type === "line") return fixed(source.presentation, resolveLinePresentation(source.presentation, defaults));
@@ -1452,6 +1554,10 @@ var CharacterFitSchema = z.strictObject({
 */
 var CharacterSchema = z.strictObject({
 	id: Id,
+	/** Author-only parent identity. Resolve stored variants before handing characters to consumers. */
+	variantOf: Id.optional(),
+	/** Author-only character folder; not inherited from a variant's parent. */
+	group: z.string().min(1).max(64).optional(),
 	/** Experimental name badge variant; absent follows the story's name-tag styling. */
 	speakerBadge: SpeakerBadgeSchema.optional(),
 	/** Display name per language. */
@@ -1500,6 +1606,15 @@ var CharacterSchema = z.strictObject({
 	/** Expression name -> how its stage picture sits, for art whose proportions differ from the usual. */
 	fits: z.record(z.string().max(64), CharacterFitSchema).optional()
 });
+/**
+* Storage keeps variants sparse. In particular, do not default their expressions to an empty map: absence inherits
+* the parent's entire portrait unit, whereas an explicit empty map replaces it with no portraits.
+*/
+var StoredCharacterSchema = z.union([CharacterSchema.extend({ variantOf: z.never().optional() }), CharacterSchema.extend({
+	variantOf: Id,
+	names: CharacterSchema.shape.names.optional(),
+	expressions: CharacterSchema.shape.expressions.removeDefault().optional()
+})]);
 /** Author-facing identity. Legacy characters fall back to their speaker name. */
 function characterFullName(character, language = "en") {
 	for (const map of [character.fullNames, character.names]) {
@@ -1509,11 +1624,18 @@ function characterFullName(character, language = "en") {
 	}
 	return typeof character.id === "string" ? character.id : "";
 }
-/** The character as players may see it: without the author-only label and note. */
+/** Language-independent authoring name for a variant; its stable ID is always a usable fallback. */
+function characterVariantName(character) {
+	return character.label?.trim() || character.id;
+}
+/** The character as players may see it, without author-only metadata. Resolve variants first. */
 function publicCharacter(character) {
 	const copy = { ...character };
 	delete copy.label;
 	delete copy.note;
+	delete copy.variantOf;
+	delete copy.group;
+	delete copy.tags;
 	return copy;
 }
 /**
@@ -1531,6 +1653,82 @@ function mergeCharacters(library, local) {
 	for (const c of library) byId.set(c.id, c);
 	for (const c of local) byId.set(c.id, c);
 	return [...byId.values()];
+}
+var INHERITED_CHARACTER_FIELDS = [
+	"names",
+	"fullNames",
+	"color",
+	"speakerBadge",
+	"home",
+	"faceSide",
+	"dimExtra"
+];
+var CHARACTER_PORTRAIT_FIELDS = [
+	"expressions",
+	"faces",
+	"faceCrops",
+	"expressionOrder",
+	"defaultExpression",
+	"fits",
+	"looks"
+];
+/** Preserve only explicit form overrides. Identity maps are replaced as fields; art is one indivisible unit. */
+function characterVariantOverrides(values, parentId, fields, ownPortraits) {
+	const copy = {
+		...values,
+		variantOf: parentId
+	};
+	for (const field of INHERITED_CHARACTER_FIELDS) if (!fields.has(field)) delete copy[field];
+	else if (field === "fullNames" && copy[field] === void 0) copy[field] = {};
+	else if (field === "dimExtra") copy[field] = values.dimExtra ?? 0;
+	if (!ownPortraits) for (const field of CHARACTER_PORTRAIT_FIELDS) delete copy[field];
+	return copy;
+}
+/**
+* Resolve once, after mergeCharacters(library, local). Variants inherit only from a root, never another variant.
+* Invalid depth (including cycles) is omitted. A missing parent is usable only with the variant's own names;
+* otherwise omit it so existing references keep their id and consumers show the missing-character state.
+* Author metadata stays local to each character; variantOf is removed so resolving again cannot reapply inheritance.
+*/
+function resolveCharacters(characters) {
+	const byId = new Map(characters.map((character) => [character.id, character]));
+	return characters.flatMap((character) => {
+		const parent = character.variantOf === void 0 ? void 0 : byId.get(character.variantOf);
+		if (parent?.variantOf !== void 0) return [];
+		const copy = { ...character };
+		delete copy.variantOf;
+		if (parent) {
+			for (const field of INHERITED_CHARACTER_FIELDS) if (copy[field] === void 0 && parent[field] !== void 0) Object.assign(copy, { [field]: parent[field] });
+			if (character.expressions === void 0 && character.faces === void 0) for (const field of CHARACTER_PORTRAIT_FIELDS) {
+				delete copy[field];
+				if (parent[field] !== void 0) Object.assign(copy, { [field]: parent[field] });
+			}
+		}
+		if (!copy.names || Object.keys(copy.names).length === 0) return [];
+		return [{
+			...copy,
+			names: copy.names,
+			expressions: copy.expressions ?? {}
+		}];
+	});
+}
+/** A variant points directly to a root in the already merged library/story scope. */
+function characterParentProblem(character, characters) {
+	if (!character.variantOf) return null;
+	if (character.variantOf === character.id) return "A character cannot be its own variant.";
+	const parent = characters.find((c) => c.id === character.variantOf);
+	if (!parent) return "The parent character is missing from this scope.";
+	if (parent.variantOf) return "A variant cannot have variants.";
+	if (characters.some((c) => c.variantOf === character.id)) return "A character with variants cannot become a variant.";
+	return null;
+}
+/** A root and its direct variants; asking for a variant affects only that variant. */
+function characterFamilyIds(characters, id) {
+	return characters.find((c) => c.id === id)?.variantOf ? [id] : [id, ...characters.filter((c) => c.variantOf === id).map((c) => c.id)];
+}
+/** A root with children but no pictures is a browsing container, rather than a portrait choice. */
+function isCharacterContainer(character, characters) {
+	return character.variantOf === void 0 && Object.keys(character.expressions ?? {}).length === 0 && Object.keys(character.faces ?? {}).length === 0 && characters.some((child) => child.variantOf === character.id);
 }
 /**
 * A fresh character id from a display name, in snake_case: lowercase Latin letters and digits, words joined by `_`,
@@ -1666,6 +1864,229 @@ function faceOf(character, expr) {
 	return portraitOf(character, expr)?.asset;
 }
 //#endregion
+//#region ../schema/src/place.ts
+/**
+* A place (plan 043): somewhere in the story's world, kept in the workspace library like a character. Stories and the
+* world map refer to it by `id`, so renaming it never breaks a link. Words are kept per language, as a character's names are.
+*/
+var PLACE_KINDS = [
+	"world",
+	"continent",
+	"country",
+	"region",
+	"city",
+	"town",
+	"village",
+	"building",
+	"interior",
+	"landmark",
+	"nature",
+	"water",
+	"other"
+];
+var PlaceKindSchema = z.enum(PLACE_KINDS);
+var PlaceSchema = z.strictObject({
+	id: Id,
+	/** Display name per language. */
+	names: z.record(LangCode, z.string().min(1).max(80)).refine((n) => Object.keys(n).length > 0, "at least one name"),
+	kind: PlaceKindSchema.optional(),
+	/** The wiki text per language: what players may read about the place. */
+	descriptions: z.record(LangCode, z.string().max(5e3)).optional(),
+	/** A picture of the place (a file in the library). */
+	image: AssetRefOrEmpty.optional(),
+	/**
+	* Set for a place that is not meant to appear on any map: inside Jayne's house, a dream, a ship at sea. It still has a
+	* name, a description and a place in the tree, and scenes can use it; the world map's list of places that have no
+	* position leaves it out.
+	*/
+	offMap: z.literal(true).optional(),
+	/** The place this one lies in (a city in a region). Must be another place's id; checked by the library, not here. */
+	parent: Id.optional(),
+	/** Internal note for authors. Never shown to players. */
+	note: z.string().max(2e3).optional()
+});
+/** The place's name in a language, with the same fallbacks as a character's; the id when it has no name. */
+function placeName(place, lang, source = "en") {
+	return nameForLanguage(place.names, lang, source) ?? place.id;
+}
+/** The place's wiki text in a language, or an empty string. */
+function placeDescription(place, lang, source = "en") {
+	return place.descriptions ? nameForLanguage(place.descriptions, lang, source) ?? "" : "";
+}
+/** The place as players may see it: without the author-only note. */
+function publicPlace(place) {
+	const copy = { ...place };
+	delete copy.note;
+	return copy;
+}
+/**
+* An id for a new place from its name: Latin letters and digits joined by `_`, lower case, never starting with a digit,
+* and not in `taken` (a number is added then). Names with no Latin letters become "place", "place_2", ...
+*/
+function placeIdFromName(name, taken) {
+	let base = name.normalize("NFKD").replace(/\p{M}/gu, "").split(/[^A-Za-z0-9]+/).filter(Boolean).join("_").toLowerCase().slice(0, 40).replace(/_+$/, "");
+	if (base === "") base = "place";
+	else if (/^[0-9]/.test(base)) base = `p${base}`;
+	let id = base;
+	for (let n = 2; taken.has(id); n++) id = `${base}_${n}`;
+	return id;
+}
+/** The places directly inside `parentId` (or the top-level ones when it is undefined), ordered by name. */
+function placeChildren(places, parentId, lang, source = "en") {
+	const known = new Set(places.map((p) => p.id));
+	return places.filter((p) => parentId === void 0 ? !p.parent || !known.has(p.parent) : p.parent === parentId).sort((a, b) => placeName(a, lang, source).localeCompare(placeName(b, lang, source), lang));
+}
+/** The places a place lies in, outermost first, not counting itself (a cycle or a missing parent ends the walk). */
+function placeAncestors(places, id) {
+	const byId = new Map(places.map((p) => [p.id, p]));
+	const chain = [];
+	const seen = /* @__PURE__ */ new Set([id]);
+	for (let at = byId.get(id)?.parent; at && !seen.has(at); at = byId.get(at)?.parent) {
+		const place = byId.get(at);
+		if (!place) break;
+		seen.add(at);
+		chain.unshift(place);
+	}
+	return chain;
+}
+/** "Country › Region › City": the place's name with the places it lies in. */
+function placePath(places, id, lang, source = "en") {
+	const own = new Map(places.map((p) => [p.id, p])).get(id);
+	const names = [...placeAncestors(places, id), ...own ? [own] : []].map((p) => placeName(p, lang, source));
+	return names.length > 0 ? names.join(" › ") : id;
+}
+/** Every place inside `id`, at any depth (the place itself is not included). */
+function placeDescendants(places, id) {
+	const out = [];
+	const seen = /* @__PURE__ */ new Set([id]);
+	const queue = [id];
+	while (queue.length > 0) {
+		const at = queue.shift();
+		for (const place of places) {
+			if (place.parent !== at || seen.has(place.id)) continue;
+			seen.add(place.id);
+			out.push(place);
+			queue.push(place.id);
+		}
+	}
+	return out;
+}
+/** Whether giving `id` the parent `parent` is allowed: the parent exists and is not the place itself or inside it. */
+function canSetPlaceParent(places, id, parent) {
+	if (parent === id || !places.some((p) => p.id === parent)) return false;
+	return !placeDescendants(places, id).some((p) => p.id === parent);
+}
+/** A place matches a search when the text is in any of its names, its kind, or the names of the places it lies in. */
+function placeMatches(places, place, query) {
+	const q = query.trim().toLocaleLowerCase();
+	if (q === "") return true;
+	const hay = [place, ...placeAncestors(places, place.id)].flatMap((p) => Object.values(p.names));
+	if (place.kind) hay.push(place.kind);
+	return hay.some((text) => text.toLocaleLowerCase().includes(q));
+}
+/** Library places with a story's own places laid over them: a story's own wins on the same id. */
+function mergePlaces(library, local) {
+	const byId = /* @__PURE__ */ new Map();
+	for (const place of library) byId.set(place.id, place);
+	for (const place of local) byId.set(place.id, place);
+	return [...byId.values()];
+}
+/**
+* The places the scenes name, with every place they lie in (so a place's path is complete wherever the story goes),
+* as players may see them. Ids nobody defined are left out.
+*/
+function usedPlaces(places, scenes) {
+	const byId = new Map(places.map((p) => [p.id, p]));
+	const out = /* @__PURE__ */ new Map();
+	for (const scene of scenes) {
+		const id = scene.meta.place;
+		if (!id || !byId.has(id)) continue;
+		for (const place of [...placeAncestors(places, id), byId.get(id)]) out.set(place.id, place);
+	}
+	return [...out.values()].map(publicPlace);
+}
+//#endregion
+//#region ../schema/src/lighting.ts
+/** Reusable image settings recipes. Applying a recipe copies its values; portraits never bind to preset IDs. */
+var LightingPresetSchema = z.strictObject({
+	id: Id,
+	name: z.string().trim().min(1).max(80),
+	adjust: ImageAdjustSchema
+});
+var BUILTIN_LIGHTING_PRESETS = [
+	{
+		id: "day",
+		name: "Day",
+		adjust: {}
+	},
+	{
+		id: "evening",
+		name: "Evening",
+		adjust: {
+			brightness: .85,
+			temperature: .3,
+			saturation: .9
+		}
+	},
+	{
+		id: "night",
+		name: "Night",
+		adjust: {
+			brightness: .65,
+			temperature: -.3,
+			saturation: .8
+		}
+	}
+];
+var MAX_LIGHTING_PRESETS = 50;
+var isBuiltinLightingPreset = (id) => BUILTIN_LIGHTING_PRESETS.some((p) => p.id === id);
+var LightingPresetListSchema = z.array(LightingPresetSchema).max(50).superRefine((presets, ctx) => {
+	const ids = /* @__PURE__ */ new Set();
+	for (const [index, preset] of presets.entries()) {
+		if (ids.has(preset.id) || isBuiltinLightingPreset(preset.id)) ctx.addIssue({
+			code: "custom",
+			message: "Lighting preset IDs must be unique and cannot replace a built-in preset.",
+			path: [index, "id"]
+		});
+		ids.add(preset.id);
+	}
+});
+function lightingPresetOf(presets, id) {
+	return BUILTIN_LIGHTING_PRESETS.find((p) => p.id === id) ?? presets?.find((p) => p.id === id) ?? BUILTIN_LIGHTING_PRESETS[0];
+}
+/** Preset selection describes matching copied values, never a live link to a library entry. */
+function imageAdjustmentsEqual(a, b) {
+	return IMAGE_ADJUSTS.every((key) => {
+		const k = key;
+		const neutral = k === "temperature" ? 0 : 1;
+		return Math.abs((a?.[k] ?? neutral) - (b?.[k] ?? neutral)) < 1e-6;
+	});
+}
+/** Copy values rather than a story-local ID, so a pasted preset is independent in its destination story. */
+var LightingPresetClipboardSchema = z.strictObject({
+	format: z.literal("vortex-lighting-preset"),
+	version: z.literal(1),
+	name: LightingPresetSchema.shape.name,
+	adjust: ImageAdjustSchema
+});
+function serializeLightingPreset(preset) {
+	return JSON.stringify(LightingPresetClipboardSchema.parse({
+		format: "vortex-lighting-preset",
+		version: 1,
+		name: preset.name,
+		adjust: preset.adjust
+	}), null, 2);
+}
+function parseLightingPreset(text) {
+	if (text.length > 1e4) return null;
+	try {
+		const result = LightingPresetClipboardSchema.safeParse(JSON.parse(text));
+		return result.success ? result.data : null;
+	} catch {
+		return null;
+	}
+}
+//#endregion
 //#region ../schema/src/settings.ts
 /**
 * Story-level settings. Every field is optional and no value means the built-in default, so older stories stay valid
@@ -1785,6 +2206,8 @@ var NameTagStyleSchema = z.strictObject({
 	corners: CornersSchema.optional()
 });
 var StorySettingsSchema = z.strictObject({
+	/** Reusable image settings recipes. Applying one copies values onto a portrait; there are no live bindings. */
+	lightingPresets: LightingPresetListSchema.optional(),
 	/** Starting layout for text steps that have not chosen their own presentation. */
 	presentation: PresentationDefaultsSchema.optional(),
 	/** Show the branching and logic steps (Set, Choice, Event, End), conditions and flags in the editor. Editor only. */
@@ -1929,6 +2352,8 @@ var SceneSchema = z.strictObject({
 		title: z.string().min(1).max(120),
 		subtitle: z.string().max(200).optional(),
 		location: z.string().max(120).optional(),
+		/** A library place (plan 043) the scene takes place in. The title card shows its name in place of `location`. */
+		place: Id.optional(),
 		time: z.string().max(60).optional(),
 		/** Player-facing scene title and subtitle, translated through the string table. */
 		displayTitle: StringKey.optional(),
@@ -1988,7 +2413,12 @@ var StorySchema = z.strictObject({
 	scenes: z.array(SceneSchema).min(1),
 	sequences: z.record(Id, SequenceSchema).default({}),
 	/** Characters that belong to this story alone. They override workspace characters with the same id. */
-	characters: z.array(CharacterSchema).default([]).refine((list) => new Set(list.map((c) => c.id)).size === list.length, "duplicate character id")
+	characters: z.array(StoredCharacterSchema).default([]).refine((list) => new Set(list.map((c) => c.id)).size === list.length, "duplicate character id"),
+	/**
+	* Places that travel with this story alone (a copy of a story brings the places its scenes name). They override
+	* workspace places with the same id, as characters do.
+	*/
+	places: z.array(PlaceSchema).optional()
 });
 //#endregion
 //#region ../schema/src/hash.ts
@@ -2061,6 +2491,179 @@ function markupMatches(sourceText, translatedText) {
 	return a.length === b.length && a.every((t, i) => t === b[i]);
 }
 //#endregion
+//#region ../schema/src/spriteSheet.ts
+/** One cel of a sliced sheet: its box on the picture, in whole pixels (left, top, width, height). */
+var SpriteSliceSchema = z.tuple([
+	z.number().int().min(0).max(65536),
+	z.number().int().min(0).max(65536),
+	z.number().int().min(1).max(65536),
+	z.number().int().min(1).max(65536)
+]);
+/** Placement defaults in the map's world units; absent height follows the source frame's aspect ratio. */
+var GraphicSizeSchema = z.strictObject({
+	width: z.number().positive().max(1e5),
+	height: z.number().positive().max(1e5).optional()
+});
+/** Most cels a sliced sheet holds. */
+var MAX_SPRITE_SLICES = 256;
+/**
+* Uniform cells, read left-to-right then top-to-bottom. Frame numbers are zero-based in storage.
+*
+* A sliced sheet lists its cels in `slices` instead (boxes of any size anywhere on the picture, for sheets that do not
+* divide into a grid). It keeps the grid fields in step, as one row of `slices.length` columns with no margin or
+* spacing, so code that counts cells as `columns * rows` still counts its cels; read a cel's box with
+* `spriteFrameRect` and its size with `spriteCell`. Its cels are static by default; a consumer may explicitly select a one-shot sequence.
+*/
+var SpriteSheetSchema = z.strictObject({
+	columns: z.number().int().min(1).max(256),
+	rows: z.number().int().min(1).max(256),
+	margin: z.number().int().min(0).max(4096),
+	spacing: z.number().int().min(0).max(4096),
+	firstFrame: z.number().int().min(0),
+	frameCount: z.number().int().min(1).max(4096),
+	fps: z.number().min(.1).max(120),
+	playback: z.enum([
+		"loop",
+		"once",
+		"ping-pong"
+	]),
+	randomStart: z.boolean().optional(),
+	animated: z.boolean().optional(),
+	slices: z.array(SpriteSliceSchema).min(1).max(256).optional(),
+	/** Optional names aligned with slices; empty entries keep their numbered fallback. */
+	sliceNames: z.array(z.string().trim().max(80)).max(256).optional(),
+	sliceSizes: z.array(GraphicSizeSchema.nullable()).max(256).optional()
+}).superRefine((sheet, ctx) => {
+	if (sheet.sliceSizes && (!sheet.slices || sheet.sliceSizes.length > sheet.slices.length)) ctx.addIssue({
+		code: "custom",
+		message: "Slice sizes must belong to existing slices."
+	});
+	if (sheet.sliceNames && (!sheet.slices || sheet.sliceNames.length > sheet.slices.length)) ctx.addIssue({
+		code: "custom",
+		message: "Slice names must belong to existing slices."
+	});
+	if (sheet.columns * sheet.rows > 4096 || sheet.firstFrame + sheet.frameCount > sheet.columns * sheet.rows) ctx.addIssue({
+		code: "custom",
+		message: "Frames must fit inside the sheet."
+	});
+	if (sheet.slices && (sheet.columns !== sheet.slices.length || sheet.rows !== 1 || sheet.margin !== 0 || sheet.spacing !== 0)) ctx.addIssue({
+		code: "custom",
+		message: "A sliced sheet is one row of its cels, with no margin or spacing."
+	});
+	if (sheet.slices && sheet.animated !== false && !(sheet.animated === true && sheet.playback === "once" && !sheet.randomStart)) ctx.addIssue({
+		code: "custom",
+		message: "An atlas can only play an explicit one-shot sequence."
+	});
+});
+/** The grid fields of a sliced sheet, kept in step with its cels (frames that no longer exist are dropped). */
+function slicedSheet(sheet, slices, names = sheet.sliceNames ?? [], sizes = sheet.sliceSizes ?? []) {
+	const count = Math.max(1, Math.min(256, slices.length));
+	const firstFrame = Math.min(sheet.firstFrame, count - 1);
+	const rest = { ...sheet };
+	delete rest.randomStart;
+	delete rest.sliceNames;
+	delete rest.sliceSizes;
+	const keptSizes = sizes.slice(0, count);
+	const keptNames = slices.slice(0, count).map((_, i) => (names[i] ?? "").trim().slice(0, 80));
+	return {
+		...rest,
+		animated: false,
+		columns: count,
+		rows: 1,
+		margin: 0,
+		spacing: 0,
+		firstFrame,
+		frameCount: Math.max(1, Math.min(sheet.frameCount, count - firstFrame)),
+		slices: slices.slice(0, 256).map((s) => [...s]),
+		...keptNames.some(Boolean) ? { sliceNames: keptNames } : {},
+		...keptSizes.some(Boolean) ? { sliceSizes: keptSizes } : {}
+	};
+}
+/**
+* The size of a frame's cell: every cell of a grid is the same size; a sliced sheet's cels differ, so this is the size
+* of cel `frame` (left out: the sheet's first frame).
+*/
+function spriteCell(sheet, width, height, frame) {
+	if (sheet.slices) {
+		const rect = spriteFrameRect(sheet, width, height, frame ?? sheet.firstFrame);
+		return rect ? {
+			width: rect.width,
+			height: rect.height
+		} : null;
+	}
+	const w = (width - 2 * sheet.margin - (sheet.columns - 1) * sheet.spacing) / sheet.columns;
+	const h = (height - 2 * sheet.margin - (sheet.rows - 1) * sheet.spacing) / sheet.rows;
+	return Number.isFinite(w) && Number.isFinite(h) && w >= 1 && h >= 1 ? {
+		width: w,
+		height: h
+	} : null;
+}
+/** Rounded shared boundaries cover resized sheets without gaps; display size still uses the nominal cell. */
+function spriteFrameRect(sheet, width, height, frame) {
+	if (sheet.slices) {
+		const box = sheet.slices[Math.max(0, Math.min(sheet.slices.length - 1, Math.floor(frame)))];
+		if (!box || !(width >= 1) || !(height >= 1)) return null;
+		const x = Math.min(box[0], width - 1);
+		const y = Math.min(box[1], height - 1);
+		return {
+			x,
+			y,
+			width: Math.max(1, Math.min(box[2], width - x)),
+			height: Math.max(1, Math.min(box[3], height - y))
+		};
+	}
+	const cell = spriteCell(sheet, width, height);
+	if (!cell) return null;
+	const left = sheet.margin + frame % sheet.columns * (cell.width + sheet.spacing);
+	const top = sheet.margin + Math.floor(frame / sheet.columns) * (cell.height + sheet.spacing);
+	const x = Math.round(left);
+	const y = Math.round(top);
+	return {
+		x,
+		y,
+		width: Math.round(left + cell.width) - x,
+		height: Math.round(top + cell.height) - y
+	};
+}
+/** Stable per-instance phase: the same id gives the same starting frame in every renderer. */
+function spriteStartOffset(sheet, instanceId) {
+	if (!sheet.randomStart || instanceId === void 0) return 0;
+	let hash = 2166136261;
+	for (let i = 0; i < instanceId.length; i++) hash = Math.imul(hash ^ instanceId.charCodeAt(i), 16777619);
+	return (hash >>> 0) % sheet.frameCount;
+}
+/** Once holds its final frame; ping-pong does not repeat either endpoint. */
+function spriteFrame(sheet, elapsedMs, instanceId) {
+	if (sheet.animated === false || sheet.slices && sheet.animated !== true) return sheet.firstFrame;
+	const step = Math.floor(Math.max(0, elapsedMs) * sheet.fps / 1e3) + spriteStartOffset(sheet, instanceId);
+	const n = sheet.frameCount;
+	if (sheet.playback === "once") return sheet.firstFrame + Math.min(step, n - 1);
+	if (sheet.playback === "ping-pong" && n > 1) {
+		const at = step % (2 * n - 2);
+		return sheet.firstFrame + (at < n ? at : 2 * n - 2 - at);
+	}
+	return sheet.firstFrame + step % n;
+}
+/** Shared image presentation defaults; each game declares which of these fields it supports. */
+var GRAPHIC_BLEND_MODES = [
+	"source-over",
+	"multiply",
+	"screen",
+	"overlay",
+	"lighter",
+	"darken",
+	"lighten",
+	"soft-light",
+	"hard-light",
+	"difference"
+];
+var GraphicAppearanceSchema = z.strictObject({
+	opacity: z.number().min(0).max(1),
+	blendMode: z.enum(GRAPHIC_BLEND_MODES)
+});
+/** A cel's optional authoring name, independent of its crop or playback range. */
+var spriteSliceName = (sheet, cell) => sheet?.slices?.[cell] ? sheet.sliceNames?.[cell]?.trim() || void 0 : void 0;
+//#endregion
 //#region ../schema/src/assets.ts
 /**
 * Asset kinds. Prototype roles map as: avatar/full body -> portrait, item -> object, event illustration -> scene
@@ -2093,6 +2696,7 @@ var ASSET_ROLES = [
 	"video",
 	"animation",
 	"timeline",
+	"worldmap",
 	"normal",
 	"frame"
 ];
@@ -2109,6 +2713,7 @@ var ROLE_MEDIA = {
 	video: "video",
 	animation: "animation",
 	timeline: "scene",
+	worldmap: "worldmap",
 	normal: "image",
 	frame: "image"
 };
@@ -2122,6 +2727,7 @@ var HIDDEN_ROLES = [
 	"normal",
 	"animation",
 	"timeline",
+	"worldmap",
 	"frame"
 ];
 /** The name prefix a role suggests (`char/<id>/` is used for portraits when the character is known). */
@@ -2136,6 +2742,7 @@ var ROLE_PREFIX = {
 	video: "video/",
 	animation: "anim/",
 	timeline: "timeline/",
+	worldmap: "map/",
 	normal: "nrm/",
 	frame: "frame/"
 };
@@ -2178,7 +2785,9 @@ var AssetEntrySchema = z.strictObject({
 	height: z.number().int().positive().optional(),
 	durationMs: DurationMs.optional(),
 	bytes: z.number().int().nonnegative().optional(),
-	credit: z.string().max(500).optional()
+	credit: z.string().max(500).optional(),
+	/** A picture that is a sprite sheet or an atlas: its grid or cels, so a scene draws a cel and not the whole sheet. */
+	sheet: SpriteSheetSchema.optional()
 });
 var AssetManifestSchema = z.strictObject({
 	schemaVersion: z.literal(1),
@@ -2226,7 +2835,8 @@ var UPLOAD_ACCEPT = {
 	audio: ".mp3,.ogg,audio/mpeg,audio/ogg",
 	video: ".mp4,.webm,video/mp4,video/webm",
 	animation: ".json,application/json",
-	scene: ".json,application/json"
+	scene: ".json,application/json",
+	worldmap: ".json,application/json"
 };
 /** Every file a picker may take: pictures, sounds and video, never an animation document. */
 var UPLOAD_ACCEPT_ALL = [
@@ -2239,7 +2849,9 @@ var UPLOAD_MAX_BYTES = {
 	audio: 26214400,
 	video: 104857600,
 	animation: 2097152,
-	scene: 4194304
+	scene: 4194304,
+	/** A world map document (plan 043): the land and borders of a big map are many points. */
+	worldmap: 8388608
 };
 /** A video above this size is slow to load on a phone; the picker warns about it. */
 var VIDEO_WARN_BYTES = 8388608;
@@ -2462,180 +3074,6 @@ function parseByteRange(header) {
 	};
 }
 //#endregion
-//#region ../schema/src/spriteSheet.ts
-/** One cel of a sliced sheet: its box on the picture, in whole pixels (left, top, width, height). */
-var SpriteSliceSchema = z.tuple([
-	z.number().int().min(0).max(65536),
-	z.number().int().min(0).max(65536),
-	z.number().int().min(1).max(65536),
-	z.number().int().min(1).max(65536)
-]);
-/** Placement defaults in the map's world units; absent height follows the source frame's aspect ratio. */
-var GraphicSizeSchema = z.strictObject({
-	width: z.number().positive().max(1e5),
-	height: z.number().positive().max(1e5).optional()
-});
-/** Most cels a sliced sheet holds. */
-var MAX_SPRITE_SLICES = 256;
-/**
-* Uniform cells, read left-to-right then top-to-bottom. Frame numbers are zero-based in storage.
-*
-* A sliced sheet lists its cels in `slices` instead (boxes of any size anywhere on the picture, for sheets that do not
-* divide into a grid). It keeps the grid fields in step, as one row of `slices.length` columns with no margin or
-* spacing, so code that counts cells as `columns * rows` still counts its cels; read a cel's box with
-* `spriteFrameRect` and its size with `spriteCell`. Its cels are parts, not frames: it is always `animated: false`
-* and shows the cel it is set to (a layer or a picture picks another), never playing by itself.
-*/
-var SpriteSheetSchema = z.strictObject({
-	columns: z.number().int().min(1).max(256),
-	rows: z.number().int().min(1).max(256),
-	margin: z.number().int().min(0).max(4096),
-	spacing: z.number().int().min(0).max(4096),
-	firstFrame: z.number().int().min(0),
-	frameCount: z.number().int().min(1).max(4096),
-	fps: z.number().min(.1).max(120),
-	playback: z.enum([
-		"loop",
-		"once",
-		"ping-pong"
-	]),
-	randomStart: z.boolean().optional(),
-	animated: z.boolean().optional(),
-	slices: z.array(SpriteSliceSchema).min(1).max(256).optional(),
-	/** Optional names aligned with slices; empty entries keep their numbered fallback. */
-	sliceNames: z.array(z.string().trim().max(80)).max(256).optional(),
-	sliceSizes: z.array(GraphicSizeSchema.nullable()).max(256).optional()
-}).superRefine((sheet, ctx) => {
-	if (sheet.sliceSizes && (!sheet.slices || sheet.sliceSizes.length > sheet.slices.length)) ctx.addIssue({
-		code: "custom",
-		message: "Slice sizes must belong to existing slices."
-	});
-	if (sheet.sliceNames && (!sheet.slices || sheet.sliceNames.length > sheet.slices.length)) ctx.addIssue({
-		code: "custom",
-		message: "Slice names must belong to existing slices."
-	});
-	if (sheet.columns * sheet.rows > 4096 || sheet.firstFrame + sheet.frameCount > sheet.columns * sheet.rows) ctx.addIssue({
-		code: "custom",
-		message: "Frames must fit inside the sheet."
-	});
-	if (sheet.slices && (sheet.columns !== sheet.slices.length || sheet.rows !== 1 || sheet.margin !== 0 || sheet.spacing !== 0)) ctx.addIssue({
-		code: "custom",
-		message: "A sliced sheet is one row of its cels, with no margin or spacing."
-	});
-	if (sheet.slices && sheet.animated !== false) ctx.addIssue({
-		code: "custom",
-		message: "A sliced sheet never plays by itself."
-	});
-});
-/** The grid fields of a sliced sheet, kept in step with its cels (frames that no longer exist are dropped). */
-function slicedSheet(sheet, slices, names = sheet.sliceNames ?? [], sizes = sheet.sliceSizes ?? []) {
-	const count = Math.max(1, Math.min(256, slices.length));
-	const firstFrame = Math.min(sheet.firstFrame, count - 1);
-	const rest = { ...sheet };
-	delete rest.randomStart;
-	delete rest.sliceNames;
-	delete rest.sliceSizes;
-	const keptSizes = sizes.slice(0, count);
-	const keptNames = slices.slice(0, count).map((_, i) => (names[i] ?? "").trim().slice(0, 80));
-	return {
-		...rest,
-		animated: false,
-		columns: count,
-		rows: 1,
-		margin: 0,
-		spacing: 0,
-		firstFrame,
-		frameCount: Math.max(1, Math.min(sheet.frameCount, count - firstFrame)),
-		slices: slices.slice(0, 256).map((s) => [...s]),
-		...keptNames.some(Boolean) ? { sliceNames: keptNames } : {},
-		...keptSizes.some(Boolean) ? { sliceSizes: keptSizes } : {}
-	};
-}
-/**
-* The size of a frame's cell: every cell of a grid is the same size; a sliced sheet's cels differ, so this is the size
-* of cel `frame` (left out: the sheet's first frame).
-*/
-function spriteCell(sheet, width, height, frame) {
-	if (sheet.slices) {
-		const rect = spriteFrameRect(sheet, width, height, frame ?? sheet.firstFrame);
-		return rect ? {
-			width: rect.width,
-			height: rect.height
-		} : null;
-	}
-	const w = (width - 2 * sheet.margin - (sheet.columns - 1) * sheet.spacing) / sheet.columns;
-	const h = (height - 2 * sheet.margin - (sheet.rows - 1) * sheet.spacing) / sheet.rows;
-	return Number.isFinite(w) && Number.isFinite(h) && w >= 1 && h >= 1 ? {
-		width: w,
-		height: h
-	} : null;
-}
-/** Rounded shared boundaries cover resized sheets without gaps; display size still uses the nominal cell. */
-function spriteFrameRect(sheet, width, height, frame) {
-	if (sheet.slices) {
-		const box = sheet.slices[Math.max(0, Math.min(sheet.slices.length - 1, Math.floor(frame)))];
-		if (!box || !(width >= 1) || !(height >= 1)) return null;
-		const x = Math.min(box[0], width - 1);
-		const y = Math.min(box[1], height - 1);
-		return {
-			x,
-			y,
-			width: Math.max(1, Math.min(box[2], width - x)),
-			height: Math.max(1, Math.min(box[3], height - y))
-		};
-	}
-	const cell = spriteCell(sheet, width, height);
-	if (!cell) return null;
-	const left = sheet.margin + frame % sheet.columns * (cell.width + sheet.spacing);
-	const top = sheet.margin + Math.floor(frame / sheet.columns) * (cell.height + sheet.spacing);
-	const x = Math.round(left);
-	const y = Math.round(top);
-	return {
-		x,
-		y,
-		width: Math.round(left + cell.width) - x,
-		height: Math.round(top + cell.height) - y
-	};
-}
-/** Stable per-instance phase: the same id gives the same starting frame in every renderer. */
-function spriteStartOffset(sheet, instanceId) {
-	if (!sheet.randomStart || instanceId === void 0) return 0;
-	let hash = 2166136261;
-	for (let i = 0; i < instanceId.length; i++) hash = Math.imul(hash ^ instanceId.charCodeAt(i), 16777619);
-	return (hash >>> 0) % sheet.frameCount;
-}
-/** Once holds its final frame; ping-pong does not repeat either endpoint. */
-function spriteFrame(sheet, elapsedMs, instanceId) {
-	if (sheet.animated === false || sheet.slices) return sheet.firstFrame;
-	const step = Math.floor(Math.max(0, elapsedMs) * sheet.fps / 1e3) + spriteStartOffset(sheet, instanceId);
-	const n = sheet.frameCount;
-	if (sheet.playback === "once") return sheet.firstFrame + Math.min(step, n - 1);
-	if (sheet.playback === "ping-pong" && n > 1) {
-		const at = step % (2 * n - 2);
-		return sheet.firstFrame + (at < n ? at : 2 * n - 2 - at);
-	}
-	return sheet.firstFrame + step % n;
-}
-/** Shared image presentation defaults; each game declares which of these fields it supports. */
-var GRAPHIC_BLEND_MODES = [
-	"source-over",
-	"multiply",
-	"screen",
-	"overlay",
-	"lighter",
-	"darken",
-	"lighten",
-	"soft-light",
-	"hard-light",
-	"difference"
-];
-var GraphicAppearanceSchema = z.strictObject({
-	opacity: z.number().min(0).max(1),
-	blendMode: z.enum(GRAPHIC_BLEND_MODES)
-});
-/** A cel's optional authoring name, independent of its crop or playback range. */
-var spriteSliceName = (sheet, cell) => sheet?.slices?.[cell] ? sheet.sliceNames?.[cell]?.trim() || void 0 : void 0;
-//#endregion
 //#region ../schema/src/lights.ts
 var DEFAULT_AMBIENT = {
 	color: "#ffffff",
@@ -2657,9 +3095,9 @@ var SUN_DEFAULTS = {
 	intensity: 1,
 	color: "#fff4e0"
 };
-var HEX = /^#[0-9a-fA-F]{6}$/;
-var isColor = (v) => typeof v === "string" && HEX.test(v);
-var LightColorSchema = z.string().regex(HEX);
+var HEX$1 = /^#[0-9a-fA-F]{6}$/;
+var isColor = (v) => typeof v === "string" && HEX$1.test(v);
+var LightColorSchema = z.string().regex(HEX$1);
 /**
 * A color typed or pasted by hand as `#rrggbb`: "#ff9d14", "FF9D14" and "#f90" all work. Null when it is not a color.
 */
@@ -2680,7 +3118,7 @@ var SunSchema = z.strictObject({
 	angle: z.number().min(-3600).max(3600),
 	elevation: z.number().min(0).max(90)
 });
-var clamp = (n, lo, hi) => Math.min(hi, Math.max(lo, n));
+var clamp$1 = (n, lo, hi) => Math.min(hi, Math.max(lo, n));
 var hexRgb = (hex) => [
 	parseInt(hex.slice(1, 3), 16),
 	parseInt(hex.slice(3, 5), 16),
@@ -2688,7 +3126,7 @@ var hexRgb = (hex) => [
 ];
 /** A color made `by` times as bright (clamped), as `rgba()`. */
 var scaledColor = (hex, by, alpha = 1) => {
-	const [r, g, b] = hexRgb(hex).map((v) => Math.round(clamp(v * by, 0, 255)));
+	const [r, g, b] = hexRgb(hex).map((v) => Math.round(clamp$1(v * by, 0, 255)));
 	return `rgba(${r}, ${g}, ${b}, ${alpha})`;
 };
 /**
@@ -2722,9 +3160,9 @@ function previewBase(ambient, suns) {
 		0
 	]);
 	return [
-		clamp(amb[0] + sun[0] * .8, 0, 1),
-		clamp(amb[1] + sun[1] * .8, 0, 1),
-		clamp(amb[2] + sun[2] * .8, 0, 1)
+		clamp$1(amb[0] + sun[0] * .8, 0, 1),
+		clamp$1(amb[1] + sun[1] * .8, 0, 1),
+		clamp$1(amb[2] + sun[2] * .8, 0, 1)
 	].map((v) => Math.round(v * 255));
 }
 /**
@@ -4223,14 +4661,14 @@ function defaultBoneColor(id) {
 }
 //#endregion
 //#region ../schema/src/frameAnimationDoc.ts
-var Point = z.tuple([z.number().min(-1e5).max(1e5), z.number().min(-1e5).max(1e5)]);
+var Point$1 = z.tuple([z.number().min(-1e5).max(1e5), z.number().min(-1e5).max(1e5)]);
 var Size = z.tuple([z.number().min(1).max(1e5), z.number().min(1).max(1e5)]);
 /** A frame sequence is a file of its own: no layers, clips, states or scene transforms. */
 var FrameAnimationDocSchema = z.strictObject({
 	format: z.literal("vortex-frame-animation"),
 	version: z.literal(1),
 	canvas: Size,
-	origin: Point,
+	origin: Point$1,
 	frames: z.array(AnimSpriteFrameSchema).max(256),
 	/** Source images retained for authoring, even when no timeline frame currently uses them. */
 	frameSources: z.array(AnimSpriteFrameSchema.shape.src).max(1e4).optional(),
@@ -4871,6 +5309,71 @@ function parseAnimationDoc(text) {
 	return parsed ? animationView(parsed) : null;
 }
 //#endregion
+//#region ../schema/src/characterGroup.ts
+/** A localized folder in the workspace cast, independent of which stories use its characters. */
+var CharacterGroupSchema = z.strictObject({
+	id: z.string().min(1).max(64),
+	parentId: z.string().min(1).max(64).nullable().default(null),
+	names: CharacterSchema.shape.names,
+	position: z.number().int().min(0).default(0)
+});
+var characterGroupName = (group, lang) => nameForLanguage(group.names, lang, "en") ?? group.id;
+/** Outermost first, excluding the group itself; malformed cycles and missing parents end the walk. */
+function characterGroupAncestors(groups, id) {
+	const byId = new Map(groups.map((g) => [g.id, g]));
+	const seen = /* @__PURE__ */ new Set([id]);
+	const out = [];
+	for (let at = byId.get(id)?.parentId; at && !seen.has(at); at = byId.get(at)?.parentId) {
+		const group = byId.get(at);
+		if (!group) break;
+		seen.add(at);
+		out.unshift(group);
+	}
+	return out;
+}
+function characterGroupPath(groups, id, lang) {
+	const own = groups.find((g) => g.id === id);
+	return own ? [...characterGroupAncestors(groups, id), own].map((g) => characterGroupName(g, lang)).join(" › ") : id;
+}
+/** Stable tree order, with orphans recovered at the root and corrupt cycles still visible exactly once. */
+function characterGroupRows(groups, characters, lang) {
+	const known = new Set(groups.map((g) => g.id));
+	const counts = /* @__PURE__ */ new Map();
+	const lineages = /* @__PURE__ */ new Map();
+	for (const character of characters) {
+		if (!character.group || !known.has(character.group)) continue;
+		let lineage = lineages.get(character.group);
+		if (!lineage) {
+			lineage = [character.group, ...characterGroupAncestors(groups, character.group).map((g) => g.id)];
+			lineages.set(character.group, lineage);
+		}
+		for (const id of lineage) counts.set(id, (counts.get(id) ?? 0) + 1);
+	}
+	const sorted = [...groups].sort((a, b) => a.position - b.position || characterGroupName(a, lang).localeCompare(characterGroupName(b, lang), lang));
+	const children = /* @__PURE__ */ new Map();
+	for (const group of sorted) {
+		const parent = group.parentId && known.has(group.parentId) ? group.parentId : null;
+		const list = children.get(parent) ?? [];
+		list.push(group);
+		children.set(parent, list);
+	}
+	const rows = [];
+	const seen = /* @__PURE__ */ new Set();
+	const walk = (group, depth) => {
+		if (seen.has(group.id)) return;
+		seen.add(group.id);
+		rows.push({
+			group,
+			depth,
+			count: counts.get(group.id) ?? 0
+		});
+		for (const child of children.get(group.id) ?? []) walk(child, depth + 1);
+	};
+	for (const group of children.get(null) ?? []) walk(group, 0);
+	for (const group of sorted) walk(group, 0);
+	return rows;
+}
+//#endregion
 //#region ../schema/src/characterChanges.ts
 /**
 * Changes an AI app suggests to a library character (plan 015, section 13): the part of a character it may ask to
@@ -4883,7 +5386,12 @@ var MAP_FIELDS = [
 	"expressions",
 	"faces"
 ];
-var TEXT_FIELDS = ["note", "label"];
+var TEXT_FIELDS = [
+	"note",
+	"label",
+	"group",
+	"variantOf"
+];
 var MAX_KEYS = 60;
 var isObject$1 = (v) => typeof v === "object" && v !== null && !Array.isArray(v);
 /** Reads a suggestion's changes. Returns what is wrong in plain words, or the changes. */
@@ -4905,7 +5413,7 @@ function parseCharacterChanges(raw) {
 	for (const field of TEXT_FIELDS) {
 		const value = raw[field];
 		if (value === void 0) continue;
-		if (typeof value !== "string" || !value.trim() || value.length > (field === "note" ? 2e3 : 80)) return `${field} is text of 1 to ${field === "note" ? 2e3 : 80} characters`;
+		if (typeof value !== "string" || !value.trim() || value.length > (field === "note" ? 2e3 : field === "group" ? 64 : 80)) return `${field} is text of 1 to ${field === "note" ? 2e3 : field === "group" ? 64 : 80} characters`;
 		out[field] = value.trim();
 	}
 	if (Object.keys(out).length === 0) return "set has nothing to change";
@@ -4929,7 +5437,7 @@ function applyCharacterChanges(character, changes) {
 	if (next.expressionOrder && changes.expressions) {
 		for (const name of Object.keys(changes.expressions)) if (!next.expressionOrder.includes(name)) next.expressionOrder.push(name);
 	}
-	const parsed = CharacterSchema.safeParse(next);
+	const parsed = StoredCharacterSchema.safeParse(next);
 	if (!parsed.success) return {
 		ok: false,
 		message: parsed.error.issues[0]?.message ?? "invalid"
@@ -4962,6 +5470,6666 @@ function describeCharacterChanges(character, changes) {
 		});
 	}
 	return lines;
+}
+//#endregion
+//#region ../schema/src/worldMapDoc.ts
+/**
+* The World map document (plan 043): the drawing of a world, kept as a file (an asset). It holds shapes and where places
+* sit, never what a place is: a place is a record in the library, and a map only says where it is drawn. Deleting a map
+* never deletes a place or a link from a scene.
+*
+* Coordinates are in map units, from the top left. The reference tool draws a small world 7000 wide and a big one
+* 70000; the document does not care. Stamps are kept in groups of plain number rows, because a world has thousands.
+*/
+var WORLD_MAP_FORMAT = "vortex-worldmap";
+var WORLD_MAP_VERSION = 1;
+/** The most a map may hold, so a broken import cannot make a file nobody can open. */
+var MAX_WORLD_MAP_POINTS = 2e6;
+var Num$2 = z.number().finite();
+var WorldMapPointSchema = z.tuple([Num$2, Num$2]);
+/** A closed outline: three points or more, the last not repeated. */
+var WorldMapRingSchema = z.array(WorldMapPointSchema).min(3);
+var ObjectId = z.number().int().min(0);
+var Name = z.string().max(120);
+var Color$2 = z.string().regex(/^#[0-9a-fA-F]{6}$/);
+/** A piece of land: an outline, with holes for lakes and inner seas. `biome` picks how the ground is shaded. */
+var WorldMapLandSchema = z.strictObject({
+	id: ObjectId,
+	name: Name.optional(),
+	color: Color$2.optional(),
+	biome: z.string().max(40).optional(),
+	alpha: z.number().min(0).max(1).optional(),
+	points: WorldMapRingSchema,
+	holes: z.array(WorldMapRingSchema).optional()
+});
+/** A country or a faction: one or more polygons (each an outline followed by its holes), kept apart from every other territory. */
+var WorldMapTerritorySchema = z.strictObject({
+	id: ObjectId,
+	kind: z.enum(["country", "faction"]),
+	name: Name.optional(),
+	color: Color$2.optional(),
+	alpha: z.number().min(0).max(1).optional(),
+	parts: z.array(z.array(WorldMapRingSchema).min(1)),
+	/** The library place this territory is the area of. */
+	place: Id.optional()
+});
+/** A river, a road or a lake: a line with a width. `parent` is the land it was drawn on, when it has one. */
+var WorldMapPathSchema = z.strictObject({
+	id: ObjectId,
+	kind: z.string().max(40),
+	name: Name.optional(),
+	width: Num$2.optional(),
+	color: Color$2.optional(),
+	parent: ObjectId.optional(),
+	/** The zoom it shows from (screen pixels for one map unit; 0.5 is 50%); left out, its type's. */
+	from: z.number().min(0).max(16).optional(),
+	/** Older maps: the same as `from`, in four steps (1 always … 4 only close up). */
+	level: z.union([
+		z.literal(1),
+		z.literal(2),
+		z.literal(3),
+		z.literal(4)
+	]).optional(),
+	/** How smooth the curve through its points is, 0 (corners) to 1; left out, its type's. */
+	smooth: z.number().min(0).max(1).optional(),
+	points: z.array(WorldMapPointSchema).min(2)
+});
+/** What this map changes about the look of a kind of line (width, visibility level, dashes, smoothness, color); see `worldMapRoadStyle`. */
+var WorldMapRoadTypeSchema = z.strictObject({
+	width: z.number().min(.5).max(200).optional(),
+	from: z.number().min(0).max(16).optional(),
+	level: z.union([
+		z.literal(1),
+		z.literal(2),
+		z.literal(3),
+		z.literal(4)
+	]).optional(),
+	dash: z.boolean().optional(),
+	smooth: z.number().min(0).max(1).optional(),
+	color: Color$2.optional()
+});
+/**
+* How a stamp is drawn over its art: opacity, brightness, contrast and saturation (percent, 100 for as drawn) and a tint (a
+* color mixed in at `tintStrength` percent). The names and ranges are those of the game layer editor's picture adjustments.
+* A field left out is the default, and a look with nothing in it is not kept.
+*/
+var WorldMapLookSchema = z.strictObject({
+	opacity: z.number().min(0).max(1).optional(),
+	brightness: z.number().min(0).max(200).optional(),
+	contrast: z.number().min(0).max(200).optional(),
+	saturation: z.number().min(0).max(200).optional(),
+	tint: Color$2.optional(),
+	/** Set to false to keep the tint color but not apply it; on otherwise. */
+	tintEnabled: z.literal(false).optional(),
+	tintStrength: z.number().min(0).max(100).optional(),
+	/** The zoom the stamp shows from (screen pixels for one map unit; 0.5 is 50%); left out, it always shows. */
+	from: z.number().min(0).max(16).optional()
+});
+/**
+* Stamps of one kind and layer, as rows of `[x, y, width, height, rotation, seed, parent]`, where `x` and `y` are the top
+* left corner of the stamp's box (as for labels and pictures). `seed` picks the variant
+* the art is drawn with, and `parent` is the land the stamp sits on (0 for none). A row may carry an eighth number: its look,
+* as one more than its place in the map's `looks` (a stamp without one has seven numbers, so older maps stay as they are).
+* One group is one row in the layer panel.
+*/
+var WORLD_MAP_STAMP_ROW = 7;
+/** The row's look (the eighth number), and its lock (the ninth: 1 for a stamp that cannot be moved, turned, resized or deleted). */
+var WORLD_MAP_STAMP_ROW_WITH_LOOK = 8;
+var WORLD_MAP_STAMP_ROW_WITH_LOCK = 9;
+/** The longest a stamp row may be: the seven numbers, a look (0 for none) and a lock. */
+var WorldMapStampGroupSchema = z.strictObject({
+	kind: z.string().max(40),
+	layer: z.string().max(40),
+	biome: z.string().max(40).optional(),
+	rows: z.array(z.array(Num$2).min(7).max(9))
+});
+/** The letterings a label can have, as the reference tool offers them; blackletter (`medieval`) when a label names none. */
+var WORLD_MAP_LABEL_FAMILIES = [
+	"medieval",
+	"gothic",
+	"vampire",
+	"royal",
+	"classic"
+];
+/** How far in a label shows, from 1 (always) to 4 (only when zoomed well in); see `worldMapLabelVisibility`. */
+var WORLD_MAP_LABEL_LEVELS = [
+	1,
+	2,
+	3,
+	4
+];
+/** Text drawn on the map. `region` marks a large, spaced-out label for a region or a sea. */
+var WorldMapLabelSchema = z.strictObject({
+	id: ObjectId,
+	text: z.string().max(200),
+	x: Num$2,
+	y: Num$2,
+	w: Num$2,
+	h: Num$2,
+	font: Num$2,
+	rotation: Num$2.optional(),
+	color: Color$2.optional(),
+	italic: z.literal(true).optional(),
+	region: z.literal(true).optional(),
+	/** The lettering; blackletter when left out. */
+	family: z.enum(WORLD_MAP_LABEL_FAMILIES).optional(),
+	/** How far in the label shows; left out, a region shows from far out and a town from nearer in. */
+	level: z.union([
+		z.literal(1),
+		z.literal(2),
+		z.literal(3),
+		z.literal(4)
+	]).optional(),
+	/**
+	* The zoom the label shows from (screen pixels for one map unit; 0 is always). Set, it shows from there whatever lies under
+	* it; left out, it follows its `level` or its kind, and gives way to a more important name it overlaps.
+	*/
+	from: z.number().min(0).max(16).optional(),
+	/** The library place this label names. */
+	place: Id.optional(),
+	/** The text in other languages, by language code; `text` is the original's (and what a language without one shows). */
+	names: z.record(LangCode, z.string().min(1).max(200)).optional()
+});
+/** A picture placed on the map (a compass, a sun and moon). `src` is a file in the library; empty until it is uploaded. */
+var WorldMapPictureSchema = z.strictObject({
+	id: ObjectId,
+	kind: z.string().max(40).optional(),
+	src: AssetRefOrEmpty,
+	x: Num$2,
+	y: Num$2,
+	w: Num$2,
+	h: Num$2,
+	rotation: Num$2.optional()
+});
+/** Where a library place is drawn on this map: a point (a city), a line (a river), and the territory that is its area. */
+var WorldMapPlacementSchema = z.strictObject({
+	point: WorldMapPointSchema.optional(),
+	line: z.array(WorldMapPointSchema).min(2).optional(),
+	territory: ObjectId.optional()
+});
+var WorldMapStyleSchema = z.strictObject({
+	theme: z.string().max(40).default("parchment"),
+	aged: z.boolean().default(false),
+	frame: z.boolean().default(false),
+	/** The engraved corners of the frame; on unless set to false. */
+	corners: z.boolean().optional()
+});
+/** A picture of the map's own, stamped like a built-in kind: its key (`my-1`) is the `kind` of the stamp groups that use it. */
+var WorldMapStampImageSchema = z.strictObject({
+	name: z.string().min(1).max(80),
+	src: AssetRef,
+	/** One cel of a spritesheet or atlas: the box in the picture's pixels, so the stamp shows only that part of `src`. */
+	crop: z.strictObject({
+		x: z.number().int().min(0).max(65536),
+		y: z.number().int().min(0).max(65536),
+		w: z.number().int().min(1).max(65536),
+		h: z.number().int().min(1).max(65536)
+	}).optional()
+});
+var WORLD_MAP_IMAGE_KIND = /^my-[0-9]{1,6}$/;
+/**
+* A named patch of tinted water: an ellipse (middle `x`, `y` and half-sizes `rx`, `ry`, as fractions of the map's width and
+* height) that washes `color` into the sea, `strength` strong (0.05 to 0.8), fading out toward its edge.
+*/
+var WorldMapSeaZoneSchema = z.strictObject({
+	name: z.string().max(100),
+	x: Num$2,
+	y: Num$2,
+	rx: z.number().min(.01).max(2),
+	ry: z.number().min(.01).max(2),
+	color: Color$2,
+	strength: z.number().min(.05).max(.8)
+});
+/** A brush stroke in the water: `deep` darkens it, `light` brightens it, `erase` takes earlier strokes away. */
+var WorldMapSeaStrokeSchema = z.strictObject({
+	mode: z.enum([
+		"deep",
+		"light",
+		"erase"
+	]),
+	/** The brush's radius, in map units. */
+	radius: z.number().positive(),
+	/** How strong the stroke is (0.05 to 1); 0.42 when left out. */
+	strength: z.number().min(.05).max(1).optional(),
+	points: z.array(WorldMapPointSchema).min(1).max(5e3)
+});
+/**
+* How the sea is drawn (the reference tool's "sea" settings). Everything is optional and a field left out is the default: on,
+* the paper edge faded, its three colors (shallow water, open sea, deep sea), a shelf width of 48, and no regions or strokes.
+* A map with no `sea` at all keeps the look it always had (see `worldMapSeaOf`).
+*/
+var WorldMapSeaSchema = z.strictObject({
+	enabled: z.literal(false).optional(),
+	/** With the frame on, the worn paper edge fades in from the sides; `false` leaves it out. */
+	paperEdge: z.literal(false).optional(),
+	shallow: Color$2.optional(),
+	middle: Color$2.optional(),
+	deep: Color$2.optional(),
+	/** How wide the shallow water along the coasts is, 10 to 100 (48 when left out). */
+	shelf: z.number().min(10).max(100).optional(),
+	zones: z.array(WorldMapSeaZoneSchema).max(60).optional(),
+	strokes: z.array(WorldMapSeaStrokeSchema).max(4e3).optional()
+});
+var WorldMapDocSchema = z.strictObject({
+	format: z.literal(WORLD_MAP_FORMAT),
+	version: z.literal(1),
+	size: z.strictObject({
+		w: z.number().positive(),
+		h: z.number().positive()
+	}),
+	style: WorldMapStyleSchema,
+	land: z.array(WorldMapLandSchema),
+	territories: z.array(WorldMapTerritorySchema),
+	paths: z.array(WorldMapPathSchema),
+	stamps: z.array(WorldMapStampGroupSchema),
+	labels: z.array(WorldMapLabelSchema),
+	pictures: z.array(WorldMapPictureSchema),
+	/** The map's own stamp pictures, by key; none until the first is added. */
+	stampImages: z.record(z.string().regex(WORLD_MAP_IMAGE_KIND), WorldMapStampImageSchema).optional(),
+	/** The looks stamps use, each kept once however many stamps share it (see `WORLD_MAP_STAMP_ROW`); none until one is set. */
+	looks: z.array(WorldMapLookSchema).optional(),
+	/** How the sea is drawn; none until it is changed. */
+	sea: WorldMapSeaSchema.optional(),
+	/** What this map changes about each kind of line, by kind (`trail`, `road`, `highway`, `river`, `border`); none until one is. */
+	roadTypes: z.record(z.string().max(40), WorldMapRoadTypeSchema).optional(),
+	/** Library place id to where it is drawn here. Several maps can place the same place. */
+	placements: z.record(Id, WorldMapPlacementSchema)
+});
+/** A new, empty map. */
+function emptyWorldMap(w = 7e3, h = 4200) {
+	return {
+		format: WORLD_MAP_FORMAT,
+		version: 1,
+		size: {
+			w,
+			h
+		},
+		style: {
+			theme: "parchment",
+			aged: false,
+			frame: false
+		},
+		land: [],
+		territories: [],
+		paths: [],
+		stamps: [],
+		labels: [],
+		pictures: [],
+		placements: {}
+	};
+}
+/** How many points a map holds in all, for the size check. */
+function worldMapPointCount(doc) {
+	let n = doc.paths.reduce((sum, p) => sum + p.points.length, 0);
+	for (const land of doc.land) n += land.points.length + (land.holes ?? []).reduce((s, r) => s + r.length, 0);
+	for (const t of doc.territories) for (const part of t.parts) for (const r of part) n += r.length;
+	return n + doc.stamps.reduce((sum, g) => sum + g.rows.length, 0);
+}
+/** The library place ids a map draws, for "used on N maps" and delete warnings. */
+function worldMapPlaceIds(doc) {
+	const ids = new Set(Object.keys(doc.placements));
+	for (const t of doc.territories) if (t.place) ids.add(t.place);
+	for (const l of doc.labels) if (l.place) ids.add(l.place);
+	return [...ids];
+}
+/** The asset references a map uses (its pictures and its own stamp pictures), for the reference index and for sharing. */
+function worldMapAssetRefs(doc) {
+	const stamps = Object.values(doc.stampImages ?? {}).map((image) => image.src);
+	return [...new Set([...doc.pictures.map((p) => p.src), ...stamps].filter((s) => s !== ""))];
+}
+/** Where a map keeps a place's pin, or null when it has none. */
+function placePoint(doc, placeId) {
+	return doc.placements[placeId]?.point ?? null;
+}
+/**
+* Pins a place at a point in map units, keeping any line or territory it already has here. The point is rounded to 0.1 and
+* kept inside the map. Returns a new document; the one given is not changed.
+*/
+function setPlacePoint(doc, placeId, point) {
+	const clamp = (value, max) => Math.round(Math.min(max, Math.max(0, value)) * 10) / 10;
+	const next = [clamp(point[0], doc.size.w), clamp(point[1], doc.size.h)];
+	return {
+		...doc,
+		placements: {
+			...doc.placements,
+			[placeId]: {
+				...doc.placements[placeId],
+				point: next
+			}
+		}
+	};
+}
+/**
+* Takes a place's pin off the map. A place with a line or an area here keeps those; one with nothing left is no longer
+* on the map. Returns a new document.
+*/
+function removePlacePoint(doc, placeId) {
+	const placement = doc.placements[placeId];
+	if (!placement?.point) return doc;
+	const { point: _point, ...rest } = placement;
+	const placements = { ...doc.placements };
+	if (rest.line || rest.territory) placements[placeId] = rest;
+	else delete placements[placeId];
+	return {
+		...doc,
+		placements
+	};
+}
+/** Takes several places' pins off the map in one step. Returns the same document when none of them had a pin. */
+function removePlacePoints(doc, placeIds) {
+	let next = doc;
+	for (const id of placeIds) next = removePlacePoint(next, id);
+	return next;
+}
+/** Moves several pins by the same amount, each kept inside the map. Places without a pin here are left out. */
+function movePlacePoints(doc, placeIds, dx, dy) {
+	let next = doc;
+	for (const id of placeIds) {
+		const point = placePoint(doc, id);
+		if (point) next = setPlacePoint(next, id, [point[0] + dx, point[1] + dy]);
+	}
+	return next;
+}
+//#endregion
+//#region ../schema/src/worldMapRoads.ts
+/**
+* Road types (plan 043): the look and the visibility that every line of a kind shares, so ten trails are ten trails however
+* they were drawn. A line's own width, smoothness or visibility overrides its type; a map's `roadTypes` overrides the
+* defaults below. Pure: no browser.
+*/
+/** The kinds the line tool draws, in the order of its buttons. Lakes are drawn by another tool and have no type. */
+var WORLD_MAP_LINE_TYPES = [
+	"trail",
+	"road",
+	"highway",
+	"railway",
+	"river",
+	"border"
+];
+var WORLD_MAP_ROAD_DEFAULTS = {
+	trail: {
+		width: 2.5,
+		from: .8,
+		dash: true,
+		smooth: .6
+	},
+	road: {
+		width: 4,
+		from: .4,
+		dash: true,
+		smooth: .6
+	},
+	highway: {
+		width: 6,
+		from: 0,
+		dash: false,
+		smooth: .6
+	},
+	railway: {
+		width: 3,
+		from: 0,
+		dash: false,
+		smooth: .9
+	},
+	river: {
+		width: 4,
+		from: 0,
+		dash: false,
+		smooth: .7
+	},
+	border: {
+		width: 3,
+		from: 0,
+		dash: true,
+		smooth: 0
+	}
+};
+var isLineType = (kind) => WORLD_MAP_LINE_TYPES.includes(kind);
+/** What a kind of line looks like on this map: the map's own setting over the default. A kind with no type (a lake) is plain. */
+function worldMapRoadStyle(doc, kind) {
+	if (!isLineType(kind)) return kind === "route" ? { ...WORLD_MAP_ROAD_DEFAULTS.road } : {
+		width: 4,
+		from: 0,
+		dash: false,
+		smooth: 0
+	};
+	const own = doc.roadTypes?.[kind] ?? {};
+	const { level: _level, ...rest } = own;
+	const from = own.from ?? (own.level ? LEVEL_SCALE[own.level] : void 0);
+	return {
+		...WORLD_MAP_ROAD_DEFAULTS[kind],
+		...rest,
+		...from !== void 0 ? { from } : {}
+	};
+}
+/** A line as drawn: its own width, smoothness and visibility where it has them, else its type's. */
+function worldMapPathStyle(doc, path) {
+	const type = worldMapRoadStyle(doc, path.kind);
+	return {
+		width: path.width ?? type.width,
+		from: path.from ?? (path.level ? LEVEL_SCALE[path.level] : type.from),
+		dash: type.dash,
+		smooth: path.smooth ?? type.smooth,
+		...path.color ?? type.color ? { color: path.color ?? type.color } : {}
+	};
+}
+/** Changes what a kind of line looks like on this map; `null` for a field goes back to the default. */
+function setWorldMapRoadType(doc, kind, patch) {
+	const current = { ...doc.roadTypes?.[kind] ?? {} };
+	for (const [key, value] of Object.entries(patch)) {
+		if (value === void 0) continue;
+		if (value === null) delete current[key];
+		else if (key === "width") current[key] = Math.round(Math.min(200, Math.max(1, Number(value))) * 10) / 10;
+		else if (key === "from") current[key] = Math.round(Math.min(16, Math.max(0, Number(value))) * 100) / 100;
+		else if (key === "smooth") current[key] = Math.round(Math.min(1, Math.max(0, Number(value))) * 100) / 100;
+		else current[key] = value;
+	}
+	const roadTypes = { ...doc.roadTypes ?? {} };
+	if (Object.keys(current).length) roadTypes[kind] = current;
+	else delete roadTypes[kind];
+	const changed = [
+		"width",
+		"smooth",
+		"from",
+		"level"
+	].filter((key) => (key === "level" ? patch.from : patch[key]) !== void 0);
+	const paths = changed.length ? doc.paths.map((p) => {
+		if (p.kind !== kind || !changed.some((key) => p[key] !== void 0)) return p;
+		const next = { ...p };
+		for (const key of changed) delete next[key];
+		return next;
+	}) : doc.paths;
+	const samePaths = paths.every((p, i) => p === doc.paths[i]);
+	if (JSON.stringify(roadTypes) === JSON.stringify(doc.roadTypes ?? {}) && samePaths) return doc;
+	const { roadTypes: _old, ...rest } = doc;
+	return Object.keys(roadTypes).length ? {
+		...rest,
+		paths,
+		roadTypes
+	} : {
+		...rest,
+		paths
+	};
+}
+/** The zoom (screen pixels for one map unit) each level needs; the same steps `worldMapPathShown` uses. */
+var LEVEL_SCALE = {
+	1: 0,
+	2: .2,
+	3: .4,
+	4: .8
+};
+/**
+* Keeps the points that give a line its shape: Ramer-Douglas-Peucker, so a dragged line of hundreds of samples becomes a
+* few. `tolerance` is how far (map units) the simpler line may stray.
+*/
+function worldMapSimplifyLine(points, tolerance) {
+	if (points.length < 3 || !(tolerance > 0)) return [...points];
+	const keep = new Array(points.length).fill(false);
+	keep[0] = keep[points.length - 1] = true;
+	const stack = [[0, points.length - 1]];
+	while (stack.length) {
+		const [a, b] = stack.pop();
+		const [ax, ay] = points[a];
+		const [bx, by] = points[b];
+		const len = Math.hypot(bx - ax, by - ay);
+		let far = -1;
+		let farDist = tolerance;
+		for (let i = a + 1; i < b; i++) {
+			const [px, py] = points[i];
+			const d = len === 0 ? Math.hypot(px - ax, py - ay) : Math.abs((bx - ax) * (ay - py) - (ax - px) * (by - ay)) / len;
+			if (d > farDist) {
+				far = i;
+				farDist = d;
+			}
+		}
+		if (far > 0) {
+			keep[far] = true;
+			stack.push([a, far], [far, b]);
+		}
+	}
+	return points.filter((_, i) => keep[i]);
+}
+var r2 = (n) => Math.round(n * 100) / 100;
+/**
+* The SVG path of a line through its points: straight where `smooth` is 0, else a Catmull-Rom curve (drawn as cubic
+* segments) that passes through every point, the more bent the higher `smooth` is. `closed` joins the end to the start.
+*/
+function worldMapLinePath(points, smooth, closed = false) {
+	if (points.length === 0) return "";
+	const n = points.length;
+	const first = points[0];
+	const straight = `M${points.map(([x, y]) => `${x} ${y}`).join("L")}${closed ? "Z" : ""}`;
+	if (n < 3 || !(smooth > 0)) return straight;
+	const k = Math.min(1, smooth) / 6;
+	const at = (i) => closed ? points[(i + n) % n] : points[Math.min(n - 1, Math.max(0, i))];
+	const segments = closed ? n : n - 1;
+	let d = `M${first[0]} ${first[1]}`;
+	for (let i = 0; i < segments; i++) {
+		const p0 = at(i - 1);
+		const p1 = at(i);
+		const p2 = at(i + 1);
+		const p3 = at(i + 2);
+		d += `C${r2(p1[0] + (p2[0] - p0[0]) * k)} ${r2(p1[1] + (p2[1] - p0[1]) * k)} ${r2(p2[0] - (p3[0] - p1[0]) * k)} ${r2(p2[1] - (p3[1] - p1[1]) * k)} ${p2[0]} ${p2[1]}`;
+	}
+	return closed ? `${d}Z` : d;
+}
+//#endregion
+//#region ../schema/src/worldMapSea.ts
+/**
+* The sea of a world map (plan 043): the reference tool's sea settings as pure commands. `worldMapSeaOf` is what the
+* drawing reads, with every default filled in; the rest change `doc.sea` and keep it as small as it can be (a field at its
+* default is left out, and `sea` itself goes when nothing is left), so an untouched map is the same file as before.
+*/
+var WORLD_MAP_SEA_DEFAULTS = {
+	shallow: "#b9b183",
+	middle: "#7e9488",
+	deep: "#4b6870",
+	shelf: 48,
+	strength: .42
+};
+/** The five tinted seas of the friend's world map, which a map with its "The Sundered Sea" label and no `sea` of its own keeps. */
+var WORLD_MAP_FRIEND_SEA_ZONES = [
+	{
+		name: "Northern cold sea",
+		x: .265,
+		y: .105,
+		rx: .22,
+		ry: .155,
+		color: "#809e9c",
+		strength: .25
+	},
+	{
+		name: "Western shallows",
+		x: .102,
+		y: .46,
+		rx: .19,
+		ry: .34,
+		color: "#b5ae81",
+		strength: .3
+	},
+	{
+		name: "The Sundered Sea",
+		x: .684,
+		y: .429,
+		rx: .218,
+		ry: .236,
+		color: "#4c6773",
+		strength: .4
+	},
+	{
+		name: "Southern deep",
+		x: .54,
+		y: .922,
+		rx: .43,
+		ry: .163,
+		color: "#495e6c",
+		strength: .38
+	},
+	{
+		name: "Eastern island sea",
+		x: .775,
+		y: .267,
+		rx: .169,
+		ry: .212,
+		color: "#85a499",
+		strength: .3
+	}
+];
+var sundered = (doc) => doc.labels.some((l) => l.text.trim().toUpperCase() === "THE SUNDERED SEA");
+/** The sea to draw: the map's own settings over the defaults. A map with none of its own and the Sundered Sea label has the friend's five seas. */
+function worldMapSeaOf(doc) {
+	const sea = doc.sea;
+	return {
+		enabled: sea?.enabled !== false,
+		paperEdge: sea?.paperEdge !== false,
+		shallow: sea?.shallow ?? WORLD_MAP_SEA_DEFAULTS.shallow,
+		middle: sea?.middle ?? WORLD_MAP_SEA_DEFAULTS.middle,
+		deep: sea?.deep ?? WORLD_MAP_SEA_DEFAULTS.deep,
+		shelf: sea?.shelf ?? WORLD_MAP_SEA_DEFAULTS.shelf,
+		zones: sea ? sea.zones ?? [] : sundered(doc) ? WORLD_MAP_FRIEND_SEA_ZONES : [],
+		strokes: sea?.strokes ?? []
+	};
+}
+var round$4 = (n, places = 3) => {
+	const k = 10 ** places;
+	return Math.round(n * k) / k;
+};
+var clamp = (n, lo, hi) => Math.min(hi, Math.max(lo, n));
+/** `sea` as it is kept: defaults dropped, empty lists dropped, and nothing at all when nothing is left. */
+function tidy(sea) {
+	const out = {};
+	if (sea.enabled === false) out.enabled = false;
+	if (sea.paperEdge === false) out.paperEdge = false;
+	if (sea.shallow && sea.shallow.toLowerCase() !== WORLD_MAP_SEA_DEFAULTS.shallow) out.shallow = sea.shallow.toLowerCase();
+	if (sea.middle && sea.middle.toLowerCase() !== WORLD_MAP_SEA_DEFAULTS.middle) out.middle = sea.middle.toLowerCase();
+	if (sea.deep && sea.deep.toLowerCase() !== WORLD_MAP_SEA_DEFAULTS.deep) out.deep = sea.deep.toLowerCase();
+	if (sea.shelf !== void 0 && Math.round(sea.shelf) !== WORLD_MAP_SEA_DEFAULTS.shelf) out.shelf = clamp(Math.round(sea.shelf), 10, 100);
+	if (sea.zones?.length) out.zones = sea.zones;
+	if (sea.strokes?.length) out.strokes = sea.strokes;
+	return Object.keys(out).length ? out : void 0;
+}
+/**
+* The document with this `sea`. A map with none of its own that is shown the friend's five seas keeps them as real regions
+* the moment anything is changed, so changing one setting never makes them vanish; and once it has a `sea` (even an empty
+* one, when its regions were all taken away) they do not come back.
+*/
+function withSea(doc, change) {
+	const tidied = tidy(change({ ...doc.sea ?? (sundered(doc) ? { zones: [...WORLD_MAP_FRIEND_SEA_ZONES] } : {}) }));
+	const { sea: _old, ...rest } = doc;
+	if (tidied) return {
+		...rest,
+		sea: tidied
+	};
+	return sundered(doc) ? {
+		...rest,
+		sea: {}
+	} : rest;
+}
+/** Changes the sea's own settings (on or off, the paper edge, its colors, how wide the shallows are). */
+function setWorldMapSeaStyle(doc, patch) {
+	const before = worldMapSeaOf(doc);
+	if (!Object.keys(patch).some((k) => patch[k] !== void 0 && patch[k] !== before[k])) return doc;
+	return withSea(doc, (sea) => {
+		const next = { ...sea };
+		if (patch.enabled !== void 0) {
+			if (patch.enabled) delete next.enabled;
+			else next.enabled = false;
+		}
+		if (patch.paperEdge !== void 0) {
+			if (patch.paperEdge) delete next.paperEdge;
+			else next.paperEdge = false;
+		}
+		for (const key of [
+			"shallow",
+			"middle",
+			"deep"
+		]) {
+			const value = patch[key];
+			if (value !== void 0 && /^#[0-9a-fA-F]{6}$/.test(value)) next[key] = value;
+		}
+		if (patch.shelf !== void 0 && Number.isFinite(patch.shelf)) next.shelf = patch.shelf;
+		return next;
+	});
+}
+/** Adds a region of tinted water with its middle at `center` (map units), and returns its place in the list. */
+function addWorldMapSeaZone(doc, center, name, half) {
+	const zones = [...worldMapSeaOf(doc).zones];
+	const zone = {
+		name: name.slice(0, 100),
+		x: round$4(clamp(center[0] / doc.size.w, 0, 1)),
+		y: round$4(clamp(center[1] / doc.size.h, 0, 1)),
+		rx: half ? round$4(clamp(half[0] / doc.size.w, .01, 2)) : .15,
+		ry: half ? round$4(clamp(half[1] / doc.size.h, .01, 2)) : .12,
+		color: WORLD_MAP_SEA_DEFAULTS.middle,
+		strength: .3
+	};
+	zones.push(zone);
+	return {
+		doc: withSea(doc, (sea) => ({
+			...sea,
+			zones
+		})),
+		index: zones.length - 1
+	};
+}
+/** Changes one region of tinted water; numbers are held to their range. */
+function updateWorldMapSeaZone(doc, index, patch) {
+	const zones = [...worldMapSeaOf(doc).zones];
+	const old = zones[index];
+	if (!old) return doc;
+	const next = { ...old };
+	if (patch.name !== void 0) next.name = patch.name.slice(0, 100);
+	if (patch.color !== void 0 && /^#[0-9a-fA-F]{6}$/.test(patch.color)) next.color = patch.color.toLowerCase();
+	if (patch.x !== void 0 && Number.isFinite(patch.x)) next.x = round$4(clamp(patch.x, -.5, 1.5));
+	if (patch.y !== void 0 && Number.isFinite(patch.y)) next.y = round$4(clamp(patch.y, -.5, 1.5));
+	if (patch.rx !== void 0 && Number.isFinite(patch.rx)) next.rx = round$4(clamp(patch.rx, .01, 2));
+	if (patch.ry !== void 0 && Number.isFinite(patch.ry)) next.ry = round$4(clamp(patch.ry, .01, 2));
+	if (patch.strength !== void 0 && Number.isFinite(patch.strength)) next.strength = round$4(clamp(patch.strength, .05, .8), 2);
+	if (JSON.stringify(next) === JSON.stringify(old)) return doc;
+	zones[index] = next;
+	return withSea(doc, (sea) => ({
+		...sea,
+		zones
+	}));
+}
+/** Takes one region of tinted water away. */
+function removeWorldMapSeaZone(doc, index) {
+	const zones = [...worldMapSeaOf(doc).zones];
+	if (!zones[index]) return doc;
+	zones.splice(index, 1);
+	return withSea(doc, (sea) => ({
+		...sea,
+		zones
+	}));
+}
+/** The most points the strokes of a map hold in all, so a long session of painting cannot make the file huge. */
+var WORLD_MAP_SEA_STROKE_POINTS = 6e4;
+/** Adds a brush stroke in the water (`radius` in map units). The oldest strokes go when there are too many points. */
+function paintWorldMapSea(doc, mode, points, radius, strength = WORLD_MAP_SEA_DEFAULTS.strength) {
+	if (!points.length || !(radius > 0)) return doc;
+	const stroke = {
+		mode,
+		radius: round$4(radius, 1),
+		...Math.abs(strength - WORLD_MAP_SEA_DEFAULTS.strength) > .001 ? { strength: round$4(clamp(strength, .05, 1), 2) } : {},
+		points: points.slice(0, 5e3).map(([x, y]) => [round$4(x, 1), round$4(y, 1)])
+	};
+	const strokes = [...worldMapSeaOf(doc).strokes, stroke];
+	let total = strokes.reduce((n, s) => n + s.points.length, 0);
+	while (total > 6e4 && strokes.length > 1) total -= strokes.shift().points.length;
+	return withSea(doc, (sea) => ({
+		...sea,
+		strokes
+	}));
+}
+/** Takes every brush stroke away. */
+function clearWorldMapSeaStrokes(doc) {
+	if (!worldMapSeaOf(doc).strokes.length) return doc;
+	return withSea(doc, (sea) => {
+		const { strokes: _s, ...rest } = sea;
+		return rest;
+	});
+}
+//#endregion
+//#region ../schema/src/worldMapLayers.ts
+/**
+* The layers of a world map as the layer panel lists them, front to back (plan 043): the pins of places, then labels,
+* pictures, stamps (one row per group, never one per stamp), roads and rivers, territories and land. The panel, the stage's
+* selection and the marquee all speak in layer keys (`labels:3`), so one object has one key everywhere. Pure functions:
+* nothing here knows about the browser.
+*/
+/** Names set in capitals are shown in title case, which blackletter reads better in (as the friend's tool does). */
+function worldMapDisplayName(text) {
+	return text === text.toUpperCase() && text !== text.toLowerCase() ? text.toLowerCase().replace(/(^|[\s\-(])(\p{L})/gu, (_, gap, letter) => gap + letter.toUpperCase()) : text;
+}
+/** The layers, front to back. */
+var WORLD_MAP_LAYERS = [
+	"places",
+	"labels",
+	"pictures",
+	"stamps",
+	"paths",
+	"territories",
+	"land",
+	"sea"
+];
+var worldMapLayerKey = (layer, id) => `${layer}:${id}`;
+function parseWorldMapLayerKey(key) {
+	const at = key.indexOf(":");
+	if (at < 1) return null;
+	const layer = key.slice(0, at);
+	return WORLD_MAP_LAYERS.includes(layer) ? {
+		layer,
+		id: key.slice(at + 1)
+	} : null;
+}
+/**
+* A stamp is picked either as a whole group (`stamps:3`, what the layer panel lists) or as one stamp of it (`stamps:3.17`,
+* what a click on the map picks). `row` is null for a group.
+*/
+function parseStampId(id) {
+	const [g, r, ...rest] = id.split(".");
+	const group = Number(g);
+	const row = r === void 0 ? null : Number(r);
+	if (rest.length || !Number.isInteger(group) || group < 0) return null;
+	if (row !== null && (!Number.isInteger(row) || row < 0)) return null;
+	return {
+		group,
+		row
+	};
+}
+var worldMapStampKey = (group, row) => `stamps:${group}.${row}`;
+var clip = (text, max = 40) => text.length > max ? `${text.slice(0, max - 1)}…` : text;
+/** The rows of one layer, in the order the document keeps them. `placeName` says what a pinned place is called. */
+function worldMapLayerRows(doc, layer, placeName = (id) => id, labelText = (l) => l.text) {
+	const row = (id, label) => ({
+		key: worldMapLayerKey(layer, id),
+		label
+	});
+	switch (layer) {
+		case "places": return Object.entries(doc.placements).filter(([, p]) => p.point).map(([id]) => row(id, placeName(id)));
+		case "labels": return doc.labels.map((l) => row(l.id, clip(worldMapDisplayName(labelText(l))) || `#${l.id}`));
+		case "pictures": return doc.pictures.map((p) => row(p.id, p.kind ?? `#${p.id}`));
+		case "stamps": return doc.stamps.map((g, i) => row(i, `${doc.stampImages?.[g.kind]?.name ?? g.kind} · ${g.rows.length}`));
+		case "paths": return doc.paths.map((p) => row(p.id, p.name ?? p.kind));
+		case "territories": return doc.territories.map((t) => row(t.id, t.name ?? `#${t.id}`));
+		case "land": return doc.land.map((l) => row(l.id, l.name ?? `#${l.id}`));
+		case "sea": return worldMapSeaOf(doc).zones.map((z, i) => row(i, z.name || `#${i + 1}`));
+	}
+}
+/** How many objects a layer holds, counting every stamp (the panel shows it beside the layer's name). */
+function worldMapLayerCount(doc, layer) {
+	switch (layer) {
+		case "places": return Object.values(doc.placements).filter((p) => p.point).length;
+		case "stamps": return doc.stamps.reduce((sum, g) => sum + g.rows.length, 0);
+		case "sea": return worldMapSeaOf(doc).zones.length;
+		default: return doc[layer].length;
+	}
+}
+function boxOf$1(points) {
+	if (!points.length) return null;
+	let x0 = Infinity;
+	let y0 = Infinity;
+	let x1 = -Infinity;
+	let y1 = -Infinity;
+	for (const [x, y] of points) {
+		if (x < x0) x0 = x;
+		if (y < y0) y0 = y;
+		if (x > x1) x1 = x;
+		if (y > y1) y1 = y;
+	}
+	return {
+		x: x0,
+		y: y0,
+		w: x1 - x0,
+		h: y1 - y0
+	};
+}
+/** The box around one object, in map units, or null when the key names nothing (any more). */
+function worldMapObjectBox(doc, key) {
+	const parsed = parseWorldMapLayerKey(key);
+	if (!parsed) return null;
+	const { layer, id } = parsed;
+	const num = Number(id);
+	switch (layer) {
+		case "places": {
+			const point = doc.placements[id]?.point;
+			return point ? {
+				x: point[0],
+				y: point[1],
+				w: 0,
+				h: 0
+			} : null;
+		}
+		case "labels": {
+			const l = doc.labels.find((o) => o.id === num);
+			return l ? {
+				x: l.x,
+				y: l.y,
+				w: l.w,
+				h: l.h
+			} : null;
+		}
+		case "pictures": {
+			const p = doc.pictures.find((o) => o.id === num);
+			return p ? {
+				x: p.x,
+				y: p.y,
+				w: p.w,
+				h: p.h
+			} : null;
+		}
+		case "stamps": {
+			const at = parseStampId(id);
+			const group = at ? doc.stamps[at.group] : void 0;
+			if (!at || !group?.rows.length) return null;
+			if (at.row !== null) {
+				const r = group.rows[at.row];
+				return r ? {
+					x: r[0],
+					y: r[1],
+					w: r[2],
+					h: r[3]
+				} : null;
+			}
+			return boxOf$1(group.rows.flatMap((r) => [[r[0], r[1]], [r[0] + r[2], r[1] + r[3]]]));
+		}
+		case "paths": return boxOf$1(doc.paths.find((o) => o.id === num)?.points ?? []);
+		case "territories": return boxOf$1(doc.territories.find((o) => o.id === num)?.parts.flat(2) ?? []);
+		case "land": return boxOf$1(doc.land.find((o) => o.id === num)?.points ?? []);
+		case "sea": {
+			const z = worldMapSeaOf(doc).zones[num];
+			return z ? {
+				x: (z.x - z.rx) * doc.size.w,
+				y: (z.y - z.ry) * doc.size.h,
+				w: z.rx * 2 * doc.size.w,
+				h: z.ry * 2 * doc.size.h
+			} : null;
+		}
+	}
+}
+/** The territory under a point (the last one drawn when they overlap), or null: what a click in Territory mode picks. */
+function worldMapTerritoryAt(doc, point) {
+	let found = null;
+	for (const t of doc.territories) for (const polygon of t.parts) {
+		const [outer, ...holes] = polygon;
+		if (outer && insideRing$1(outer, point) && !holes.some((h) => insideRing$1(h, point))) found = t.id;
+	}
+	return found;
+}
+/** A box between two corners, whichever way it was dragged. */
+var worldMapRect = (a, b) => ({
+	x: Math.min(a[0], b[0]),
+	y: Math.min(a[1], b[1]),
+	w: Math.abs(b[0] - a[0]),
+	h: Math.abs(b[1] - a[1])
+});
+var overlaps = (a, b) => a.x <= b.x + b.w && a.x + a.w >= b.x && a.y <= b.y + b.h && a.y + a.h >= b.y;
+/** Whether a point is inside a ring (even-odd). */
+function insideRing$1(ring, [x, y]) {
+	let inside = false;
+	for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+		const [xi, yi] = ring[i];
+		const [xj, yj] = ring[j];
+		if (yi > y !== yj > y && x < (xj - xi) * (y - yi) / (yj - yi) + xi) inside = !inside;
+	}
+	return inside;
+}
+function pointInRect(pt, rect) {
+	return pt[0] >= rect.x && pt[0] <= rect.x + rect.w && pt[1] >= rect.y && pt[1] <= rect.y + rect.h;
+}
+/** Whether the stretch from a to b touches the rectangle (Liang-Barsky clipping). */
+function segmentTouchesRect(a, b, rect) {
+	let t0 = 0;
+	let t1 = 1;
+	const dx = b[0] - a[0];
+	const dy = b[1] - a[1];
+	const edges = [
+		[-dx, a[0] - rect.x],
+		[dx, rect.x + rect.w - a[0]],
+		[-dy, a[1] - rect.y],
+		[dy, rect.y + rect.h - a[1]]
+	];
+	for (const [pp, q] of edges) if (pp === 0) {
+		if (q < 0) return false;
+	} else {
+		const r = q / pp;
+		if (pp < 0) t0 = Math.max(t0, r);
+		else t1 = Math.min(t1, r);
+		if (t0 > t1) return false;
+	}
+	return true;
+}
+/**
+* What a rectangle dragged on the stage picks: the pins inside it, the labels and pictures it touches and the stamps whose
+* middle is inside it (one key each, so a sweep moves, turns or deletes just those), and (in Roads mode) the lines it
+* touches. Land and territories are not picked by a sweep (a sweep over a continent would take the whole world) unless asked for: `land` also picks the pieces of
+* land the sweep has a point of, or lies on (what the stage's Land mode does). Hidden layers are skipped.
+*/
+function worldMapKeysIn(doc, rect, hidden = /* @__PURE__ */ new Set(), options = {}) {
+	const keys = [];
+	if (options.land && !hidden.has("land")) {
+		const inRect = ([x, y]) => x >= rect.x && x <= rect.x + rect.w && y >= rect.y && y <= rect.y + rect.h;
+		const middle = [rect.x + rect.w / 2, rect.y + rect.h / 2];
+		for (const land of doc.land) if (land.points.some(inRect) || insideRing$1(land.points, middle)) keys.push(worldMapLayerKey("land", land.id));
+	}
+	if (!hidden.has("paths")) {
+		for (const path of doc.paths) if ((options.pathShown?.(path) ?? true) && path.points.some((pt, i) => {
+			const prev = path.points[i - 1];
+			return prev ? segmentTouchesRect(prev, pt, rect) : pointInRect(pt, rect);
+		})) keys.push(worldMapLayerKey("paths", path.id));
+	}
+	if (!hidden.has("places")) {
+		for (const [id, p] of Object.entries(doc.placements)) if (p.point && overlaps(rect, {
+			x: p.point[0],
+			y: p.point[1],
+			w: 0,
+			h: 0
+		})) keys.push(worldMapLayerKey("places", id));
+	}
+	if (!hidden.has("labels")) {
+		for (const l of doc.labels) if (overlaps(rect, {
+			x: l.x,
+			y: l.y,
+			w: l.w,
+			h: l.h
+		})) keys.push(worldMapLayerKey("labels", l.id));
+	}
+	if (!hidden.has("pictures")) {
+		for (const p of doc.pictures) if (overlaps(rect, {
+			x: p.x,
+			y: p.y,
+			w: p.w,
+			h: p.h
+		})) keys.push(worldMapLayerKey("pictures", p.id));
+	}
+	if (!hidden.has("stamps")) doc.stamps.forEach((g, i) => g.rows.forEach((r, j) => {
+		if (options.stampShown && !options.stampShown(r)) return;
+		const [x = 0, y = 0, w = 0, h = 0] = r;
+		const cx = x + w / 2;
+		const cy = y + h / 2;
+		if (cx >= rect.x && cx <= rect.x + rect.w && cy >= rect.y && cy <= rect.y + rect.h) keys.push(worldMapStampKey(i, j));
+	}));
+	return keys;
+}
+/**
+* Deletes the objects the keys name: a pin is taken off the map (the library place stays), a label, picture, path,
+* territory or piece of land is removed, and a stamp row removes its whole group. What pointed at a deleted piece of land
+* or territory is let go rather than left dangling: stamps and paths forget their `parent`, a place forgets its territory.
+*/
+function removeWorldMapObjects(doc, keys) {
+	const ids = {
+		places: /* @__PURE__ */ new Set(),
+		labels: /* @__PURE__ */ new Set(),
+		pictures: /* @__PURE__ */ new Set(),
+		stamps: /* @__PURE__ */ new Set(),
+		paths: /* @__PURE__ */ new Set(),
+		territories: /* @__PURE__ */ new Set(),
+		land: /* @__PURE__ */ new Set(),
+		sea: /* @__PURE__ */ new Set()
+	};
+	for (const key of keys) {
+		const parsed = parseWorldMapLayerKey(key);
+		if (parsed) ids[parsed.layer].add(parsed.id);
+	}
+	let next = removePlacePoints(doc, [...ids.places]);
+	for (const index of [...ids.sea].map(Number).sort((a, b) => b - a)) next = removeWorldMapSeaZone(next, index);
+	const gone = (layer, id) => ids[layer].has(String(id));
+	const landGone = new Set(next.land.filter((l) => gone("land", l.id)).map((l) => l.id));
+	const territoryGone = new Set(next.territories.filter((t) => gone("territories", t.id)).map((t) => t.id));
+	if (!Object.entries(ids).some(([layer, set]) => layer !== "places" && layer !== "sea" && set.size > 0)) return next;
+	next = {
+		...next,
+		labels: next.labels.filter((l) => !gone("labels", l.id)),
+		pictures: next.pictures.filter((p) => !gone("pictures", p.id)),
+		territories: next.territories.filter((t) => !territoryGone.has(t.id)),
+		land: next.land.filter((l) => !landGone.has(l.id)),
+		paths: next.paths.filter((p) => !gone("paths", p.id)).map((p) => p.parent !== void 0 && landGone.has(p.parent) ? {
+			...p,
+			parent: void 0
+		} : p),
+		stamps: next.stamps.flatMap((g, i) => {
+			const gone = ids.stamps.has(String(i));
+			const rows = g.rows.filter((row, r) => !gone && !ids.stamps.has(`${i}.${r}`) || row[8] === 1);
+			if (!rows.length) return [];
+			return rows.length === g.rows.length ? [g] : rows.length ? [{
+				...g,
+				rows
+			}] : [];
+		}).map((g) => landGone.size && g.rows.some((r) => landGone.has(r[6])) ? {
+			...g,
+			rows: g.rows.map((r) => landGone.has(r[6]) ? [
+				...r.slice(0, 6),
+				0,
+				...r.slice(7)
+			] : r)
+		} : g),
+		placements: territoryGone.size ? Object.fromEntries(Object.entries(next.placements).map(([id, pl]) => [id, pl.territory !== void 0 && territoryGone.has(pl.territory) ? {
+			...pl,
+			territory: void 0
+		} : pl])) : next.placements
+	};
+	return next;
+}
+//#endregion
+//#region ../schema/src/worldMapEdit.ts
+/**
+* Editing what is drawn on a world map (plan 043): finding what is under a click, moving, turning and resizing labels,
+* pictures and stamps, and changing a label's text. Pure commands on the document, as in `worldMapDoc`: each returns a new
+* document, or the same one when nothing changed, so the editor can apply it as one undo step.
+*/
+var round$3 = (n) => Math.round(n * 10) / 10;
+/** Degrees in (-180, 180], rounded to a tenth. */
+var turn = (deg) => {
+	const wrapped = ((deg + 180) % 360 + 360) % 360 - 180;
+	return round$3(wrapped === -180 ? 180 : wrapped);
+};
+/** A label's size from its text, as the friend's tool measures blackletter: about 0.82 of the size per letter, 1.6 high. */
+function worldMapLabelSize(text, font) {
+	return {
+		w: round$3(Math.max(1, text.length) * font * .82),
+		h: round$3(font * 1.6)
+	};
+}
+function boxedAt(doc, key) {
+	const parsed = parseWorldMapLayerKey(key);
+	if (!parsed) return null;
+	const num = Number(parsed.id);
+	if (parsed.layer === "labels") {
+		const l = doc.labels.find((o) => o.id === num);
+		return l ? {
+			x: l.x,
+			y: l.y,
+			w: l.w,
+			h: l.h,
+			rotation: l.rotation ?? 0
+		} : null;
+	}
+	if (parsed.layer === "pictures") {
+		const p = doc.pictures.find((o) => o.id === num);
+		return p ? {
+			x: p.x,
+			y: p.y,
+			w: p.w,
+			h: p.h,
+			rotation: p.rotation ?? 0
+		} : null;
+	}
+	if (parsed.layer === "stamps") {
+		const at = parseStampId(parsed.id);
+		const r = at && at.row !== null ? doc.stamps[at.group]?.rows[at.row] : void 0;
+		return r ? {
+			x: r[0],
+			y: r[1],
+			w: r[2],
+			h: r[3],
+			rotation: r[4] ?? 0
+		} : null;
+	}
+	return null;
+}
+/** Whether a point is inside a box turned about its middle, with `slack` extra on every side. */
+function inside(box, point, slack) {
+	const cx = box.x + box.w / 2;
+	const cy = box.y + box.h / 2;
+	const a = -box.rotation * Math.PI / 180;
+	const dx = point[0] - cx;
+	const dy = point[1] - cy;
+	const lx = dx * Math.cos(a) - dy * Math.sin(a);
+	const ly = dx * Math.sin(a) + dy * Math.cos(a);
+	return Math.abs(lx) <= box.w / 2 + slack && Math.abs(ly) <= box.h / 2 + slack;
+}
+/** How far a point is from the nearest part of an open polyline. */
+function distanceToLine(line, [x, y]) {
+	let best = Infinity;
+	for (let i = 0; i < line.length - 1; i++) {
+		const a = line[i];
+		const b = line[i + 1];
+		const [dx, dy] = [b[0] - a[0], b[1] - a[1]];
+		const len2 = dx * dx + dy * dy;
+		const t = len2 ? Math.min(1, Math.max(0, ((x - a[0]) * dx + (y - a[1]) * dy) / len2)) : 0;
+		best = Math.min(best, Math.hypot(a[0] + dx * t - x, a[1] + dy * t - y));
+	}
+	return best;
+}
+/**
+* The road, river or border nearest a point, within `reach` of it (counting half its width, its type's unless it has its own;
+* a later drawn one wins a tie). `shown` leaves out the lines that are not drawn at this zoom.
+*/
+function worldMapPathNear(doc, point, reach, shown) {
+	let best;
+	let bestGap = Infinity;
+	for (let i = doc.paths.length - 1; i >= 0; i--) {
+		const p = doc.paths[i];
+		if (shown && !shown(p)) continue;
+		const gap = distanceToLine(p.points, point) - worldMapPathStyle(doc, p).width / 2;
+		if (gap <= reach && gap < bestGap) {
+			best = p;
+			bestGap = gap;
+		}
+	}
+	return best;
+}
+/**
+* The object under a point, front first: labels, then pictures, then stamps (the last drawn first), then roads, rivers and
+* borders, then land. Territories are not hit by a click, only picked in the layer panel. `slack` is how far outside an object still counts,
+* in map units, so a small stamp is easy to catch when the map is zoomed out. Hidden layers are skipped.
+*/
+function worldMapHit(doc, point, hidden = /* @__PURE__ */ new Set(), slack = 0, paths = {}) {
+	if (!hidden.has("labels")) for (let i = doc.labels.length - 1; i >= 0; i--) {
+		const l = doc.labels[i];
+		if (inside({
+			x: l.x,
+			y: l.y,
+			w: l.w,
+			h: l.h,
+			rotation: l.rotation ?? 0
+		}, point, slack)) return worldMapLayerKey("labels", l.id);
+	}
+	if (!hidden.has("pictures")) for (let i = doc.pictures.length - 1; i >= 0; i--) {
+		const p = doc.pictures[i];
+		if (inside({
+			x: p.x,
+			y: p.y,
+			w: p.w,
+			h: p.h,
+			rotation: p.rotation ?? 0
+		}, point, slack)) return worldMapLayerKey("pictures", p.id);
+	}
+	if (!hidden.has("stamps")) for (let g = doc.stamps.length - 1; g >= 0; g--) {
+		const rows = doc.stamps[g].rows;
+		for (let r = rows.length - 1; r >= 0; r--) {
+			const row = rows[r];
+			if (paths.stampShown && !paths.stampShown(row)) continue;
+			if (inside({
+				x: row[0],
+				y: row[1],
+				w: row[2],
+				h: row[3],
+				rotation: row[4] ?? 0
+			}, point, slack)) return worldMapStampKey(g, r);
+		}
+	}
+	if (!hidden.has("paths")) {
+		const path = worldMapPathNear(doc, point, Math.max(slack, paths.reach ?? 0), paths.shown);
+		if (path) return worldMapLayerKey("paths", path.id);
+	}
+	if (!hidden.has("land")) {
+		for (let i = doc.land.length - 1; i >= 0; i--) if (onLand(doc.land[i], point)) return worldMapLayerKey("land", doc.land[i].id);
+	}
+	return null;
+}
+/**
+* Everything under a point, front first, in the order `worldMapHit` would pick them: labels, pictures, stamps (the last drawn
+* first), the nearest road, river or border, then land. The first is what a plain click picks; the rest are what lies behind it.
+*/
+function worldMapHitsAt(doc, point, hidden = /* @__PURE__ */ new Set(), slack = 0, paths = {}) {
+	const hits = [];
+	if (!hidden.has("labels")) for (let i = doc.labels.length - 1; i >= 0; i--) {
+		const l = doc.labels[i];
+		if (inside({
+			x: l.x,
+			y: l.y,
+			w: l.w,
+			h: l.h,
+			rotation: l.rotation ?? 0
+		}, point, slack)) hits.push(worldMapLayerKey("labels", l.id));
+	}
+	if (!hidden.has("pictures")) for (let i = doc.pictures.length - 1; i >= 0; i--) {
+		const p = doc.pictures[i];
+		if (inside({
+			x: p.x,
+			y: p.y,
+			w: p.w,
+			h: p.h,
+			rotation: p.rotation ?? 0
+		}, point, slack)) hits.push(worldMapLayerKey("pictures", p.id));
+	}
+	if (!hidden.has("stamps")) for (let g = doc.stamps.length - 1; g >= 0; g--) {
+		const rows = doc.stamps[g].rows;
+		for (let r = rows.length - 1; r >= 0; r--) {
+			const row = rows[r];
+			if (paths.stampShown && !paths.stampShown(row)) continue;
+			if (inside({
+				x: row[0],
+				y: row[1],
+				w: row[2],
+				h: row[3],
+				rotation: row[4] ?? 0
+			}, point, slack)) hits.push(worldMapStampKey(g, r));
+		}
+	}
+	if (!hidden.has("paths")) {
+		const path = worldMapPathNear(doc, point, Math.max(slack, paths.reach ?? 0), paths.shown);
+		if (path) hits.push(worldMapLayerKey("paths", path.id));
+	}
+	if (!hidden.has("land")) {
+		for (let i = doc.land.length - 1; i >= 0; i--) if (onLand(doc.land[i], point)) hits.push(worldMapLayerKey("land", doc.land[i].id));
+	}
+	return hits;
+}
+/**
+* The key to pick to reach what lies behind the picked one: the next of `hits` (from `worldMapHitsAt`) after it, and the front
+* one again after the last, so repeating cycles through everything under the pointer. A picked stamp group counts as all its
+* stamps (the next one is the first outside it). `null` when the pick is not under the point or nothing else is.
+*/
+function worldMapHitBehind(hits, picked) {
+	const own = (key) => key === picked || key.startsWith(`${picked}.`);
+	const first = hits.findIndex(own);
+	if (first < 0) return null;
+	let last = first;
+	while (last + 1 < hits.length && own(hits[last + 1])) last++;
+	return hits[last + 1] ?? hits.find((key) => !own(key)) ?? null;
+}
+/** What the keys name that can be moved, turned and resized: labels, pictures and stamps (a group is all its stamps). */
+function worldMapEditableKeys(keys) {
+	return keys.filter((k) => {
+		const layer = parseWorldMapLayerKey(k)?.layer;
+		return layer === "labels" || layer === "pictures" || layer === "stamps";
+	});
+}
+/** Whether a stamp row is locked (its ninth number is 1): a locked stamp is left alone by every command that changes it. */
+function worldMapStampLocked(row) {
+	return row[8] === 1;
+}
+/** A stamp row's look and lock as the numbers after the seventh: none, just the look, or the look (0 for none) and the lock. */
+function stampTail(look, locked) {
+	return locked ? [look, 1] : look ? [look] : [];
+}
+/**
+* Every stamp row a key names, as `[group, row]`: one for a stamp, all of a group's for a group. Locked stamps are left
+* out unless `withLocked`, so a move, turn, resize or new look never touches them.
+*/
+function stampRows(doc, id, withLocked = false) {
+	const at = parseStampId(id);
+	const group = at ? doc.stamps[at.group] : void 0;
+	if (!at || !group) return [];
+	const free = (r) => withLocked || !worldMapStampLocked(group.rows[r]);
+	if (at.row !== null) return group.rows[at.row] && free(at.row) ? [[at.group, at.row]] : [];
+	return group.rows.flatMap((_, r) => free(r) ? [[at.group, r]] : []);
+}
+var inRing = (ring, [x, y]) => {
+	let inside = false;
+	for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+		const [xi, yi] = ring[i];
+		const [xj, yj] = ring[j];
+		if (yi > y !== yj > y && x < (xj - xi) * (y - yi) / (yj - yi) + xi) inside = !inside;
+	}
+	return inside;
+};
+var onLand = (land, p) => inRing(land.points, p) && !(land.holes ?? []).some((h) => inRing(h, p));
+/** The land a point is on, if any (inside its outline and not in one of its holes). */
+function worldMapLandAt(doc, point) {
+	return doc.land.find((l) => onLand(l, point));
+}
+/** The visible (last drawn) land under a point, including holes, for territory fill and clipping. */
+function worldMapTopLandAt(doc, point) {
+	return [...doc.land].reverse().find((land) => onLand(land, point));
+}
+/** The land a point is on, or the one with an outline (or hole) edge within `reach` of it: what a pointer is over or at the edge of. */
+function worldMapLandNear(doc, point, reach) {
+	const inside = worldMapLandAt(doc, point);
+	if (inside) return inside;
+	const near = (ring) => {
+		for (let i = 0; i < ring.length; i++) {
+			const a = ring[i];
+			const b = ring[(i + 1) % ring.length];
+			const [dx, dy] = [b[0] - a[0], b[1] - a[1]];
+			const len2 = dx * dx + dy * dy;
+			const t = len2 ? Math.min(1, Math.max(0, ((point[0] - a[0]) * dx + (point[1] - a[1]) * dy) / len2)) : 0;
+			if (Math.hypot(a[0] + dx * t - point[0], a[1] + dy * t - point[1]) <= reach) return true;
+		}
+		return false;
+	};
+	return doc.land.find((l) => near(l.points) || (l.holes ?? []).some(near));
+}
+/**
+* Moves land and what is on it: the stamps and lines that belong to it (or, where nothing says so, that lie on it), and the
+* labels, pictures and pins that lie on it. Whatever else is picked moves with them, once.
+*/
+function moveLandWith(doc, keys, ids, dx, dy) {
+	const moving = doc.land.filter((l) => ids.has(l.id));
+	const on = (p) => moving.some((l) => onLand(l, p));
+	const carried = new Set(keys.filter((k) => parseWorldMapLayerKey(k)?.layer !== "land"));
+	doc.stamps.forEach((g, gi) => g.rows.forEach((r, ri) => {
+		const parent = r[6] ?? 0;
+		if (ids.has(parent) || !parent && on([r[0] + r[2] / 2, r[1] + r[3] / 2])) carried.add(worldMapStampKey(gi, ri));
+	}));
+	for (const l of doc.labels) if (on([l.x + l.w / 2, l.y + l.h / 2])) carried.add(worldMapLayerKey("labels", l.id));
+	for (const p of doc.pictures) if (on([p.x + p.w / 2, p.y + p.h / 2])) carried.add(worldMapLayerKey("pictures", p.id));
+	for (const [place, placement] of Object.entries(doc.placements)) if (placement.point && on(placement.point)) carried.add(worldMapLayerKey("places", place));
+	const next = moveWorldMapObjects(doc, [...carried], dx, dy);
+	const shift = (ring) => ring.map(([x, y]) => [round$3(x + dx), round$3(y + dy)]);
+	return {
+		...next,
+		land: next.land.map((l) => ids.has(l.id) ? {
+			...l,
+			points: shift(l.points),
+			...l.holes ? { holes: l.holes.map(shift) } : {}
+		} : l),
+		paths: next.paths.map((p) => ids.has(p.parent ?? 0) || !p.parent && p.points[0] && on(p.points[0]) ? {
+			...p,
+			points: shift(p.points)
+		} : p)
+	};
+}
+/** Moves labels, pictures and stamps by the same amount, and pins too, when picked; land goes with what is on it. */
+function moveWorldMapObjects(doc, keys, dx, dy) {
+	const lands = /* @__PURE__ */ new Set();
+	for (const key of keys) {
+		const parsed = parseWorldMapLayerKey(key);
+		if (parsed?.layer === "land") lands.add(Number(parsed.id));
+	}
+	if (lands.size) return moveLandWith(doc, keys, lands, dx, dy);
+	const labels = /* @__PURE__ */ new Set();
+	const pictures = /* @__PURE__ */ new Set();
+	const rows = /* @__PURE__ */ new Map();
+	const pins = [];
+	const lines = /* @__PURE__ */ new Set();
+	for (const key of keys) {
+		const parsed = parseWorldMapLayerKey(key);
+		if (!parsed) continue;
+		if (parsed.layer === "paths") lines.add(Number(parsed.id));
+		else if (parsed.layer === "labels") labels.add(Number(parsed.id));
+		else if (parsed.layer === "pictures") pictures.add(Number(parsed.id));
+		else if (parsed.layer === "places") pins.push(parsed.id);
+		else if (parsed.layer === "stamps") for (const [g, r] of stampRows(doc, parsed.id)) {
+			const set = rows.get(g) ?? /* @__PURE__ */ new Set();
+			set.add(r);
+			rows.set(g, set);
+		}
+	}
+	let next = pins.length ? movePlacePoints(doc, pins, dx, dy) : doc;
+	if (lines.size) next = {
+		...next,
+		paths: next.paths.map((p) => lines.has(p.id) ? {
+			...p,
+			points: p.points.map(([x, y]) => [round$3(x + dx), round$3(y + dy)])
+		} : p)
+	};
+	if (!labels.size && !pictures.size && !rows.size) return next;
+	next = {
+		...next,
+		labels: labels.size ? next.labels.map((l) => labels.has(l.id) ? {
+			...l,
+			x: round$3(l.x + dx),
+			y: round$3(l.y + dy)
+		} : l) : next.labels,
+		pictures: pictures.size ? next.pictures.map((p) => pictures.has(p.id) ? {
+			...p,
+			x: round$3(p.x + dx),
+			y: round$3(p.y + dy)
+		} : p) : next.pictures,
+		stamps: rows.size ? next.stamps.map((g, i) => {
+			const set = rows.get(i);
+			if (!set) return g;
+			return {
+				...g,
+				rows: g.rows.map((r, ri) => set.has(ri) ? [
+					round$3(r[0] + dx),
+					round$3(r[1] + dy),
+					...r.slice(2)
+				] : r)
+			};
+		}) : next.stamps
+	};
+	return next;
+}
+/** The turn of one object in degrees, or null when the key is not a label, picture or stamp. */
+function worldMapRotationOf(doc, key) {
+	const b = boxedAt(doc, key);
+	return b ? b.rotation : null;
+}
+/** Sets the turn, in degrees, of each labels, pictures and stamps the keys name (a stamp group turns every stamp in it). */
+function setWorldMapRotation(doc, keys, degrees) {
+	const deg = turn(degrees);
+	const labels = /* @__PURE__ */ new Set();
+	const pictures = /* @__PURE__ */ new Set();
+	const rows = /* @__PURE__ */ new Map();
+	for (const key of keys) {
+		const parsed = parseWorldMapLayerKey(key);
+		if (!parsed) continue;
+		if (parsed.layer === "labels") labels.add(Number(parsed.id));
+		else if (parsed.layer === "pictures") pictures.add(Number(parsed.id));
+		else if (parsed.layer === "stamps") for (const [g, r] of stampRows(doc, parsed.id)) {
+			const set = rows.get(g) ?? /* @__PURE__ */ new Set();
+			set.add(r);
+			rows.set(g, set);
+		}
+	}
+	if (!labels.size && !pictures.size && !rows.size) return doc;
+	return {
+		...doc,
+		labels: labels.size ? doc.labels.map((l) => labels.has(l.id) ? withRotation(l, deg) : l) : doc.labels,
+		pictures: pictures.size ? doc.pictures.map((p) => pictures.has(p.id) ? withRotation(p, deg) : p) : doc.pictures,
+		stamps: rows.size ? doc.stamps.map((g, i) => {
+			const set = rows.get(i);
+			return set ? {
+				...g,
+				rows: g.rows.map((r, ri) => set.has(ri) ? [
+					...r.slice(0, 4),
+					deg,
+					...r.slice(5)
+				] : r)
+			} : g;
+		}) : doc.stamps
+	};
+}
+function withRotation(o, deg) {
+	if (deg === 0) {
+		const { rotation: _r, ...rest } = o;
+		return rest;
+	}
+	return {
+		...o,
+		rotation: deg
+	};
+}
+/**
+* Resizes each label, picture and stamp by `factor` about its own middle (a label's text size follows). With `about`, they
+* are resized as one group instead: each also moves toward or away from that point, so the group keeps its shape. The factor
+* is kept between 0.05 and 20.
+*/
+function resizeWorldMapObjects(doc, keys, factor, about) {
+	const k = Math.min(20, Math.max(.05, factor));
+	if (!Number.isFinite(k) || k === 1) return doc;
+	const scaleBox = (o) => {
+		const cx = o.x + o.w / 2;
+		const cy = o.y + o.h / 2;
+		const [mx, my] = about ? [about[0] + (cx - about[0]) * k, about[1] + (cy - about[1]) * k] : [cx, cy];
+		return {
+			...o,
+			x: round$3(mx - o.w * k / 2),
+			y: round$3(my - o.h * k / 2),
+			w: round$3(o.w * k),
+			h: round$3(o.h * k)
+		};
+	};
+	const labels = /* @__PURE__ */ new Set();
+	const pictures = /* @__PURE__ */ new Set();
+	const rows = /* @__PURE__ */ new Map();
+	for (const key of keys) {
+		const parsed = parseWorldMapLayerKey(key);
+		if (!parsed) continue;
+		if (parsed.layer === "labels") labels.add(Number(parsed.id));
+		else if (parsed.layer === "pictures") pictures.add(Number(parsed.id));
+		else if (parsed.layer === "stamps") for (const [g, r] of stampRows(doc, parsed.id)) {
+			const set = rows.get(g) ?? /* @__PURE__ */ new Set();
+			set.add(r);
+			rows.set(g, set);
+		}
+	}
+	if (!labels.size && !pictures.size && !rows.size) return doc;
+	return {
+		...doc,
+		labels: doc.labels.map((l) => labels.has(l.id) ? {
+			...scaleBox(l),
+			font: round$3(l.font * k)
+		} : l),
+		pictures: doc.pictures.map((p) => pictures.has(p.id) ? scaleBox(p) : p),
+		stamps: doc.stamps.map((g, i) => {
+			const set = rows.get(i);
+			if (!set) return g;
+			return {
+				...g,
+				rows: g.rows.map((r, ri) => {
+					if (!set.has(ri)) return r;
+					const box = scaleBox({
+						x: r[0],
+						y: r[1],
+						w: r[2],
+						h: r[3]
+					});
+					return [
+						box.x,
+						box.y,
+						box.w,
+						box.h,
+						...r.slice(4)
+					];
+				})
+			};
+		})
+	};
+}
+/**
+* Changes a label. When its text or size changes its box is measured again, keeping the same middle, so the outline and
+* the click area still fit the words.
+*/
+function updateWorldMapLabel(doc, id, patch) {
+	const at = doc.labels.findIndex((l) => l.id === id);
+	const old = doc.labels[at];
+	if (!old) return doc;
+	const { italic, region, color, place, family, level, from, ...plain } = patch;
+	let next = {
+		...old,
+		...plain
+	};
+	const linked = place === void 0 ? plain.text !== void 0 ? null : old.place : place;
+	{
+		const { place: _p, ...rest } = next;
+		next = linked ? {
+			...rest,
+			place: linked
+		} : rest;
+	}
+	if (italic !== void 0) {
+		const { italic: _i, ...rest } = next;
+		next = italic ? {
+			...rest,
+			italic: true
+		} : rest;
+	}
+	if (region !== void 0) {
+		const { region: _r, ...rest } = next;
+		next = region ? {
+			...rest,
+			region: true
+		} : rest;
+	}
+	if (color !== void 0) {
+		const { color: _c, ...rest } = next;
+		next = color ? {
+			...rest,
+			color
+		} : rest;
+	}
+	if (family !== void 0) {
+		const { family: _f, ...rest } = next;
+		next = family && family !== "medieval" ? {
+			...rest,
+			family
+		} : rest;
+	}
+	if (level !== void 0) {
+		const { level: _l, ...rest } = next;
+		next = level ? {
+			...rest,
+			level
+		} : rest;
+	}
+	if (from !== void 0) {
+		const { from: _from, ...rest } = next;
+		next = from === null ? rest : {
+			...rest,
+			from: Math.round(Math.min(16, Math.max(0, from)) * 100) / 100
+		};
+	}
+	if (plain.text !== void 0 || plain.font !== void 0) {
+		const size = worldMapLabelSize(next.text, next.font);
+		const cx = old.x + old.w / 2;
+		const cy = old.y + old.h / 2;
+		next = {
+			...next,
+			...size,
+			x: round$3(cx - size.w / 2),
+			y: round$3(cy - size.h / 2)
+		};
+	}
+	return {
+		...doc,
+		labels: doc.labels.map((l, i) => i === at ? next : l)
+	};
+}
+/**
+* Adds a label of its own (a place name in italics) centered on a point, above the others. Returns the new document and the
+* label's key so it can be picked and typed in.
+*/
+function addWorldMapLabel(doc, center, text, font = Math.max(12, Math.round(doc.size.w / 70))) {
+	const id = doc.labels.reduce((m, l) => Math.max(m, l.id), 0) + 1;
+	const size = worldMapLabelSize(text, font);
+	const label = {
+		id,
+		text,
+		x: round$3(center[0] - size.w / 2),
+		y: round$3(center[1] - size.h / 2),
+		...size,
+		font,
+		italic: true
+	};
+	return {
+		doc: {
+			...doc,
+			labels: [...doc.labels, label]
+		},
+		key: `labels:${id}`
+	};
+}
+/** Gives each stamp the keys name (a group: every stamp in it) a new look, by a new variant seed. */
+function reseedWorldMapStamps(doc, keys, seed = () => Math.floor(Math.random() * 1e5)) {
+	const rows = /* @__PURE__ */ new Map();
+	for (const key of keys) {
+		const parsed = parseWorldMapLayerKey(key);
+		if (parsed?.layer !== "stamps") continue;
+		for (const [g, r] of stampRows(doc, parsed.id)) {
+			const set = rows.get(g) ?? /* @__PURE__ */ new Set();
+			set.add(r);
+			rows.set(g, set);
+		}
+	}
+	if (!rows.size) return doc;
+	return {
+		...doc,
+		stamps: doc.stamps.map((g, i) => {
+			const set = rows.get(i);
+			return set ? {
+				...g,
+				rows: g.rows.map((r, ri) => set.has(ri) ? [
+					...r.slice(0, 5),
+					seed(),
+					...r.slice(6)
+				] : r)
+			} : g;
+		})
+	};
+}
+/** Stamps of these kinds are scenery on the map's `decor` layer; every other kind is drawn on `terrain`, as the reference tool does. */
+var DECOR_KINDS = /* @__PURE__ */ new Set([
+	"ship",
+	"waves",
+	"compass",
+	"shield",
+	"sun-moon",
+	"oblivion-cloud",
+	"corner-tl",
+	"corner-tr",
+	"corner-br",
+	"corner-bl"
+]);
+/**
+* Puts a new stamp of `kind` with its middle at `center`, `width` wide (stamps are drawn in a square box). It joins the
+* group of that kind (one row in the layer panel) or starts one. Returns the new document and the stamp's key, so it
+* can be picked.
+*/
+function addWorldMapStamp(doc, kind, center, width, seed = Math.floor(Math.random() * 1e5)) {
+	const layer = DECOR_KINDS.has(kind) ? "decor" : "terrain";
+	const row = [
+		round$3(center[0] - width / 2),
+		round$3(center[1] - width / 2),
+		round$3(width),
+		round$3(width),
+		0,
+		seed,
+		0
+	];
+	let at = doc.stamps.findIndex((g) => g.kind === kind && g.layer === layer && !g.biome);
+	const stamps = doc.stamps.map((g) => ({
+		...g,
+		rows: [...g.rows]
+	}));
+	if (at < 0) {
+		stamps.push({
+			kind,
+			layer,
+			rows: []
+		});
+		at = stamps.length - 1;
+	}
+	stamps[at].rows.push(row);
+	return {
+		doc: {
+			...doc,
+			stamps
+		},
+		key: worldMapStampKey(at, stamps[at].rows.length - 1)
+	};
+}
+/** Where a group of `kind` on `layer` is in `doc.stamps`, and the stamps with it: one new group's index when there is none. */
+function stampGroupFor(doc, kind) {
+	const layer = DECOR_KINDS.has(kind) ? "decor" : "terrain";
+	const stamps = doc.stamps.slice();
+	let at = stamps.findIndex((g) => g.kind === kind && g.layer === layer && !g.biome);
+	if (at < 0) {
+		stamps.push({
+			kind,
+			layer,
+			rows: []
+		});
+		at = stamps.length - 1;
+	}
+	return {
+		stamps,
+		at
+	};
+}
+/** How far the pointer must travel between two dabs of the stamp brush: a fraction of its reach, so speed does not matter. */
+function worldMapStampStep(brush) {
+	return Math.max(1, brush.radius * .4, brush.width * .25);
+}
+/**
+* Sprays stamps of `kind` along the stroke from `from` to `to`. A dab is made every `worldMapStampStep` of the way; each
+* tries a handful of random places within `radius` and keeps those at least `spacing` from every stamp of the kind already
+* there and from each other (a blue-noise spread: even, never piled up, however slowly or quickly the stroke is drawn). A
+* place is a little larger or smaller than the width and slightly turned (scenery is not turned), with its own variant.
+* Called once for each piece of a stroke, so a stroke is built up as it is drawn. Only the group it adds to is copied.
+*/
+function scatterWorldMapStamps(doc, kind, from, to, brush, rng = Math.random) {
+	const step = worldMapStampStep(brush);
+	const steps = Math.max(1, Math.floor(Math.hypot(to[0] - from[0], to[1] - from[1]) / step));
+	const turn = DECOR_KINDS.has(kind) ? 0 : 6;
+	const { stamps, at } = stampGroupFor(doc, kind);
+	const old = stamps[at].rows;
+	const reach = brush.radius + brush.spacing;
+	const minX = Math.min(from[0], to[0]) - reach;
+	const maxX = Math.max(from[0], to[0]) + reach;
+	const minY = Math.min(from[1], to[1]) - reach;
+	const maxY = Math.max(from[1], to[1]) + reach;
+	const near = [];
+	for (const r of old) {
+		const mx = r[0] + r[2] / 2;
+		const my = r[1] + r[3] / 2;
+		if (mx >= minX && mx <= maxX && my >= minY && my <= maxY) near.push([mx, my]);
+	}
+	const apart = brush.spacing * brush.spacing;
+	const rows = [];
+	for (let i = 1; i <= steps; i++) {
+		const cx = from[0] + (to[0] - from[0]) * i / steps;
+		const cy = from[1] + (to[1] - from[1]) * i / steps;
+		for (let c = 0; c < 8; c++) {
+			const angle = rng() * Math.PI * 2;
+			const dist = brush.radius * Math.sqrt(rng());
+			const x = cx + Math.cos(angle) * dist;
+			const y = cy + Math.sin(angle) * dist;
+			if (near.some(([nx, ny]) => (nx - x) ** 2 + (ny - y) ** 2 < apart)) continue;
+			const w = brush.width * (.8 + rng() * .4);
+			near.push([x, y]);
+			rows.push([
+				round$3(x - w / 2),
+				round$3(y - w / 2),
+				round$3(w),
+				round$3(w),
+				round$3((rng() - .5) * 2 * turn),
+				Math.floor(rng() * 1e5),
+				0
+			]);
+		}
+	}
+	if (!rows.length) return doc;
+	stamps[at] = {
+		...stamps[at],
+		rows: [...old, ...rows]
+	};
+	return {
+		...doc,
+		stamps
+	};
+}
+/** How many stamps the group `scatterWorldMapStamps` and `addWorldMapStamp` add to for `kind` holds now (0 when there is none). */
+function worldMapStampCount(doc, kind) {
+	const layer = DECOR_KINDS.has(kind) ? "decor" : "terrain";
+	return doc.stamps.find((g) => g.kind === kind && g.layer === layer && !g.biome)?.rows.length ?? 0;
+}
+/**
+* Puts the stamps added to a kind's group after its first `base` rows in drawing order (lower ones are drawn over higher
+* ones) without touching the stamps that were there: each goes in front of the first old stamp whose foot is lower than its
+* own. The map's existing stamps keep exactly the order they had, so a stroke never changes how they overlap.
+*/
+function settleWorldMapStamps(doc, kind, base) {
+	const layer = DECOR_KINDS.has(kind) ? "decor" : "terrain";
+	const at = doc.stamps.findIndex((g) => g.kind === kind && g.layer === layer && !g.biome);
+	const group = doc.stamps[at];
+	if (!group || group.rows.length <= base) return doc;
+	const foot = (r) => r[1] + r[3];
+	const rows = group.rows.slice(0, base);
+	const added = group.rows.slice(base).sort((a, b) => foot(a) - foot(b));
+	for (const row of added) {
+		let lo = 0;
+		let hi = rows.length;
+		while (lo < hi) {
+			const mid = lo + hi >> 1;
+			if (foot(rows[mid]) <= foot(row)) lo = mid + 1;
+			else hi = mid;
+		}
+		rows.splice(lo, 0, row);
+	}
+	const stamps = doc.stamps.slice();
+	stamps[at] = {
+		...group,
+		rows
+	};
+	return {
+		...doc,
+		stamps
+	};
+}
+/** Takes away the stamps of `kind` whose middle is within `radius` of `point`; a group left empty goes. */
+function eraseWorldMapStamps(doc, kind, point, radius) {
+	let changed = false;
+	const stamps = doc.stamps.flatMap((g) => {
+		if (g.kind !== kind) return [g];
+		const rows = g.rows.filter((r) => Math.hypot(r[0] + r[2] / 2 - point[0], r[1] + r[3] / 2 - point[1]) > radius);
+		if (rows.length === g.rows.length) return [g];
+		changed = true;
+		return rows.length ? [{
+			...g,
+			rows
+		}] : [];
+	});
+	return changed ? {
+		...doc,
+		stamps
+	} : doc;
+}
+/** Orders the stamps of `kind` by how far down their foot is, so the ones lower on the map are drawn over the ones above. */
+function sortWorldMapStamps(doc, kind) {
+	return {
+		...doc,
+		stamps: doc.stamps.map((g) => g.kind === kind ? {
+			...g,
+			rows: [...g.rows].sort((a, b) => a[1] + a[3] - (b[1] + b[3]))
+		} : g)
+	};
+}
+/** The smallest and largest side of a map, in map units (pixels of the full-size picture). */
+var WORLD_MAP_SIDE = {
+	min: 500,
+	max: 2e4
+};
+/**
+* The map's size. What is on it keeps its coordinates, so a bigger map adds room to the right and below, and a smaller one
+* leaves what falls outside in the file, out of sight, until the map is made big enough again. With `edge.left` or
+* `edge.top` (dragging that edge) the paper grows or shrinks on that side, so everything moves by the change and keeps
+* its place on the paper.
+*/
+function setWorldMapSize(doc, w, h, edge = {}) {
+	const clamp = (n) => Math.min(WORLD_MAP_SIDE.max, Math.max(WORLD_MAP_SIDE.min, Math.round(n)));
+	const next = {
+		w: clamp(w),
+		h: clamp(h)
+	};
+	const moved = shiftWorldMap(doc, edge.left ? next.w - doc.size.w : 0, edge.top ? next.h - doc.size.h : 0);
+	return moved === doc && next.w === doc.size.w && next.h === doc.size.h ? doc : {
+		...moved,
+		size: next
+	};
+}
+/** Everything on the map moved by the same distance (the map's own size is left as it is). */
+function shiftWorldMap(doc, dx, dy) {
+	if (!dx && !dy) return doc;
+	const point = ([x, y]) => [x + dx, y + dy];
+	const ring = (r) => r.map(point);
+	return {
+		...doc,
+		land: doc.land.map((l) => ({
+			...l,
+			points: ring(l.points),
+			...l.holes ? { holes: l.holes.map(ring) } : {}
+		})),
+		territories: doc.territories.map((t) => ({
+			...t,
+			parts: t.parts.map((p) => p.map(ring))
+		})),
+		paths: doc.paths.map((p) => ({
+			...p,
+			points: ring(p.points)
+		})),
+		labels: doc.labels.map((l) => ({
+			...l,
+			x: l.x + dx,
+			y: l.y + dy
+		})),
+		pictures: doc.pictures.map((p) => ({
+			...p,
+			x: p.x + dx,
+			y: p.y + dy
+		})),
+		stamps: doc.stamps.map((g) => ({
+			...g,
+			rows: g.rows.map((r) => [
+				r[0] + dx,
+				r[1] + dy,
+				...r.slice(2)
+			])
+		})),
+		placements: Object.fromEntries(Object.entries(doc.placements).map(([id, p]) => [id, {
+			...p,
+			...p.point ? { point: point(p.point) } : {},
+			...p.line ? { line: ring(p.line) } : {}
+		}]))
+	};
+}
+/** Changes the paper theme, the aged look or the frame; the same doc back when nothing changes. */
+function setWorldMapStyle(doc, patch) {
+	const style = {
+		...doc.style,
+		...patch
+	};
+	return style.theme === doc.style.theme && style.aged === doc.style.aged && style.frame === doc.style.frame && style.corners === doc.style.corners ? doc : {
+		...doc,
+		style
+	};
+}
+/** The next free key for a stamp picture of the map's own (`my-1`, `my-2`, …). */
+function nextImageKind(doc) {
+	let n = 0;
+	for (const key of Object.keys(doc.stampImages ?? {})) n = Math.max(n, Number(key.slice(3)) || 0);
+	return `my-${n + 1}`;
+}
+/** Adds a picture to the map's own stamps; `kind` is what the stamp groups made from it are called. */
+function addWorldMapStampImage(doc, image) {
+	const kind = nextImageKind(doc);
+	return {
+		doc: {
+			...doc,
+			stampImages: {
+				...doc.stampImages,
+				[kind]: {
+					name: image.name.slice(0, 80) || kind,
+					src: image.src,
+					...image.crop ? { crop: image.crop } : {}
+				}
+			}
+		},
+		kind
+	};
+}
+/**
+* The cels of a spritesheet or atlas as stamp pictures: each one's name (the atlas slice's, else `<base> <number>`) and its
+* box in the picture's pixels. `width` and `height` are the picture's size.
+*/
+function worldMapSheetCels(sheet, width, height, base) {
+	const first = sheet.slices ? 0 : sheet.firstFrame;
+	const count = Math.min(256, sheet.slices?.length ?? sheet.frameCount);
+	const cels = [];
+	for (let i = first; i < first + count; i++) {
+		const rect = spriteFrameRect(sheet, width, height, i);
+		if (!rect || rect.width < 1 || rect.height < 1) continue;
+		cels.push({
+			name: spriteSliceName(sheet, i) || `${base} ${i + 1}`,
+			crop: {
+				x: Math.round(rect.x),
+				y: Math.round(rect.y),
+				w: Math.max(1, Math.round(rect.width)),
+				h: Math.max(1, Math.round(rect.height))
+			}
+		});
+	}
+	return cels;
+}
+/**
+* Adds the cels of a spritesheet or atlas to the map's own stamps, one stamp picture per cel (the same sheet's cels that
+* are already there are left alone, so adding it twice does not double them). Returns the new kinds, in cel order.
+*/
+function addWorldMapStampSheet(doc, sheet) {
+	let next = doc;
+	const kinds = [];
+	for (const cel of sheet.cels) {
+		if (Object.values(next.stampImages ?? {}).some((i) => i.src === sheet.src && i.crop?.x === cel.crop.x && i.crop?.y === cel.crop.y && i.crop?.w === cel.crop.w && i.crop?.h === cel.crop.h)) continue;
+		const made = addWorldMapStampImage(next, {
+			name: cel.name,
+			src: sheet.src,
+			crop: cel.crop
+		});
+		next = made.doc;
+		kinds.push(made.kind);
+	}
+	return {
+		doc: next,
+		kinds
+	};
+}
+/**
+* A sheet that was set up again in the library: its cels in order take the new boxes and names, so the stamps already on the
+* map keep their places. Cels the sheet gained are added, and cels it lost are removed with their stamps.
+*/
+function syncWorldMapStampSheet(doc, sheet) {
+	const number = (kind) => Number(kind.replace(/\D+/g, ""));
+	const old = Object.entries(doc.stampImages ?? {}).filter(([, i]) => i.src === sheet.src && i.crop).map(([kind]) => kind).sort((a, b) => number(a) - number(b));
+	let next = doc;
+	const kept = Math.min(old.length, sheet.cels.length);
+	if (kept) {
+		const images = { ...next.stampImages };
+		for (let i = 0; i < kept; i++) {
+			const kind = old[i];
+			images[kind] = {
+				...images[kind],
+				name: sheet.cels[i].name,
+				crop: sheet.cels[i].crop
+			};
+		}
+		next = {
+			...next,
+			stampImages: images
+		};
+	}
+	for (const kind of old.slice(kept)) next = removeWorldMapStampImage(next, kind);
+	const kinds = [];
+	for (const cel of sheet.cels.slice(kept)) {
+		const made = addWorldMapStampImage(next, {
+			name: cel.name,
+			src: sheet.src,
+			crop: cel.crop
+		});
+		next = made.doc;
+		kinds.push(made.kind);
+	}
+	return {
+		doc: next,
+		kinds
+	};
+}
+/** How many stamps on the map are made from one of its own pictures. */
+function worldMapStampImageUse(doc, kind) {
+	return doc.stamps.reduce((n, g) => g.kind === kind ? n + g.rows.length : n, 0);
+}
+/** Takes a picture out of the map's own stamps, and the stamps made from it (one undo step brings both back). */
+function removeWorldMapStampImage(doc, kind) {
+	if (!doc.stampImages?.[kind]) return doc;
+	const { [kind]: _gone, ...rest } = doc.stampImages;
+	const next = {
+		...doc,
+		stamps: doc.stamps.filter((g) => g.kind !== kind)
+	};
+	if (Object.keys(rest).length) next.stampImages = rest;
+	else delete next.stampImages;
+	return next;
+}
+/** The language a label's `text` is written in; the other languages' words are in `names`. */
+var WORLD_MAP_SOURCE_LANG = "en";
+/**
+* What a label says in a language: the name of the place it is linked to (in that language, as the place has it), else its
+* own words in that language, else its original text.
+*/
+function worldMapLabelText(label, lang, places = []) {
+	if (label.place) {
+		const place = places.find((p) => p.id === label.place);
+		if (place) return placeName(place, lang, "en");
+	}
+	return label.names?.[lang] ?? label.text;
+}
+/** Whether a label has words of its own, or a place's name, in a language (else it falls back to the original text). */
+function worldMapLabelHasText(label, lang) {
+	return lang === "en" || !!label.place || !!label.names?.[lang];
+}
+/**
+* Sets what a label says in a language. The original language changes `text`; any other sets that language's words (empty
+* words take them away). Either way the label no longer names a place, since these are its own words.
+*/
+function setWorldMapLabelText(doc, id, text, lang) {
+	if (lang === "en") return updateWorldMapLabel(doc, id, {
+		text,
+		place: null
+	});
+	const old = doc.labels.find((l) => l.id === id);
+	if (!old) return doc;
+	const names = { ...old.names };
+	if (text.trim()) names[lang] = text;
+	else delete names[lang];
+	const { names: _n, place: _p, ...rest } = old;
+	const next = Object.keys(names).length ? {
+		...rest,
+		names
+	} : rest;
+	return {
+		...doc,
+		labels: doc.labels.map((l) => l.id === id ? next : l)
+	};
+}
+/** The languages a map has words in: the original, and every language a label or a place has a name in. */
+function worldMapLanguages(doc, places = []) {
+	const found = /* @__PURE__ */ new Set(["en"]);
+	for (const l of doc.labels) for (const lang of Object.keys(l.names ?? {})) found.add(lang);
+	for (const p of places) for (const lang of Object.keys(p.names)) found.add(lang);
+	return [...found];
+}
+var LOOK_KEYS = [
+	"opacity",
+	"brightness",
+	"contrast",
+	"saturation",
+	"tint",
+	"tintEnabled",
+	"tintStrength",
+	"from"
+];
+var LOOK_SPAN = {
+	opacity: [0, 1],
+	brightness: [0, 200],
+	contrast: [0, 200],
+	saturation: [0, 200],
+	tintStrength: [0, 100],
+	from: [0, 16]
+};
+/** The value each number field has when it is left out: a look keeps only what differs from it. */
+var LOOK_DEFAULT = {
+	opacity: 1,
+	brightness: 100,
+	contrast: 100,
+	saturation: 100,
+	tintStrength: 100,
+	from: 0
+};
+/**
+* A look as it is kept: fields in a fixed order (so two equal looks compare equal as text), numbers held to their range and
+* rounded, defaults left out, and a tint that is switched on left as it is. Empty when nothing differs from how the art is drawn.
+*/
+function cleanWorldMapLook(look) {
+	const out = {};
+	for (const key of LOOK_KEYS) {
+		const value = look[key];
+		if (value === void 0) continue;
+		if (key === "tint") {
+			if (typeof value === "string" && /^#[0-9a-fA-F]{6}$/.test(value)) out.tint = value.toLowerCase();
+		} else if (key === "tintEnabled") {
+			if (value === false) out.tintEnabled = false;
+		} else if (typeof value === "number" && Number.isFinite(value)) {
+			const [lo, hi] = LOOK_SPAN[key];
+			const n = Math.round(Math.min(hi, Math.max(lo, value)) * 100) / 100;
+			if (n !== LOOK_DEFAULT[key]) out[key] = n;
+		}
+	}
+	if (out.tintEnabled === false && !out.tint) delete out.tintEnabled;
+	return out;
+}
+/**
+* How much of anything with a zoom it shows from shows at this zoom, from 0 to 1: stamps, text and lines all fade in the
+* same way, over the last quarter of the way to that zoom, and are whole from there. With no zoom, or none to go by, whole.
+*/
+function worldMapFadeIn(from, scale) {
+	if (!from || !scale || !(scale > 0)) return 1;
+	return Math.min(1, Math.max(0, (scale - from * .75) / (from * .25)));
+}
+/**
+* How much of a stamp shows at this zoom (screen pixels for one map unit), from 0 to 1: it fades in over the last quarter of
+* the way to its zoom, and is whole from there. A stamp with no zoom, or no zoom given to go by, is whole.
+*/
+function worldMapStampFade(look, scale) {
+	return worldMapFadeIn(look?.from, scale);
+}
+/** Whether any of a stamp shows at this zoom (what a click or a sweep may catch). */
+var worldMapStampShown = (look, scale) => worldMapStampFade(look, scale) > 0;
+/** The look of a stamp row (none when it has seven numbers, or the look it names is gone). */
+function worldMapStampLook(doc, row) {
+	const at = row[7];
+	return at !== void 0 && at >= 1 ? doc.looks?.[at - 1] : void 0;
+}
+/**
+* The looks of the stamps the keys name, one for each different look (`{}` for stamps drawn as they are), so a field can tell
+* whether they agree. A stamp key names one stamp and a group key all its stamps.
+*/
+function worldMapLooksOf(doc, keys) {
+	const seen = /* @__PURE__ */ new Map();
+	for (const key of keys) {
+		const parsed = parseWorldMapLayerKey(key);
+		if (parsed?.layer !== "stamps") continue;
+		for (const [g, r] of stampRows(doc, parsed.id, true)) {
+			const row = doc.stamps[g].rows[r];
+			const at = row[7] ?? 0;
+			if (!seen.has(at)) seen.set(at, worldMapStampLook(doc, row) ?? {});
+		}
+	}
+	return [...seen.values()];
+}
+/**
+* Changes the look of each stamp the keys name (a group: every stamp in it) by `patch`, leaving the fields it does not
+* mention as they are. Looks are kept once each in `doc.looks`, and one no stamp uses any more is dropped.
+*/
+function setWorldMapLook(doc, keys, patch) {
+	const rows = /* @__PURE__ */ new Map();
+	for (const key of keys) {
+		const parsed = parseWorldMapLayerKey(key);
+		if (parsed?.layer !== "stamps") continue;
+		for (const [g, r] of stampRows(doc, parsed.id)) {
+			const set = rows.get(g) ?? /* @__PURE__ */ new Set();
+			set.add(r);
+			rows.set(g, set);
+		}
+	}
+	if (!rows.size) return doc;
+	const looks = [...doc.looks ?? []];
+	const place = (look) => {
+		if (!Object.keys(look).length) return 0;
+		const text = JSON.stringify(look);
+		let at = looks.findIndex((l) => JSON.stringify(l) === text);
+		if (at < 0) at = looks.push(look) - 1;
+		return at + 1;
+	};
+	return withUsedLooks(doc, doc.stamps.map((g, i) => {
+		const set = rows.get(i);
+		if (!set) return g;
+		return {
+			...g,
+			rows: g.rows.map((r, ri) => {
+				if (!set.has(ri)) return r;
+				const merged = { ...worldMapStampLook(doc, r) };
+				for (const key of LOOK_KEYS) if (key in patch) merged[key] = patch[key];
+				const at = place(cleanWorldMapLook(merged));
+				return [...r.slice(0, 7), ...stampTail(at, worldMapStampLocked(r))];
+			})
+		};
+	}), looks);
+}
+/** The document with these stamps and looks, the looks no stamp names any more dropped and the rest numbered again. */
+function withUsedLooks(doc, stamps, looks) {
+	const used = /* @__PURE__ */ new Set();
+	for (const g of stamps) for (const r of g.rows) if (r.length > 7 && r[7] >= 1) used.add(r[7]);
+	const kept = looks.filter((_, i) => used.has(i + 1));
+	const { looks: _old, ...rest } = doc;
+	if (kept.length === looks.length) return looks.length ? {
+		...rest,
+		stamps,
+		looks: [...looks]
+	} : {
+		...rest,
+		stamps
+	};
+	const renumber = /* @__PURE__ */ new Map();
+	looks.forEach((_, i) => {
+		if (used.has(i + 1)) renumber.set(i + 1, renumber.size + 1);
+	});
+	const renumbered = stamps.map((g) => g.rows.some((r) => r.length > 7) ? {
+		...g,
+		rows: g.rows.map((r) => r.length > 7 ? [...r.slice(0, 7), ...stampTail(renumber.get(r[7]) ?? 0, worldMapStampLocked(r))] : r)
+	} : g);
+	return kept.length ? {
+		...rest,
+		stamps: renumbered,
+		looks: kept
+	} : {
+		...rest,
+		stamps: renumbered
+	};
+}
+/** The new order of `n` things (as indices) when those `picked` move: the picked ones keep their order among themselves. */
+function reorderedIndices(n, picked, where) {
+	const all = Array.from({ length: n }, (_, i) => i);
+	if (where === "front") return [...all.filter((i) => !picked(i)), ...all.filter(picked)];
+	if (where === "back") return [...all.filter(picked), ...all.filter((i) => !picked(i))];
+	const order = all;
+	if (where === "forward") {
+		for (let i = n - 2; i >= 0; i--) if (picked(order[i]) && !picked(order[i + 1])) [order[i], order[i + 1]] = [order[i + 1], order[i]];
+	} else for (let i = 1; i < n; i++) if (picked(order[i]) && !picked(order[i - 1])) [order[i], order[i - 1]] = [order[i - 1], order[i]];
+	return order;
+}
+/** A list put in the order `reorderedIndices` gives, or the same list when nothing moves. */
+function reordered(list, picked, where) {
+	const order = reorderedIndices(list.length, (i) => picked(list[i]), where);
+	return order.every((from, to) => from === to) ? list : order.map((i) => list[i]);
+}
+/**
+* Takes the picked labels, pictures and stamps to the front or the back of the drawing, or one step up or down. Each kind is
+* ordered among its own (labels are above pictures, and pictures above stamps, whatever the order). Stamps are drawn group by
+* group, so a stamp that moves past stamps of another kind leaves its group: the stamps are put in one list in drawing order,
+* moved, and made into groups again wherever the kind, layer and biome change. That renumbers the stamps, so the keys of what
+* was picked come back with the document. Locked stamps stay where they are. Returns the same document when nothing moves.
+*/
+function orderWorldMapObjects(doc, keys, where) {
+	const labelIds = /* @__PURE__ */ new Set();
+	const pictureIds = /* @__PURE__ */ new Set();
+	const stampKeys = [];
+	for (const key of keys) {
+		const parsed = parseWorldMapLayerKey(key);
+		if (parsed?.layer === "labels") labelIds.add(Number(parsed.id));
+		else if (parsed?.layer === "pictures") pictureIds.add(Number(parsed.id));
+		else if (parsed?.layer === "stamps") stampKeys.push(key);
+	}
+	let next = doc;
+	if (labelIds.size) {
+		const labels = reordered(next.labels, (l) => labelIds.has(l.id), where);
+		if (labels !== next.labels) next = {
+			...next,
+			labels: [...labels]
+		};
+	}
+	if (pictureIds.size) {
+		const pictures = reordered(next.pictures, (p) => pictureIds.has(p.id), where);
+		if (pictures !== next.pictures) next = {
+			...next,
+			pictures: [...pictures]
+		};
+	}
+	if (!stampKeys.length) return {
+		doc: next,
+		keys: [...keys]
+	};
+	const flat = [];
+	for (const [g, group] of next.stamps.entries()) for (let r = 0; r < group.rows.length; r++) flat.push({
+		g,
+		r
+	});
+	const at = (g, r) => `${g}.${r}`;
+	const picked = /* @__PURE__ */ new Set();
+	for (const key of stampKeys) for (const [g, r] of stampRows(next, parseWorldMapLayerKey(key).id)) picked.add(at(g, r));
+	const order = reorderedIndices(flat.length, (i) => picked.has(at(flat[i].g, flat[i].r)), where);
+	if (order.every((from, to) => from === to)) return {
+		doc: next,
+		keys: [...keys]
+	};
+	const stamps = [];
+	const placed = /* @__PURE__ */ new Map();
+	let before = null;
+	for (const i of order) {
+		const { g, r } = flat[i];
+		const group = next.stamps[g];
+		if (!before || before.kind !== group.kind || before.layer !== group.layer || before.biome !== group.biome) {
+			before = {
+				kind: group.kind,
+				layer: group.layer,
+				...group.biome ? { biome: group.biome } : {},
+				rows: []
+			};
+			stamps.push(before);
+		}
+		before.rows.push(group.rows[r]);
+		placed.set(at(g, r), [stamps.length - 1, before.rows.length - 1]);
+	}
+	const remap = (key) => {
+		const rows = stampRows(next, parseWorldMapLayerKey(key).id).map(([g, r]) => placed.get(at(g, r)));
+		const first = rows[0];
+		if (!key.includes(".") && first && rows.every(([g]) => g === first[0]) && stamps[first[0]].rows.length === rows.length) return [worldMapLayerKey("stamps", String(first[0]))];
+		return rows.map(([g, r]) => worldMapStampKey(g, r));
+	};
+	return {
+		doc: {
+			...next,
+			stamps
+		},
+		keys: keys.flatMap((key) => stampKeys.includes(key) ? remap(key) : [key])
+	};
+}
+/**
+* Sets the zoom everything the keys name shows from, in one step: labels (their own zoom, which also keeps them from giving
+* way to an overlapping name), stamps (their look) and roads, rivers and borders. `null` lets each go back to what it follows:
+* a label to its level and kind, a stamp to always, a line to its type's.
+*/
+function setWorldMapVisibility(doc, keys, from) {
+	let next = doc;
+	const stamps = [];
+	for (const key of keys) {
+		const parsed = parseWorldMapLayerKey(key);
+		if (parsed?.layer === "labels") next = updateWorldMapLabel(next, Number(parsed.id), {
+			from,
+			level: null
+		});
+		else if (parsed?.layer === "paths") next = updateWorldMapPath(next, Number(parsed.id), { from });
+		else if (parsed?.layer === "stamps") stamps.push(key);
+	}
+	return stamps.length ? setWorldMapLook(next, stamps, { from: from ?? void 0 }) : next;
+}
+/** How many of the stamps the keys name are locked: `all` or `some` of them (a group key names all its stamps), or `none`. */
+function worldMapLockState(doc, keys) {
+	let locked = 0;
+	let total = 0;
+	for (const key of keys) {
+		const parsed = parseWorldMapLayerKey(key);
+		if (parsed?.layer !== "stamps") continue;
+		for (const [g, r] of stampRows(doc, parsed.id, true)) {
+			total++;
+			if (worldMapStampLocked(doc.stamps[g].rows[r])) locked++;
+		}
+	}
+	return !locked ? "none" : locked === total ? "all" : "some";
+}
+/** Locks or unlocks each stamp the keys name (a group: every stamp in it). A locked stamp can still be picked. */
+function setWorldMapLocked(doc, keys, locked) {
+	const rows = /* @__PURE__ */ new Map();
+	for (const key of keys) {
+		const parsed = parseWorldMapLayerKey(key);
+		if (parsed?.layer !== "stamps") continue;
+		for (const [g, r] of stampRows(doc, parsed.id, true)) {
+			const set = rows.get(g) ?? /* @__PURE__ */ new Set();
+			set.add(r);
+			rows.set(g, set);
+		}
+	}
+	let changed = false;
+	const stamps = doc.stamps.map((g, i) => {
+		const set = rows.get(i);
+		if (!set) return g;
+		return {
+			...g,
+			rows: g.rows.map((r, ri) => {
+				if (!set.has(ri) || worldMapStampLocked(r) === locked) return r;
+				changed = true;
+				return [...r.slice(0, 7), ...stampTail(r[7] ?? 0, locked)];
+			})
+		};
+	});
+	return changed ? {
+		...doc,
+		stamps
+	} : doc;
+}
+/**
+* Copies each stamp the keys name (a group: every stamp in it) on top of itself, the same size, turn, look and land, and
+* unlocked. The copies join the group they came from. Returns the new document and the copies' keys, so they can be picked
+* and dragged away (Option-drag).
+*/
+function cloneWorldMapStamps(doc, keys) {
+	const wanted = /* @__PURE__ */ new Map();
+	for (const key of keys) {
+		const parsed = parseWorldMapLayerKey(key);
+		if (parsed?.layer !== "stamps") continue;
+		for (const [g, r] of stampRows(doc, parsed.id, true)) {
+			const list = wanted.get(g) ?? [];
+			if (!list.includes(r)) list.push(r);
+			wanted.set(g, list);
+		}
+	}
+	const made = [];
+	const stamps = doc.stamps.map((g, i) => {
+		const list = wanted.get(i);
+		if (!list) return g;
+		const rows = [...g.rows];
+		for (const r of list.sort((x, y) => x - y)) {
+			const source = g.rows[r];
+			rows.push([...source.slice(0, 7), ...stampTail(source[7] ?? 0, false)]);
+			made.push(worldMapStampKey(i, rows.length - 1));
+		}
+		return {
+			...g,
+			rows
+		};
+	});
+	return made.length ? {
+		doc: {
+			...doc,
+			stamps
+		},
+		keys: made
+	} : {
+		doc,
+		keys: []
+	};
+}
+/**
+* What copy, cut and paste carry of a map: labels, pictures, stamps and lines (roads, rivers), as the objects themselves, so a clip can be pasted into another map or tab. A label leaves the library place it names
+* behind (a place is named by one label), and a stamp carries its look and, for a picture of the map's own, that picture.
+*/
+var WorldMapClipSchema = z.strictObject({
+	vortex: z.literal("worldmap"),
+	version: z.literal(1),
+	labels: z.array(WorldMapLabelSchema.omit({
+		id: true,
+		place: true
+	})).max(2e3),
+	pictures: z.array(WorldMapPictureSchema.omit({ id: true })).max(2e3),
+	paths: z.array(WorldMapPathSchema.omit({ id: true })).max(2e3).default([]),
+	stamps: z.array(z.strictObject({
+		kind: z.string().max(40),
+		layer: z.string().max(40),
+		biome: z.string().max(40).optional(),
+		rows: z.array(z.strictObject({
+			row: z.array(z.number().finite()).length(7),
+			look: WorldMapLookSchema.optional()
+		})).max(2e4)
+	})).max(200),
+	images: z.record(z.string().regex(WORLD_MAP_IMAGE_KIND), WorldMapStampImageSchema).optional()
+});
+/** Whether a key names something a clip can carry: a label, picture, stamp or line (not a pin, land, territory or sea region). */
+var worldMapCopyableKey = (key) => {
+	const layer = parseWorldMapLayerKey(key)?.layer;
+	return layer === "labels" || layer === "pictures" || layer === "stamps" || layer === "paths";
+};
+/** Whether the keys name something a clip can carry. */
+var worldMapCopyable = (keys) => keys.some(worldMapCopyableKey);
+/**
+* How far down a paste must go for its labels to clear themselves. The map shows only one of two labels that sit on each
+* other (see `worldMapVisibleLabels`), so a copy placed just beside its original would hide one of them; 0 when the clip has
+* no labels.
+*/
+function worldMapClipClearance(clip) {
+	let far = 0;
+	for (const l of clip.labels) {
+		const turned = Math.abs(Math.sin((l.rotation ?? 0) * Math.PI / 180)) > .3;
+		far = Math.max(far, (turned ? l.w : l.h) * .72 + l.font * .3);
+	}
+	return Math.ceil(far);
+}
+/** What the keys name that can be copied (labels, pictures and stamps, locked ones too), or null when it is none. */
+function copyWorldMapObjects(doc, keys) {
+	const labels = /* @__PURE__ */ new Set();
+	const pictures = /* @__PURE__ */ new Set();
+	const lines = /* @__PURE__ */ new Set();
+	const rows = /* @__PURE__ */ new Map();
+	for (const key of keys) {
+		const parsed = parseWorldMapLayerKey(key);
+		if (parsed?.layer === "paths") lines.add(Number(parsed.id));
+		else if (parsed?.layer === "labels") labels.add(Number(parsed.id));
+		else if (parsed?.layer === "pictures") pictures.add(Number(parsed.id));
+		else if (parsed?.layer === "stamps") for (const [g, r] of stampRows(doc, parsed.id, true)) {
+			const set = rows.get(g) ?? /* @__PURE__ */ new Set();
+			set.add(r);
+			rows.set(g, set);
+		}
+	}
+	const clip = {
+		vortex: "worldmap",
+		version: 1,
+		labels: doc.labels.filter((l) => labels.has(l.id)).map(({ id: _id, place: _place, ...l }) => l),
+		pictures: doc.pictures.filter((p) => pictures.has(p.id)).map(({ id: _id, ...p }) => p),
+		paths: doc.paths.filter((p) => lines.has(p.id)).map(({ id: _id, ...p }) => p),
+		stamps: [...rows.entries()].sort(([a], [b]) => a - b).map(([g, set]) => {
+			const group = doc.stamps[g];
+			return {
+				kind: group.kind,
+				layer: group.layer,
+				...group.biome ? { biome: group.biome } : {},
+				rows: [...set].sort((a, b) => a - b).map((r) => {
+					const row = group.rows[r];
+					const look = worldMapStampLook(doc, row);
+					return {
+						row: row.slice(0, 7),
+						...look ? { look } : {}
+					};
+				})
+			};
+		})
+	};
+	const images = {};
+	for (const g of clip.stamps) {
+		const image = doc.stampImages?.[g.kind];
+		if (image) images[g.kind] = image;
+	}
+	if (Object.keys(images).length) clip.images = images;
+	return clip.labels.length || clip.pictures.length || clip.paths.length || clip.stamps.length ? clip : null;
+}
+/** A clip from the clipboard's text, or null when the text is not one. */
+function parseWorldMapClip(text) {
+	if (text.length > 4e6 || !text.includes("\"worldmap\"")) return null;
+	try {
+		const parsed = WorldMapClipSchema.safeParse(JSON.parse(text));
+		return parsed.success ? parsed.data : null;
+	} catch {
+		return null;
+	}
+}
+/**
+* Puts a clip's objects on the map, each `dx` and `dy` away from where it was copied, above the rest (stamps join the group
+* of their kind). They are new, unlocked and tied to no land. Returns the new document and the keys of what was added, so
+* the whole paste can be picked and moved together.
+*/
+function pasteWorldMapObjects(doc, clip, dx = 0, dy = 0) {
+	const keys = [];
+	let labelId = doc.labels.reduce((m, l) => Math.max(m, l.id), 0);
+	const labels = clip.labels.map((l) => {
+		labelId += 1;
+		keys.push(worldMapLayerKey("labels", labelId));
+		return {
+			...l,
+			id: labelId,
+			x: round$3(l.x + dx),
+			y: round$3(l.y + dy)
+		};
+	});
+	let pictureId = doc.pictures.reduce((m, p) => Math.max(m, p.id), 0);
+	const pictures = clip.pictures.map((p) => {
+		pictureId += 1;
+		keys.push(worldMapLayerKey("pictures", pictureId));
+		return {
+			...p,
+			id: pictureId,
+			x: round$3(p.x + dx),
+			y: round$3(p.y + dy)
+		};
+	});
+	let pathId = doc.paths.reduce((m, p) => Math.max(m, p.id), 0);
+	const paths = clip.paths.map((p) => {
+		pathId += 1;
+		keys.push(worldMapLayerKey("paths", pathId));
+		const { parent, ...rest } = p;
+		return {
+			...rest,
+			...parent !== void 0 && doc.land.some((l) => l.id === parent) ? { parent } : {},
+			id: pathId,
+			points: p.points.map(([x, y]) => [round$3(x + dx), round$3(y + dy)])
+		};
+	});
+	const looks = [...doc.looks ?? []];
+	const lookAt = (look) => {
+		if (!look || !Object.keys(look).length) return 0;
+		const text = JSON.stringify(look);
+		let at = looks.findIndex((l) => JSON.stringify(l) === text);
+		if (at < 0) at = looks.push(look) - 1;
+		return at + 1;
+	};
+	const images = { ...doc.stampImages };
+	for (const [kind, image] of Object.entries(clip.images ?? {})) if (!images[kind]) images[kind] = image;
+	const stamps = doc.stamps.map((g) => ({
+		...g,
+		rows: [...g.rows]
+	}));
+	for (const group of clip.stamps) {
+		let at = stamps.findIndex((g) => g.kind === group.kind && g.layer === group.layer && g.biome === group.biome);
+		if (at < 0) {
+			stamps.push({
+				kind: group.kind,
+				layer: group.layer,
+				...group.biome ? { biome: group.biome } : {},
+				rows: []
+			});
+			at = stamps.length - 1;
+		}
+		for (const { row, look } of group.rows) {
+			const parent = doc.land.some((l) => l.id === row[6]) ? row[6] : 0;
+			stamps[at].rows.push([
+				round$3(row[0] + dx),
+				round$3(row[1] + dy),
+				...row.slice(2, 6),
+				parent,
+				...stampTail(lookAt(look), false)
+			]);
+			keys.push(worldMapStampKey(at, stamps[at].rows.length - 1));
+		}
+	}
+	if (!keys.length) return {
+		doc,
+		keys
+	};
+	return {
+		doc: {
+			...doc,
+			labels: [...doc.labels, ...labels],
+			pictures: [...doc.pictures, ...pictures],
+			paths: [...doc.paths, ...paths],
+			stamps,
+			...looks.length ? { looks } : {},
+			...Object.keys(images).length ? { stampImages: images } : {}
+		},
+		keys
+	};
+}
+/** Copies what the keys name where it is (Option-drag moves the copies away), or on from it by `dx` and `dy` (duplicate). */
+function cloneWorldMapObjects(doc, keys, dx = 0, dy = 0) {
+	const clip = copyWorldMapObjects(doc, keys);
+	return clip ? pasteWorldMapObjects(doc, clip, dx, dy) : {
+		doc,
+		keys: []
+	};
+}
+/**
+* Names a piece of land or a road, river or border (the name the Layers panel lists it by). Words that are empty let the name
+* go, so the row falls back to its number. Returns the same document when nothing changes.
+*/
+function renameWorldMapObject(doc, key, name) {
+	const parsed = parseWorldMapLayerKey(key);
+	if (!parsed || parsed.layer !== "land" && parsed.layer !== "paths") return doc;
+	const id = Number(parsed.id);
+	const next = name?.trim().slice(0, 80) || void 0;
+	const old = (parsed.layer === "land" ? doc.land : doc.paths).find((o) => o.id === id);
+	if (!old || (old.name ?? void 0) === next) return doc;
+	const named = (o) => {
+		if (o.id !== id) return o;
+		const { name: _gone, ...rest } = o;
+		return next ? {
+			...rest,
+			name: next
+		} : rest;
+	};
+	return parsed.layer === "land" ? {
+		...doc,
+		land: doc.land.map(named)
+	} : {
+		...doc,
+		paths: doc.paths.map(named)
+	};
+}
+/** The zoom (screen pixels for one map unit) a line needs before it shows, by level; a line with no level always shows. */
+var PATH_LEVEL_SCALE = {
+	1: 0,
+	2: .2,
+	3: .4,
+	4: .8
+};
+/** Whether a road, river or border shows at this zoom: `from` is the zoom it shows from (0 or none always shows). */
+function worldMapPathShown(path, scale) {
+	return worldMapPathFade(path, scale) > 0;
+}
+/** How much of a line shows at this zoom, from 0 to 1: it fades in like stamps and text (see `worldMapFadeIn`). */
+function worldMapPathFade(path, scale) {
+	return worldMapFadeIn(path.from ?? (path.level ? PATH_LEVEL_SCALE[path.level] : 0), scale);
+}
+/**
+* Changes a line: its kind, its width, its smoothness and how far in it shows (`null` lets it follow its type). A width is
+* held to a sane range. Returns the same document when nothing changes.
+*/
+function updateWorldMapPath(doc, id, patch) {
+	const old = doc.paths.find((p) => p.id === id);
+	if (!old) return doc;
+	let next = { ...old };
+	if (patch.kind && patch.kind !== old.kind) next = {
+		...next,
+		kind: patch.kind.slice(0, 40)
+	};
+	if (patch.width === null) {
+		const { width: _w, ...rest } = next;
+		next = rest;
+	} else if (patch.width !== void 0 && Number.isFinite(patch.width)) next = {
+		...next,
+		width: round$3(Math.min(200, Math.max(1, patch.width)))
+	};
+	if (patch.smooth === null) {
+		const { smooth: _s, ...rest } = next;
+		next = rest;
+	} else if (patch.smooth !== void 0 && Number.isFinite(patch.smooth)) next = {
+		...next,
+		smooth: Math.round(Math.min(1, Math.max(0, patch.smooth)) * 100) / 100
+	};
+	if (patch.from !== void 0) {
+		const { from: _f, level: _l, ...rest } = next;
+		next = patch.from === null || !Number.isFinite(patch.from) ? rest : {
+			...rest,
+			from: Math.round(Math.min(16, Math.max(0, patch.from)) * 100) / 100
+		};
+	}
+	if (JSON.stringify(next) === JSON.stringify(old)) return doc;
+	return {
+		...doc,
+		paths: doc.paths.map((p) => p.id === id ? next : p)
+	};
+}
+//#endregion
+//#region ../schema/src/worldMapSummary.ts
+/**
+* A compact reading of a world map for an agent (plan 046, Phase 1): where things are and how big they are, in map units
+* and as shares of the map, without the outlines themselves. Pure and small: no browser, no storage.
+*/
+/** How many of each kind a summary lists before it says "and N more" (`more`). */
+var WORLD_MAP_SUMMARY_LIMIT = 150;
+var round$2 = (n) => Math.round(n);
+var round1 = (n) => Math.round(n * 10) / 10;
+function insideRing(ring, [x, y]) {
+	let inside = false;
+	for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+		const [xi, yi] = ring[i];
+		const [xj, yj] = ring[j];
+		if (yi > y !== yj > y && x < (xj - xi) * (y - yi) / (yj - yi) + xi) inside = !inside;
+	}
+	return inside;
+}
+/** The first ring is the outline and the rest are holes. */
+function insideShape(rings, point) {
+	const [outer, ...holes] = rings;
+	return !!outer && insideRing(outer, point) && !holes.some((h) => insideRing(h, point));
+}
+function ringArea(ring) {
+	let sum = 0;
+	for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) sum += ring[j][0] * ring[i][1] - ring[i][0] * ring[j][1];
+	return Math.abs(sum) / 2;
+}
+function shapeArea(rings) {
+	const [outer, ...holes] = rings;
+	if (!outer) return 0;
+	return Math.max(0, ringArea(outer) - holes.reduce((n, h) => n + ringArea(h), 0));
+}
+function boxOf(points) {
+	let x0 = Infinity;
+	let y0 = Infinity;
+	let x1 = -Infinity;
+	let y1 = -Infinity;
+	for (const [x, y] of points) {
+		if (x < x0) x0 = x;
+		if (y < y0) y0 = y;
+		if (x > x1) x1 = x;
+		if (y > y1) y1 = y;
+	}
+	return x0 === Infinity ? [
+		0,
+		0,
+		0,
+		0
+	] : [
+		round$2(x0),
+		round$2(y0),
+		round$2(x1),
+		round$2(y1)
+	];
+}
+function lineLength(points) {
+	let sum = 0;
+	for (let i = 1; i < points.length; i++) sum += Math.hypot(points[i][0] - points[i - 1][0], points[i][1] - points[i - 1][1]);
+	return sum;
+}
+/** A short list and what was left out: the longest first would hide the small, so the document's order is kept. */
+function capped(list, name, more) {
+	if (list.length <= 150) return [...list];
+	more[name] = list.length - 150;
+	return list.slice(0, 150);
+}
+/** Reads a map document into a summary an agent can reason about (see `WorldMapSummary`). */
+function worldMapSummary(doc) {
+	const whole = doc.size.w * doc.size.h;
+	const share = (area) => round1(area / whole * 100);
+	const more = {};
+	const land = doc.land.map((l) => ({
+		id: l.id,
+		...l.name ? { name: l.name } : {},
+		...l.biome ? { biome: l.biome } : {},
+		box: boxOf(l.points),
+		share: share(shapeArea([l.points, ...l.holes ?? []]))
+	}));
+	const spots = Object.entries(doc.placements).flatMap(([id, at]) => at.point ? [{
+		id,
+		point: at.point
+	}] : []);
+	const territories = doc.territories.map((t) => ({
+		id: t.id,
+		kind: t.kind,
+		...t.name ? { name: t.name } : {},
+		...t.color ? { color: t.color } : {},
+		...t.place ? { place: t.place } : {},
+		box: boxOf(t.parts.flatMap((rings) => rings[0] ?? [])),
+		share: share(t.parts.reduce((n, rings) => n + shapeArea(rings), 0)),
+		contains: spots.filter((s) => t.parts.some((rings) => insideShape(rings, s.point))).map((s) => s.id)
+	}));
+	const places = Object.entries(doc.placements).map(([id, at]) => {
+		const inside = at.point ? doc.territories.filter((t) => t.parts.some((rings) => insideShape(rings, at.point))).map((t) => t.id) : [];
+		const ground = at.point ? doc.land.find((l) => insideShape([l.points, ...l.holes ?? []], at.point)) : void 0;
+		const line = at.line;
+		return {
+			id,
+			...at.point ? { point: [round$2(at.point[0]), round$2(at.point[1])] } : {},
+			...line ? { line: [[round$2(line[0][0]), round$2(line[0][1])], [round$2(line[line.length - 1][0]), round$2(line[line.length - 1][1])]] } : {},
+			...at.territory !== void 0 ? { territory: at.territory } : {},
+			...inside.length ? { inside } : {},
+			...ground ? { on_land: ground.id } : {}
+		};
+	});
+	const near = Math.hypot(doc.size.w, doc.size.h) * .02;
+	const nearest = (p) => {
+		let best;
+		let bestDistance = near;
+		for (const s of spots) {
+			const d = Math.hypot(s.point[0] - p[0], s.point[1] - p[1]);
+			if (d <= bestDistance) {
+				best = s.id;
+				bestDistance = d;
+			}
+		}
+		return best;
+	};
+	const roads = doc.paths.map((p) => {
+		const from = p.points[0];
+		const to = p.points[p.points.length - 1];
+		const nearFrom = nearest(from);
+		const nearTo = nearest(to);
+		return {
+			id: p.id,
+			kind: p.kind,
+			...p.name ? { name: p.name } : {},
+			from: [round$2(from[0]), round$2(from[1])],
+			to: [round$2(to[0]), round$2(to[1])],
+			length: round$2(lineLength(p.points)),
+			...nearFrom ? { near_from: nearFrom } : {},
+			...nearTo ? { near_to: nearTo } : {}
+		};
+	});
+	const labels = doc.labels.map((l) => ({
+		id: l.id,
+		text: l.text,
+		at: [round$2(l.x), round$2(l.y)],
+		...l.place ? { place: l.place } : {},
+		...l.region ? { region: true } : {},
+		...l.level ? { level: l.level } : {},
+		...l.from !== void 0 ? { from: l.from } : {},
+		...l.names ? { names: l.names } : {}
+	}));
+	const stamps = doc.stamps.filter((g) => g.rows.length > 0).map((g) => ({
+		kind: g.kind,
+		layer: g.layer,
+		...g.biome ? { biome: g.biome } : {},
+		count: g.rows.length,
+		box: boxOf(g.rows.map((r) => [r[0], r[1]]))
+	}));
+	return {
+		size: {
+			w: doc.size.w,
+			h: doc.size.h
+		},
+		land: capped(land, "land", more),
+		territories: capped(territories, "territories", more),
+		places: capped(places, "places", more),
+		labels: capped(labels, "labels", more),
+		roads: capped(roads, "roads", more),
+		stamps: capped(stamps, "stamps", more),
+		pictures: doc.pictures.length,
+		...Object.keys(more).length ? { more } : {}
+	};
+}
+/**
+* splaytree v3.1.2
+* Fast Splay tree for Node and browser
+*
+* @author Alexander Milevski <info@w8r.name>
+* @license MIT
+* @preserve
+*/
+/*! *****************************************************************************
+Copyright (c) Microsoft Corporation. All rights reserved.
+Licensed under the Apache License, Version 2.0 (the "License"); you may not use
+this file except in compliance with the License. You may obtain a copy of the
+License at http://www.apache.org/licenses/LICENSE-2.0
+
+THIS CODE IS PROVIDED ON AN *AS IS* BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY
+KIND, EITHER EXPRESS OR IMPLIED, INCLUDING WITHOUT LIMITATION ANY IMPLIED
+WARRANTIES OR CONDITIONS OF TITLE, FITNESS FOR A PARTICULAR PURPOSE,
+MERCHANTABLITY OR NON-INFRINGEMENT.
+
+See the Apache Version 2.0 License for specific language governing permissions
+and limitations under the License.
+***************************************************************************** */
+//#endregion
+//#region ../schema/src/worldMapPaint.ts
+var import_polygon_clipping_umd = /* @__PURE__ */ __toESM((/* @__PURE__ */ __commonJSMin(((exports, module) => {
+	(function(global, factory) {
+		typeof exports === "object" && typeof module !== "undefined" ? module.exports = factory() : typeof define === "function" && define.amd ? define(factory) : (global = typeof globalThis !== "undefined" ? globalThis : global || self, global.polygonClipping = factory());
+	})(exports, (function() {
+		"use strict";
+		function __generator(thisArg, body) {
+			var _ = {
+				label: 0,
+				sent: function() {
+					if (t[0] & 1) throw t[1];
+					return t[1];
+				},
+				trys: [],
+				ops: []
+			}, f, y, t, g = {
+				next: verb(0),
+				"throw": verb(1),
+				"return": verb(2)
+			};
+			return typeof Symbol === "function" && (g[Symbol.iterator] = function() {
+				return this;
+			}), g;
+			function verb(n) {
+				return function(v) {
+					return step([n, v]);
+				};
+			}
+			function step(op) {
+				if (f) throw new TypeError("Generator is already executing.");
+				while (_) try {
+					if (f = 1, y && (t = op[0] & 2 ? y["return"] : op[0] ? y["throw"] || ((t = y["return"]) && t.call(y), 0) : y.next) && !(t = t.call(y, op[1])).done) return t;
+					if (y = 0, t) op = [op[0] & 2, t.value];
+					switch (op[0]) {
+						case 0:
+						case 1:
+							t = op;
+							break;
+						case 4:
+							_.label++;
+							return {
+								value: op[1],
+								done: false
+							};
+						case 5:
+							_.label++;
+							y = op[1];
+							op = [0];
+							continue;
+						case 7:
+							op = _.ops.pop();
+							_.trys.pop();
+							continue;
+						default:
+							if (!(t = _.trys, t = t.length > 0 && t[t.length - 1]) && (op[0] === 6 || op[0] === 2)) {
+								_ = 0;
+								continue;
+							}
+							if (op[0] === 3 && (!t || op[1] > t[0] && op[1] < t[3])) {
+								_.label = op[1];
+								break;
+							}
+							if (op[0] === 6 && _.label < t[1]) {
+								_.label = t[1];
+								t = op;
+								break;
+							}
+							if (t && _.label < t[2]) {
+								_.label = t[2];
+								_.ops.push(op);
+								break;
+							}
+							if (t[2]) _.ops.pop();
+							_.trys.pop();
+							continue;
+					}
+					op = body.call(thisArg, _);
+				} catch (e) {
+					op = [6, e];
+					y = 0;
+				} finally {
+					f = t = 0;
+				}
+				if (op[0] & 5) throw op[1];
+				return {
+					value: op[0] ? op[1] : void 0,
+					done: true
+				};
+			}
+		}
+		var Node = function() {
+			function Node(key, data) {
+				this.next = null;
+				this.key = key;
+				this.data = data;
+				this.left = null;
+				this.right = null;
+			}
+			return Node;
+		}();
+		function DEFAULT_COMPARE(a, b) {
+			return a > b ? 1 : a < b ? -1 : 0;
+		}
+		/**
+		* Simple top down splay, not requiring i to be in the tree t.
+		*/
+		function splay(i, t, comparator) {
+			var N = new Node(null, null);
+			var l = N;
+			var r = N;
+			while (true) {
+				var cmp = comparator(i, t.key);
+				if (cmp < 0) {
+					if (t.left === null) break;
+					if (comparator(i, t.left.key) < 0) {
+						var y = t.left;
+						t.left = y.right;
+						y.right = t;
+						t = y;
+						if (t.left === null) break;
+					}
+					r.left = t;
+					r = t;
+					t = t.left;
+				} else if (cmp > 0) {
+					if (t.right === null) break;
+					if (comparator(i, t.right.key) > 0) {
+						var y = t.right;
+						t.right = y.left;
+						y.left = t;
+						t = y;
+						if (t.right === null) break;
+					}
+					l.right = t;
+					l = t;
+					t = t.right;
+				} else break;
+			}
+			l.right = t.left;
+			r.left = t.right;
+			t.left = N.right;
+			t.right = N.left;
+			return t;
+		}
+		function insert(i, data, t, comparator) {
+			var node = new Node(i, data);
+			if (t === null) {
+				node.left = node.right = null;
+				return node;
+			}
+			t = splay(i, t, comparator);
+			var cmp = comparator(i, t.key);
+			if (cmp < 0) {
+				node.left = t.left;
+				node.right = t;
+				t.left = null;
+			} else if (cmp >= 0) {
+				node.right = t.right;
+				node.left = t;
+				t.right = null;
+			}
+			return node;
+		}
+		function split(key, v, comparator) {
+			var left = null;
+			var right = null;
+			if (v) {
+				v = splay(key, v, comparator);
+				var cmp = comparator(v.key, key);
+				if (cmp === 0) {
+					left = v.left;
+					right = v.right;
+				} else if (cmp < 0) {
+					right = v.right;
+					v.right = null;
+					left = v;
+				} else {
+					left = v.left;
+					v.left = null;
+					right = v;
+				}
+			}
+			return {
+				left,
+				right
+			};
+		}
+		function merge(left, right, comparator) {
+			if (right === null) return left;
+			if (left === null) return right;
+			right = splay(left.key, right, comparator);
+			right.left = left;
+			return right;
+		}
+		/**
+		* Prints level of the tree
+		*/
+		function printRow(root, prefix, isTail, out, printNode) {
+			if (root) {
+				out("" + prefix + (isTail ? "└── " : "├── ") + printNode(root) + "\n");
+				var indent = prefix + (isTail ? "    " : "│   ");
+				if (root.left) printRow(root.left, indent, false, out, printNode);
+				if (root.right) printRow(root.right, indent, true, out, printNode);
+			}
+		}
+		var Tree = function() {
+			function Tree(comparator) {
+				if (comparator === void 0) comparator = DEFAULT_COMPARE;
+				this._root = null;
+				this._size = 0;
+				this._comparator = comparator;
+			}
+			/**
+			* Inserts a key, allows duplicates
+			*/
+			Tree.prototype.insert = function(key, data) {
+				this._size++;
+				return this._root = insert(key, data, this._root, this._comparator);
+			};
+			/**
+			* Adds a key, if it is not present in the tree
+			*/
+			Tree.prototype.add = function(key, data) {
+				var node = new Node(key, data);
+				if (this._root === null) {
+					node.left = node.right = null;
+					this._size++;
+					this._root = node;
+				}
+				var comparator = this._comparator;
+				var t = splay(key, this._root, comparator);
+				var cmp = comparator(key, t.key);
+				if (cmp === 0) this._root = t;
+				else {
+					if (cmp < 0) {
+						node.left = t.left;
+						node.right = t;
+						t.left = null;
+					} else if (cmp > 0) {
+						node.right = t.right;
+						node.left = t;
+						t.right = null;
+					}
+					this._size++;
+					this._root = node;
+				}
+				return this._root;
+			};
+			/**
+			* @param  {Key} key
+			* @return {Node|null}
+			*/
+			Tree.prototype.remove = function(key) {
+				this._root = this._remove(key, this._root, this._comparator);
+			};
+			/**
+			* Deletes i from the tree if it's there
+			*/
+			Tree.prototype._remove = function(i, t, comparator) {
+				var x;
+				if (t === null) return null;
+				t = splay(i, t, comparator);
+				if (comparator(i, t.key) === 0) {
+					if (t.left === null) x = t.right;
+					else {
+						x = splay(i, t.left, comparator);
+						x.right = t.right;
+					}
+					this._size--;
+					return x;
+				}
+				return t;
+			};
+			/**
+			* Removes and returns the node with smallest key
+			*/
+			Tree.prototype.pop = function() {
+				var node = this._root;
+				if (node) {
+					while (node.left) node = node.left;
+					this._root = splay(node.key, this._root, this._comparator);
+					this._root = this._remove(node.key, this._root, this._comparator);
+					return {
+						key: node.key,
+						data: node.data
+					};
+				}
+				return null;
+			};
+			/**
+			* Find without splaying
+			*/
+			Tree.prototype.findStatic = function(key) {
+				var current = this._root;
+				var compare = this._comparator;
+				while (current) {
+					var cmp = compare(key, current.key);
+					if (cmp === 0) return current;
+					else if (cmp < 0) current = current.left;
+					else current = current.right;
+				}
+				return null;
+			};
+			Tree.prototype.find = function(key) {
+				if (this._root) {
+					this._root = splay(key, this._root, this._comparator);
+					if (this._comparator(key, this._root.key) !== 0) return null;
+				}
+				return this._root;
+			};
+			Tree.prototype.contains = function(key) {
+				var current = this._root;
+				var compare = this._comparator;
+				while (current) {
+					var cmp = compare(key, current.key);
+					if (cmp === 0) return true;
+					else if (cmp < 0) current = current.left;
+					else current = current.right;
+				}
+				return false;
+			};
+			Tree.prototype.forEach = function(visitor, ctx) {
+				var current = this._root;
+				var Q = [];
+				var done = false;
+				while (!done) if (current !== null) {
+					Q.push(current);
+					current = current.left;
+				} else if (Q.length !== 0) {
+					current = Q.pop();
+					visitor.call(ctx, current);
+					current = current.right;
+				} else done = true;
+				return this;
+			};
+			/**
+			* Walk key range from `low` to `high`. Stops if `fn` returns a value.
+			*/
+			Tree.prototype.range = function(low, high, fn, ctx) {
+				var Q = [];
+				var compare = this._comparator;
+				var node = this._root;
+				var cmp;
+				while (Q.length !== 0 || node) if (node) {
+					Q.push(node);
+					node = node.left;
+				} else {
+					node = Q.pop();
+					cmp = compare(node.key, high);
+					if (cmp > 0) break;
+					else if (compare(node.key, low) >= 0) {
+						if (fn.call(ctx, node)) return this;
+					}
+					node = node.right;
+				}
+				return this;
+			};
+			/**
+			* Returns array of keys
+			*/
+			Tree.prototype.keys = function() {
+				var keys = [];
+				this.forEach(function(_a) {
+					var key = _a.key;
+					return keys.push(key);
+				});
+				return keys;
+			};
+			/**
+			* Returns array of all the data in the nodes
+			*/
+			Tree.prototype.values = function() {
+				var values = [];
+				this.forEach(function(_a) {
+					var data = _a.data;
+					return values.push(data);
+				});
+				return values;
+			};
+			Tree.prototype.min = function() {
+				if (this._root) return this.minNode(this._root).key;
+				return null;
+			};
+			Tree.prototype.max = function() {
+				if (this._root) return this.maxNode(this._root).key;
+				return null;
+			};
+			Tree.prototype.minNode = function(t) {
+				if (t === void 0) t = this._root;
+				if (t) while (t.left) t = t.left;
+				return t;
+			};
+			Tree.prototype.maxNode = function(t) {
+				if (t === void 0) t = this._root;
+				if (t) while (t.right) t = t.right;
+				return t;
+			};
+			/**
+			* Returns node at given index
+			*/
+			Tree.prototype.at = function(index) {
+				var current = this._root;
+				var done = false;
+				var i = 0;
+				var Q = [];
+				while (!done) if (current) {
+					Q.push(current);
+					current = current.left;
+				} else if (Q.length > 0) {
+					current = Q.pop();
+					if (i === index) return current;
+					i++;
+					current = current.right;
+				} else done = true;
+				return null;
+			};
+			Tree.prototype.next = function(d) {
+				var root = this._root;
+				var successor = null;
+				if (d.right) {
+					successor = d.right;
+					while (successor.left) successor = successor.left;
+					return successor;
+				}
+				var comparator = this._comparator;
+				while (root) {
+					var cmp = comparator(d.key, root.key);
+					if (cmp === 0) break;
+					else if (cmp < 0) {
+						successor = root;
+						root = root.left;
+					} else root = root.right;
+				}
+				return successor;
+			};
+			Tree.prototype.prev = function(d) {
+				var root = this._root;
+				var predecessor = null;
+				if (d.left !== null) {
+					predecessor = d.left;
+					while (predecessor.right) predecessor = predecessor.right;
+					return predecessor;
+				}
+				var comparator = this._comparator;
+				while (root) {
+					var cmp = comparator(d.key, root.key);
+					if (cmp === 0) break;
+					else if (cmp < 0) root = root.left;
+					else {
+						predecessor = root;
+						root = root.right;
+					}
+				}
+				return predecessor;
+			};
+			Tree.prototype.clear = function() {
+				this._root = null;
+				this._size = 0;
+				return this;
+			};
+			Tree.prototype.toList = function() {
+				return toList(this._root);
+			};
+			/**
+			* Bulk-load items. Both array have to be same size
+			*/
+			Tree.prototype.load = function(keys, values, presort) {
+				if (values === void 0) values = [];
+				if (presort === void 0) presort = false;
+				var size = keys.length;
+				var comparator = this._comparator;
+				if (presort) sort(keys, values, 0, size - 1, comparator);
+				if (this._root === null) {
+					this._root = loadRecursive(keys, values, 0, size);
+					this._size = size;
+				} else {
+					var mergedList = mergeLists(this.toList(), createList(keys, values), comparator);
+					size = this._size + size;
+					this._root = sortedListToBST({ head: mergedList }, 0, size);
+				}
+				return this;
+			};
+			Tree.prototype.isEmpty = function() {
+				return this._root === null;
+			};
+			Object.defineProperty(Tree.prototype, "size", {
+				get: function() {
+					return this._size;
+				},
+				enumerable: true,
+				configurable: true
+			});
+			Object.defineProperty(Tree.prototype, "root", {
+				get: function() {
+					return this._root;
+				},
+				enumerable: true,
+				configurable: true
+			});
+			Tree.prototype.toString = function(printNode) {
+				if (printNode === void 0) printNode = function(n) {
+					return String(n.key);
+				};
+				var out = [];
+				printRow(this._root, "", true, function(v) {
+					return out.push(v);
+				}, printNode);
+				return out.join("");
+			};
+			Tree.prototype.update = function(key, newKey, newData) {
+				var comparator = this._comparator;
+				var _a = split(key, this._root, comparator), left = _a.left, right = _a.right;
+				if (comparator(key, newKey) < 0) right = insert(newKey, newData, right, comparator);
+				else left = insert(newKey, newData, left, comparator);
+				this._root = merge(left, right, comparator);
+			};
+			Tree.prototype.split = function(key) {
+				return split(key, this._root, this._comparator);
+			};
+			Tree.prototype[Symbol.iterator] = function() {
+				var current, Q, done;
+				return __generator(this, function(_a) {
+					switch (_a.label) {
+						case 0:
+							current = this._root;
+							Q = [];
+							done = false;
+							_a.label = 1;
+						case 1:
+							if (!!done) return [3, 6];
+							if (!(current !== null)) return [3, 2];
+							Q.push(current);
+							current = current.left;
+							return [3, 5];
+						case 2:
+							if (!(Q.length !== 0)) return [3, 4];
+							current = Q.pop();
+							return [4, current];
+						case 3:
+							_a.sent();
+							current = current.right;
+							return [3, 5];
+						case 4:
+							done = true;
+							_a.label = 5;
+						case 5: return [3, 1];
+						case 6: return [2];
+					}
+				});
+			};
+			return Tree;
+		}();
+		function loadRecursive(keys, values, start, end) {
+			var size = end - start;
+			if (size > 0) {
+				var middle = start + Math.floor(size / 2);
+				var key = keys[middle];
+				var data = values[middle];
+				var node = new Node(key, data);
+				node.left = loadRecursive(keys, values, start, middle);
+				node.right = loadRecursive(keys, values, middle + 1, end);
+				return node;
+			}
+			return null;
+		}
+		function createList(keys, values) {
+			var head = new Node(null, null);
+			var p = head;
+			for (var i = 0; i < keys.length; i++) p = p.next = new Node(keys[i], values[i]);
+			p.next = null;
+			return head.next;
+		}
+		function toList(root) {
+			var current = root;
+			var Q = [];
+			var done = false;
+			var head = new Node(null, null);
+			var p = head;
+			while (!done) if (current) {
+				Q.push(current);
+				current = current.left;
+			} else if (Q.length > 0) {
+				current = p = p.next = Q.pop();
+				current = current.right;
+			} else done = true;
+			p.next = null;
+			return head.next;
+		}
+		function sortedListToBST(list, start, end) {
+			var size = end - start;
+			if (size > 0) {
+				var middle = start + Math.floor(size / 2);
+				var left = sortedListToBST(list, start, middle);
+				var root = list.head;
+				root.left = left;
+				list.head = list.head.next;
+				root.right = sortedListToBST(list, middle + 1, end);
+				return root;
+			}
+			return null;
+		}
+		function mergeLists(l1, l2, compare) {
+			var head = new Node(null, null);
+			var p = head;
+			var p1 = l1;
+			var p2 = l2;
+			while (p1 !== null && p2 !== null) {
+				if (compare(p1.key, p2.key) < 0) {
+					p.next = p1;
+					p1 = p1.next;
+				} else {
+					p.next = p2;
+					p2 = p2.next;
+				}
+				p = p.next;
+			}
+			if (p1 !== null) p.next = p1;
+			else if (p2 !== null) p.next = p2;
+			return head.next;
+		}
+		function sort(keys, values, left, right, compare) {
+			if (left >= right) return;
+			var pivot = keys[left + right >> 1];
+			var i = left - 1;
+			var j = right + 1;
+			while (true) {
+				do
+					i++;
+				while (compare(keys[i], pivot) < 0);
+				do
+					j--;
+				while (compare(keys[j], pivot) > 0);
+				if (i >= j) break;
+				var tmp = keys[i];
+				keys[i] = keys[j];
+				keys[j] = tmp;
+				tmp = values[i];
+				values[i] = values[j];
+				values[j] = tmp;
+			}
+			sort(keys, values, left, j, compare);
+			sort(keys, values, j + 1, right, compare);
+		}
+		/**
+		* A bounding box has the format:
+		*
+		*  { ll: { x: xmin, y: ymin }, ur: { x: xmax, y: ymax } }
+		*
+		*/
+		const isInBbox = (bbox, point) => {
+			return bbox.ll.x <= point.x && point.x <= bbox.ur.x && bbox.ll.y <= point.y && point.y <= bbox.ur.y;
+		};
+		const getBboxOverlap = (b1, b2) => {
+			if (b2.ur.x < b1.ll.x || b1.ur.x < b2.ll.x || b2.ur.y < b1.ll.y || b1.ur.y < b2.ll.y) return null;
+			const lowerX = b1.ll.x < b2.ll.x ? b2.ll.x : b1.ll.x;
+			const upperX = b1.ur.x < b2.ur.x ? b1.ur.x : b2.ur.x;
+			const lowerY = b1.ll.y < b2.ll.y ? b2.ll.y : b1.ll.y;
+			const upperY = b1.ur.y < b2.ur.y ? b1.ur.y : b2.ur.y;
+			return {
+				ll: {
+					x: lowerX,
+					y: lowerY
+				},
+				ur: {
+					x: upperX,
+					y: upperY
+				}
+			};
+		};
+		let epsilon$1 = Number.EPSILON;
+		if (epsilon$1 === void 0) epsilon$1 = Math.pow(2, -52);
+		const EPSILON_SQ = epsilon$1 * epsilon$1;
+		const cmp = (a, b) => {
+			if (-epsilon$1 < a && a < epsilon$1) {
+				if (-epsilon$1 < b && b < epsilon$1) return 0;
+			}
+			const ab = a - b;
+			if (ab * ab < EPSILON_SQ * a * b) return 0;
+			return a < b ? -1 : 1;
+		};
+		/**
+		* This class rounds incoming values sufficiently so that
+		* floating points problems are, for the most part, avoided.
+		*
+		* Incoming points are have their x & y values tested against
+		* all previously seen x & y values. If either is 'too close'
+		* to a previously seen value, it's value is 'snapped' to the
+		* previously seen value.
+		*
+		* All points should be rounded by this class before being
+		* stored in any data structures in the rest of this algorithm.
+		*/
+		class PtRounder {
+			constructor() {
+				this.reset();
+			}
+			reset() {
+				this.xRounder = new CoordRounder();
+				this.yRounder = new CoordRounder();
+			}
+			round(x, y) {
+				return {
+					x: this.xRounder.round(x),
+					y: this.yRounder.round(y)
+				};
+			}
+		}
+		class CoordRounder {
+			constructor() {
+				this.tree = new Tree();
+				this.round(0);
+			}
+			round(coord) {
+				const node = this.tree.add(coord);
+				const prevNode = this.tree.prev(node);
+				if (prevNode !== null && cmp(node.key, prevNode.key) === 0) {
+					this.tree.remove(coord);
+					return prevNode.key;
+				}
+				const nextNode = this.tree.next(node);
+				if (nextNode !== null && cmp(node.key, nextNode.key) === 0) {
+					this.tree.remove(coord);
+					return nextNode.key;
+				}
+				return coord;
+			}
+		}
+		const rounder = new PtRounder();
+		const epsilon = 11102230246251565e-32;
+		const splitter = 134217729;
+		const resulterrbound = 3.000000000000001 * epsilon;
+		function sum(elen, e, flen, f, h) {
+			let Q, Qnew, hh, bvirt;
+			let enow = e[0];
+			let fnow = f[0];
+			let eindex = 0;
+			let findex = 0;
+			if (fnow > enow === fnow > -enow) {
+				Q = enow;
+				enow = e[++eindex];
+			} else {
+				Q = fnow;
+				fnow = f[++findex];
+			}
+			let hindex = 0;
+			if (eindex < elen && findex < flen) {
+				if (fnow > enow === fnow > -enow) {
+					Qnew = enow + Q;
+					hh = Q - (Qnew - enow);
+					enow = e[++eindex];
+				} else {
+					Qnew = fnow + Q;
+					hh = Q - (Qnew - fnow);
+					fnow = f[++findex];
+				}
+				Q = Qnew;
+				if (hh !== 0) h[hindex++] = hh;
+				while (eindex < elen && findex < flen) {
+					if (fnow > enow === fnow > -enow) {
+						Qnew = Q + enow;
+						bvirt = Qnew - Q;
+						hh = Q - (Qnew - bvirt) + (enow - bvirt);
+						enow = e[++eindex];
+					} else {
+						Qnew = Q + fnow;
+						bvirt = Qnew - Q;
+						hh = Q - (Qnew - bvirt) + (fnow - bvirt);
+						fnow = f[++findex];
+					}
+					Q = Qnew;
+					if (hh !== 0) h[hindex++] = hh;
+				}
+			}
+			while (eindex < elen) {
+				Qnew = Q + enow;
+				bvirt = Qnew - Q;
+				hh = Q - (Qnew - bvirt) + (enow - bvirt);
+				enow = e[++eindex];
+				Q = Qnew;
+				if (hh !== 0) h[hindex++] = hh;
+			}
+			while (findex < flen) {
+				Qnew = Q + fnow;
+				bvirt = Qnew - Q;
+				hh = Q - (Qnew - bvirt) + (fnow - bvirt);
+				fnow = f[++findex];
+				Q = Qnew;
+				if (hh !== 0) h[hindex++] = hh;
+			}
+			if (Q !== 0 || hindex === 0) h[hindex++] = Q;
+			return hindex;
+		}
+		function estimate(elen, e) {
+			let Q = e[0];
+			for (let i = 1; i < elen; i++) Q += e[i];
+			return Q;
+		}
+		function vec(n) {
+			return new Float64Array(n);
+		}
+		const ccwerrboundA = 3.0000000000000018 * epsilon;
+		const ccwerrboundB = 2.0000000000000013 * epsilon;
+		const ccwerrboundC = 9.000000000000007 * epsilon * epsilon;
+		const B = vec(4);
+		const C1 = vec(8);
+		const C2 = vec(12);
+		const D = vec(16);
+		const u = vec(4);
+		function orient2dadapt(ax, ay, bx, by, cx, cy, detsum) {
+			let acxtail, acytail, bcxtail, bcytail;
+			let bvirt, c, ahi, alo, bhi, blo, _i, _j, _0, s1, s0, t1, t0, u3;
+			const acx = ax - cx;
+			const bcx = bx - cx;
+			const acy = ay - cy;
+			const bcy = by - cy;
+			s1 = acx * bcy;
+			c = splitter * acx;
+			ahi = c - (c - acx);
+			alo = acx - ahi;
+			c = splitter * bcy;
+			bhi = c - (c - bcy);
+			blo = bcy - bhi;
+			s0 = alo * blo - (s1 - ahi * bhi - alo * bhi - ahi * blo);
+			t1 = acy * bcx;
+			c = splitter * acy;
+			ahi = c - (c - acy);
+			alo = acy - ahi;
+			c = splitter * bcx;
+			bhi = c - (c - bcx);
+			blo = bcx - bhi;
+			t0 = alo * blo - (t1 - ahi * bhi - alo * bhi - ahi * blo);
+			_i = s0 - t0;
+			bvirt = s0 - _i;
+			B[0] = s0 - (_i + bvirt) + (bvirt - t0);
+			_j = s1 + _i;
+			bvirt = _j - s1;
+			_0 = s1 - (_j - bvirt) + (_i - bvirt);
+			_i = _0 - t1;
+			bvirt = _0 - _i;
+			B[1] = _0 - (_i + bvirt) + (bvirt - t1);
+			u3 = _j + _i;
+			bvirt = u3 - _j;
+			B[2] = _j - (u3 - bvirt) + (_i - bvirt);
+			B[3] = u3;
+			let det = estimate(4, B);
+			let errbound = ccwerrboundB * detsum;
+			if (det >= errbound || -det >= errbound) return det;
+			bvirt = ax - acx;
+			acxtail = ax - (acx + bvirt) + (bvirt - cx);
+			bvirt = bx - bcx;
+			bcxtail = bx - (bcx + bvirt) + (bvirt - cx);
+			bvirt = ay - acy;
+			acytail = ay - (acy + bvirt) + (bvirt - cy);
+			bvirt = by - bcy;
+			bcytail = by - (bcy + bvirt) + (bvirt - cy);
+			if (acxtail === 0 && acytail === 0 && bcxtail === 0 && bcytail === 0) return det;
+			errbound = ccwerrboundC * detsum + resulterrbound * Math.abs(det);
+			det += acx * bcytail + bcy * acxtail - (acy * bcxtail + bcx * acytail);
+			if (det >= errbound || -det >= errbound) return det;
+			s1 = acxtail * bcy;
+			c = splitter * acxtail;
+			ahi = c - (c - acxtail);
+			alo = acxtail - ahi;
+			c = splitter * bcy;
+			bhi = c - (c - bcy);
+			blo = bcy - bhi;
+			s0 = alo * blo - (s1 - ahi * bhi - alo * bhi - ahi * blo);
+			t1 = acytail * bcx;
+			c = splitter * acytail;
+			ahi = c - (c - acytail);
+			alo = acytail - ahi;
+			c = splitter * bcx;
+			bhi = c - (c - bcx);
+			blo = bcx - bhi;
+			t0 = alo * blo - (t1 - ahi * bhi - alo * bhi - ahi * blo);
+			_i = s0 - t0;
+			bvirt = s0 - _i;
+			u[0] = s0 - (_i + bvirt) + (bvirt - t0);
+			_j = s1 + _i;
+			bvirt = _j - s1;
+			_0 = s1 - (_j - bvirt) + (_i - bvirt);
+			_i = _0 - t1;
+			bvirt = _0 - _i;
+			u[1] = _0 - (_i + bvirt) + (bvirt - t1);
+			u3 = _j + _i;
+			bvirt = u3 - _j;
+			u[2] = _j - (u3 - bvirt) + (_i - bvirt);
+			u[3] = u3;
+			const C1len = sum(4, B, 4, u, C1);
+			s1 = acx * bcytail;
+			c = splitter * acx;
+			ahi = c - (c - acx);
+			alo = acx - ahi;
+			c = splitter * bcytail;
+			bhi = c - (c - bcytail);
+			blo = bcytail - bhi;
+			s0 = alo * blo - (s1 - ahi * bhi - alo * bhi - ahi * blo);
+			t1 = acy * bcxtail;
+			c = splitter * acy;
+			ahi = c - (c - acy);
+			alo = acy - ahi;
+			c = splitter * bcxtail;
+			bhi = c - (c - bcxtail);
+			blo = bcxtail - bhi;
+			t0 = alo * blo - (t1 - ahi * bhi - alo * bhi - ahi * blo);
+			_i = s0 - t0;
+			bvirt = s0 - _i;
+			u[0] = s0 - (_i + bvirt) + (bvirt - t0);
+			_j = s1 + _i;
+			bvirt = _j - s1;
+			_0 = s1 - (_j - bvirt) + (_i - bvirt);
+			_i = _0 - t1;
+			bvirt = _0 - _i;
+			u[1] = _0 - (_i + bvirt) + (bvirt - t1);
+			u3 = _j + _i;
+			bvirt = u3 - _j;
+			u[2] = _j - (u3 - bvirt) + (_i - bvirt);
+			u[3] = u3;
+			const C2len = sum(C1len, C1, 4, u, C2);
+			s1 = acxtail * bcytail;
+			c = splitter * acxtail;
+			ahi = c - (c - acxtail);
+			alo = acxtail - ahi;
+			c = splitter * bcytail;
+			bhi = c - (c - bcytail);
+			blo = bcytail - bhi;
+			s0 = alo * blo - (s1 - ahi * bhi - alo * bhi - ahi * blo);
+			t1 = acytail * bcxtail;
+			c = splitter * acytail;
+			ahi = c - (c - acytail);
+			alo = acytail - ahi;
+			c = splitter * bcxtail;
+			bhi = c - (c - bcxtail);
+			blo = bcxtail - bhi;
+			t0 = alo * blo - (t1 - ahi * bhi - alo * bhi - ahi * blo);
+			_i = s0 - t0;
+			bvirt = s0 - _i;
+			u[0] = s0 - (_i + bvirt) + (bvirt - t0);
+			_j = s1 + _i;
+			bvirt = _j - s1;
+			_0 = s1 - (_j - bvirt) + (_i - bvirt);
+			_i = _0 - t1;
+			bvirt = _0 - _i;
+			u[1] = _0 - (_i + bvirt) + (bvirt - t1);
+			u3 = _j + _i;
+			bvirt = u3 - _j;
+			u[2] = _j - (u3 - bvirt) + (_i - bvirt);
+			u[3] = u3;
+			const Dlen = sum(C2len, C2, 4, u, D);
+			return D[Dlen - 1];
+		}
+		function orient2d(ax, ay, bx, by, cx, cy) {
+			const detleft = (ay - cy) * (bx - cx);
+			const detright = (ax - cx) * (by - cy);
+			const det = detleft - detright;
+			const detsum = Math.abs(detleft + detright);
+			if (Math.abs(det) >= ccwerrboundA * detsum) return det;
+			return -orient2dadapt(ax, ay, bx, by, cx, cy, detsum);
+		}
+		const crossProduct = (a, b) => a.x * b.y - a.y * b.x;
+		const dotProduct = (a, b) => a.x * b.x + a.y * b.y;
+		const compareVectorAngles = (basePt, endPt1, endPt2) => {
+			const res = orient2d(basePt.x, basePt.y, endPt1.x, endPt1.y, endPt2.x, endPt2.y);
+			if (res > 0) return -1;
+			if (res < 0) return 1;
+			return 0;
+		};
+		const length = (v) => Math.sqrt(dotProduct(v, v));
+		const sineOfAngle = (pShared, pBase, pAngle) => {
+			const vBase = {
+				x: pBase.x - pShared.x,
+				y: pBase.y - pShared.y
+			};
+			const vAngle = {
+				x: pAngle.x - pShared.x,
+				y: pAngle.y - pShared.y
+			};
+			return crossProduct(vAngle, vBase) / length(vAngle) / length(vBase);
+		};
+		const cosineOfAngle = (pShared, pBase, pAngle) => {
+			const vBase = {
+				x: pBase.x - pShared.x,
+				y: pBase.y - pShared.y
+			};
+			const vAngle = {
+				x: pAngle.x - pShared.x,
+				y: pAngle.y - pShared.y
+			};
+			return dotProduct(vAngle, vBase) / length(vAngle) / length(vBase);
+		};
+		const horizontalIntersection = (pt, v, y) => {
+			if (v.y === 0) return null;
+			return {
+				x: pt.x + v.x / v.y * (y - pt.y),
+				y
+			};
+		};
+		const verticalIntersection = (pt, v, x) => {
+			if (v.x === 0) return null;
+			return {
+				x,
+				y: pt.y + v.y / v.x * (x - pt.x)
+			};
+		};
+		const intersection$1 = (pt1, v1, pt2, v2) => {
+			if (v1.x === 0) return verticalIntersection(pt2, v2, pt1.x);
+			if (v2.x === 0) return verticalIntersection(pt1, v1, pt2.x);
+			if (v1.y === 0) return horizontalIntersection(pt2, v2, pt1.y);
+			if (v2.y === 0) return horizontalIntersection(pt1, v1, pt2.y);
+			const kross = crossProduct(v1, v2);
+			if (kross == 0) return null;
+			const ve = {
+				x: pt2.x - pt1.x,
+				y: pt2.y - pt1.y
+			};
+			const d1 = crossProduct(ve, v1) / kross;
+			const d2 = crossProduct(ve, v2) / kross;
+			const x1 = pt1.x + d2 * v1.x, x2 = pt2.x + d1 * v2.x;
+			const y1 = pt1.y + d2 * v1.y, y2 = pt2.y + d1 * v2.y;
+			return {
+				x: (x1 + x2) / 2,
+				y: (y1 + y2) / 2
+			};
+		};
+		class SweepEvent {
+			static compare(a, b) {
+				const ptCmp = SweepEvent.comparePoints(a.point, b.point);
+				if (ptCmp !== 0) return ptCmp;
+				if (a.point !== b.point) a.link(b);
+				if (a.isLeft !== b.isLeft) return a.isLeft ? 1 : -1;
+				return Segment.compare(a.segment, b.segment);
+			}
+			static comparePoints(aPt, bPt) {
+				if (aPt.x < bPt.x) return -1;
+				if (aPt.x > bPt.x) return 1;
+				if (aPt.y < bPt.y) return -1;
+				if (aPt.y > bPt.y) return 1;
+				return 0;
+			}
+			constructor(point, isLeft) {
+				if (point.events === void 0) point.events = [this];
+				else point.events.push(this);
+				this.point = point;
+				this.isLeft = isLeft;
+			}
+			link(other) {
+				if (other.point === this.point) throw new Error("Tried to link already linked events");
+				const otherEvents = other.point.events;
+				for (let i = 0, iMax = otherEvents.length; i < iMax; i++) {
+					const evt = otherEvents[i];
+					this.point.events.push(evt);
+					evt.point = this.point;
+				}
+				this.checkForConsuming();
+			}
+			checkForConsuming() {
+				const numEvents = this.point.events.length;
+				for (let i = 0; i < numEvents; i++) {
+					const evt1 = this.point.events[i];
+					if (evt1.segment.consumedBy !== void 0) continue;
+					for (let j = i + 1; j < numEvents; j++) {
+						const evt2 = this.point.events[j];
+						if (evt2.consumedBy !== void 0) continue;
+						if (evt1.otherSE.point.events !== evt2.otherSE.point.events) continue;
+						evt1.segment.consume(evt2.segment);
+					}
+				}
+			}
+			getAvailableLinkedEvents() {
+				const events = [];
+				for (let i = 0, iMax = this.point.events.length; i < iMax; i++) {
+					const evt = this.point.events[i];
+					if (evt !== this && !evt.segment.ringOut && evt.segment.isInResult()) events.push(evt);
+				}
+				return events;
+			}
+			/**
+			* Returns a comparator function for sorting linked events that will
+			* favor the event that will give us the smallest left-side angle.
+			* All ring construction starts as low as possible heading to the right,
+			* so by always turning left as sharp as possible we'll get polygons
+			* without uncessary loops & holes.
+			*
+			* The comparator function has a compute cache such that it avoids
+			* re-computing already-computed values.
+			*/
+			getLeftmostComparator(baseEvent) {
+				const cache = /* @__PURE__ */ new Map();
+				const fillCache = (linkedEvent) => {
+					const nextEvent = linkedEvent.otherSE;
+					cache.set(linkedEvent, {
+						sine: sineOfAngle(this.point, baseEvent.point, nextEvent.point),
+						cosine: cosineOfAngle(this.point, baseEvent.point, nextEvent.point)
+					});
+				};
+				return (a, b) => {
+					if (!cache.has(a)) fillCache(a);
+					if (!cache.has(b)) fillCache(b);
+					const { sine: asine, cosine: acosine } = cache.get(a);
+					const { sine: bsine, cosine: bcosine } = cache.get(b);
+					if (asine >= 0 && bsine >= 0) {
+						if (acosine < bcosine) return 1;
+						if (acosine > bcosine) return -1;
+						return 0;
+					}
+					if (asine < 0 && bsine < 0) {
+						if (acosine < bcosine) return -1;
+						if (acosine > bcosine) return 1;
+						return 0;
+					}
+					if (bsine < asine) return -1;
+					if (bsine > asine) return 1;
+					return 0;
+				};
+			}
+		}
+		let segmentId = 0;
+		class Segment {
+			static compare(a, b) {
+				const alx = a.leftSE.point.x;
+				const blx = b.leftSE.point.x;
+				const arx = a.rightSE.point.x;
+				const brx = b.rightSE.point.x;
+				if (brx < alx) return 1;
+				if (arx < blx) return -1;
+				const aly = a.leftSE.point.y;
+				const bly = b.leftSE.point.y;
+				const ary = a.rightSE.point.y;
+				const bry = b.rightSE.point.y;
+				if (alx < blx) {
+					if (bly < aly && bly < ary) return 1;
+					if (bly > aly && bly > ary) return -1;
+					const aCmpBLeft = a.comparePoint(b.leftSE.point);
+					if (aCmpBLeft < 0) return 1;
+					if (aCmpBLeft > 0) return -1;
+					const bCmpARight = b.comparePoint(a.rightSE.point);
+					if (bCmpARight !== 0) return bCmpARight;
+					return -1;
+				}
+				if (alx > blx) {
+					if (aly < bly && aly < bry) return -1;
+					if (aly > bly && aly > bry) return 1;
+					const bCmpALeft = b.comparePoint(a.leftSE.point);
+					if (bCmpALeft !== 0) return bCmpALeft;
+					const aCmpBRight = a.comparePoint(b.rightSE.point);
+					if (aCmpBRight < 0) return 1;
+					if (aCmpBRight > 0) return -1;
+					return 1;
+				}
+				if (aly < bly) return -1;
+				if (aly > bly) return 1;
+				if (arx < brx) {
+					const bCmpARight = b.comparePoint(a.rightSE.point);
+					if (bCmpARight !== 0) return bCmpARight;
+				}
+				if (arx > brx) {
+					const aCmpBRight = a.comparePoint(b.rightSE.point);
+					if (aCmpBRight < 0) return 1;
+					if (aCmpBRight > 0) return -1;
+				}
+				if (arx !== brx) {
+					const ay = ary - aly;
+					const ax = arx - alx;
+					const by = bry - bly;
+					const bx = brx - blx;
+					if (ay > ax && by < bx) return 1;
+					if (ay < ax && by > bx) return -1;
+				}
+				if (arx > brx) return 1;
+				if (arx < brx) return -1;
+				if (ary < bry) return -1;
+				if (ary > bry) return 1;
+				if (a.id < b.id) return -1;
+				if (a.id > b.id) return 1;
+				return 0;
+			}
+			constructor(leftSE, rightSE, rings, windings) {
+				this.id = ++segmentId;
+				this.leftSE = leftSE;
+				leftSE.segment = this;
+				leftSE.otherSE = rightSE;
+				this.rightSE = rightSE;
+				rightSE.segment = this;
+				rightSE.otherSE = leftSE;
+				this.rings = rings;
+				this.windings = windings;
+			}
+			static fromRing(pt1, pt2, ring) {
+				let leftPt, rightPt, winding;
+				const cmpPts = SweepEvent.comparePoints(pt1, pt2);
+				if (cmpPts < 0) {
+					leftPt = pt1;
+					rightPt = pt2;
+					winding = 1;
+				} else if (cmpPts > 0) {
+					leftPt = pt2;
+					rightPt = pt1;
+					winding = -1;
+				} else throw new Error(`Tried to create degenerate segment at [${pt1.x}, ${pt1.y}]`);
+				const leftSE = new SweepEvent(leftPt, true);
+				const rightSE = new SweepEvent(rightPt, false);
+				return new Segment(leftSE, rightSE, [ring], [winding]);
+			}
+			replaceRightSE(newRightSE) {
+				this.rightSE = newRightSE;
+				this.rightSE.segment = this;
+				this.rightSE.otherSE = this.leftSE;
+				this.leftSE.otherSE = this.rightSE;
+			}
+			bbox() {
+				const y1 = this.leftSE.point.y;
+				const y2 = this.rightSE.point.y;
+				return {
+					ll: {
+						x: this.leftSE.point.x,
+						y: y1 < y2 ? y1 : y2
+					},
+					ur: {
+						x: this.rightSE.point.x,
+						y: y1 > y2 ? y1 : y2
+					}
+				};
+			}
+			vector() {
+				return {
+					x: this.rightSE.point.x - this.leftSE.point.x,
+					y: this.rightSE.point.y - this.leftSE.point.y
+				};
+			}
+			isAnEndpoint(pt) {
+				return pt.x === this.leftSE.point.x && pt.y === this.leftSE.point.y || pt.x === this.rightSE.point.x && pt.y === this.rightSE.point.y;
+			}
+			comparePoint(point) {
+				if (this.isAnEndpoint(point)) return 0;
+				const lPt = this.leftSE.point;
+				const rPt = this.rightSE.point;
+				const v = this.vector();
+				if (lPt.x === rPt.x) {
+					if (point.x === lPt.x) return 0;
+					return point.x < lPt.x ? 1 : -1;
+				}
+				const yDist = (point.y - lPt.y) / v.y;
+				const xFromYDist = lPt.x + yDist * v.x;
+				if (point.x === xFromYDist) return 0;
+				const xDist = (point.x - lPt.x) / v.x;
+				const yFromXDist = lPt.y + xDist * v.y;
+				if (point.y === yFromXDist) return 0;
+				return point.y < yFromXDist ? -1 : 1;
+			}
+			/**
+			* Given another segment, returns the first non-trivial intersection
+			* between the two segments (in terms of sweep line ordering), if it exists.
+			*
+			* A 'non-trivial' intersection is one that will cause one or both of the
+			* segments to be split(). As such, 'trivial' vs. 'non-trivial' intersection:
+			*
+			*   * endpoint of segA with endpoint of segB --> trivial
+			*   * endpoint of segA with point along segB --> non-trivial
+			*   * endpoint of segB with point along segA --> non-trivial
+			*   * point along segA with point along segB --> non-trivial
+			*
+			* If no non-trivial intersection exists, return null
+			* Else, return null.
+			*/
+			getIntersection(other) {
+				const tBbox = this.bbox();
+				const oBbox = other.bbox();
+				const bboxOverlap = getBboxOverlap(tBbox, oBbox);
+				if (bboxOverlap === null) return null;
+				const tlp = this.leftSE.point;
+				const trp = this.rightSE.point;
+				const olp = other.leftSE.point;
+				const orp = other.rightSE.point;
+				const touchesOtherLSE = isInBbox(tBbox, olp) && this.comparePoint(olp) === 0;
+				const touchesThisLSE = isInBbox(oBbox, tlp) && other.comparePoint(tlp) === 0;
+				const touchesOtherRSE = isInBbox(tBbox, orp) && this.comparePoint(orp) === 0;
+				const touchesThisRSE = isInBbox(oBbox, trp) && other.comparePoint(trp) === 0;
+				if (touchesThisLSE && touchesOtherLSE) {
+					if (touchesThisRSE && !touchesOtherRSE) return trp;
+					if (!touchesThisRSE && touchesOtherRSE) return orp;
+					return null;
+				}
+				if (touchesThisLSE) {
+					if (touchesOtherRSE) {
+						if (tlp.x === orp.x && tlp.y === orp.y) return null;
+					}
+					return tlp;
+				}
+				if (touchesOtherLSE) {
+					if (touchesThisRSE) {
+						if (trp.x === olp.x && trp.y === olp.y) return null;
+					}
+					return olp;
+				}
+				if (touchesThisRSE && touchesOtherRSE) return null;
+				if (touchesThisRSE) return trp;
+				if (touchesOtherRSE) return orp;
+				const pt = intersection$1(tlp, this.vector(), olp, other.vector());
+				if (pt === null) return null;
+				if (!isInBbox(bboxOverlap, pt)) return null;
+				return rounder.round(pt.x, pt.y);
+			}
+			/**
+			* Split the given segment into multiple segments on the given points.
+			*  * Each existing segment will retain its leftSE and a new rightSE will be
+			*    generated for it.
+			*  * A new segment will be generated which will adopt the original segment's
+			*    rightSE, and a new leftSE will be generated for it.
+			*  * If there are more than two points given to split on, new segments
+			*    in the middle will be generated with new leftSE and rightSE's.
+			*  * An array of the newly generated SweepEvents will be returned.
+			*
+			* Warning: input array of points is modified
+			*/
+			split(point) {
+				const newEvents = [];
+				const alreadyLinked = point.events !== void 0;
+				const newLeftSE = new SweepEvent(point, true);
+				const newRightSE = new SweepEvent(point, false);
+				const oldRightSE = this.rightSE;
+				this.replaceRightSE(newRightSE);
+				newEvents.push(newRightSE);
+				newEvents.push(newLeftSE);
+				const newSeg = new Segment(newLeftSE, oldRightSE, this.rings.slice(), this.windings.slice());
+				if (SweepEvent.comparePoints(newSeg.leftSE.point, newSeg.rightSE.point) > 0) newSeg.swapEvents();
+				if (SweepEvent.comparePoints(this.leftSE.point, this.rightSE.point) > 0) this.swapEvents();
+				if (alreadyLinked) {
+					newLeftSE.checkForConsuming();
+					newRightSE.checkForConsuming();
+				}
+				return newEvents;
+			}
+			swapEvents() {
+				const tmpEvt = this.rightSE;
+				this.rightSE = this.leftSE;
+				this.leftSE = tmpEvt;
+				this.leftSE.isLeft = true;
+				this.rightSE.isLeft = false;
+				for (let i = 0, iMax = this.windings.length; i < iMax; i++) this.windings[i] *= -1;
+			}
+			consume(other) {
+				let consumer = this;
+				let consumee = other;
+				while (consumer.consumedBy) consumer = consumer.consumedBy;
+				while (consumee.consumedBy) consumee = consumee.consumedBy;
+				const cmp = Segment.compare(consumer, consumee);
+				if (cmp === 0) return;
+				if (cmp > 0) {
+					const tmp = consumer;
+					consumer = consumee;
+					consumee = tmp;
+				}
+				if (consumer.prev === consumee) {
+					const tmp = consumer;
+					consumer = consumee;
+					consumee = tmp;
+				}
+				for (let i = 0, iMax = consumee.rings.length; i < iMax; i++) {
+					const ring = consumee.rings[i];
+					const winding = consumee.windings[i];
+					const index = consumer.rings.indexOf(ring);
+					if (index === -1) {
+						consumer.rings.push(ring);
+						consumer.windings.push(winding);
+					} else consumer.windings[index] += winding;
+				}
+				consumee.rings = null;
+				consumee.windings = null;
+				consumee.consumedBy = consumer;
+				consumee.leftSE.consumedBy = consumer.leftSE;
+				consumee.rightSE.consumedBy = consumer.rightSE;
+			}
+			prevInResult() {
+				if (this._prevInResult !== void 0) return this._prevInResult;
+				if (!this.prev) this._prevInResult = null;
+				else if (this.prev.isInResult()) this._prevInResult = this.prev;
+				else this._prevInResult = this.prev.prevInResult();
+				return this._prevInResult;
+			}
+			beforeState() {
+				if (this._beforeState !== void 0) return this._beforeState;
+				if (!this.prev) this._beforeState = {
+					rings: [],
+					windings: [],
+					multiPolys: []
+				};
+				else {
+					const seg = this.prev.consumedBy || this.prev;
+					this._beforeState = seg.afterState();
+				}
+				return this._beforeState;
+			}
+			afterState() {
+				if (this._afterState !== void 0) return this._afterState;
+				const beforeState = this.beforeState();
+				this._afterState = {
+					rings: beforeState.rings.slice(0),
+					windings: beforeState.windings.slice(0),
+					multiPolys: []
+				};
+				const ringsAfter = this._afterState.rings;
+				const windingsAfter = this._afterState.windings;
+				const mpsAfter = this._afterState.multiPolys;
+				for (let i = 0, iMax = this.rings.length; i < iMax; i++) {
+					const ring = this.rings[i];
+					const winding = this.windings[i];
+					const index = ringsAfter.indexOf(ring);
+					if (index === -1) {
+						ringsAfter.push(ring);
+						windingsAfter.push(winding);
+					} else windingsAfter[index] += winding;
+				}
+				const polysAfter = [];
+				const polysExclude = [];
+				for (let i = 0, iMax = ringsAfter.length; i < iMax; i++) {
+					if (windingsAfter[i] === 0) continue;
+					const ring = ringsAfter[i];
+					const poly = ring.poly;
+					if (polysExclude.indexOf(poly) !== -1) continue;
+					if (ring.isExterior) polysAfter.push(poly);
+					else {
+						if (polysExclude.indexOf(poly) === -1) polysExclude.push(poly);
+						const index = polysAfter.indexOf(ring.poly);
+						if (index !== -1) polysAfter.splice(index, 1);
+					}
+				}
+				for (let i = 0, iMax = polysAfter.length; i < iMax; i++) {
+					const mp = polysAfter[i].multiPoly;
+					if (mpsAfter.indexOf(mp) === -1) mpsAfter.push(mp);
+				}
+				return this._afterState;
+			}
+			isInResult() {
+				if (this.consumedBy) return false;
+				if (this._isInResult !== void 0) return this._isInResult;
+				const mpsBefore = this.beforeState().multiPolys;
+				const mpsAfter = this.afterState().multiPolys;
+				switch (operation.type) {
+					case "union": {
+						const noBefores = mpsBefore.length === 0;
+						const noAfters = mpsAfter.length === 0;
+						this._isInResult = noBefores !== noAfters;
+						break;
+					}
+					case "intersection": {
+						let least;
+						let most;
+						if (mpsBefore.length < mpsAfter.length) {
+							least = mpsBefore.length;
+							most = mpsAfter.length;
+						} else {
+							least = mpsAfter.length;
+							most = mpsBefore.length;
+						}
+						this._isInResult = most === operation.numMultiPolys && least < most;
+						break;
+					}
+					case "xor": {
+						const diff = Math.abs(mpsBefore.length - mpsAfter.length);
+						this._isInResult = diff % 2 === 1;
+						break;
+					}
+					case "difference": {
+						const isJustSubject = (mps) => mps.length === 1 && mps[0].isSubject;
+						this._isInResult = isJustSubject(mpsBefore) !== isJustSubject(mpsAfter);
+						break;
+					}
+					default: throw new Error(`Unrecognized operation type found ${operation.type}`);
+				}
+				return this._isInResult;
+			}
+		}
+		class RingIn {
+			constructor(geomRing, poly, isExterior) {
+				if (!Array.isArray(geomRing) || geomRing.length === 0) throw new Error("Input geometry is not a valid Polygon or MultiPolygon");
+				this.poly = poly;
+				this.isExterior = isExterior;
+				this.segments = [];
+				if (typeof geomRing[0][0] !== "number" || typeof geomRing[0][1] !== "number") throw new Error("Input geometry is not a valid Polygon or MultiPolygon");
+				const firstPoint = rounder.round(geomRing[0][0], geomRing[0][1]);
+				this.bbox = {
+					ll: {
+						x: firstPoint.x,
+						y: firstPoint.y
+					},
+					ur: {
+						x: firstPoint.x,
+						y: firstPoint.y
+					}
+				};
+				let prevPoint = firstPoint;
+				for (let i = 1, iMax = geomRing.length; i < iMax; i++) {
+					if (typeof geomRing[i][0] !== "number" || typeof geomRing[i][1] !== "number") throw new Error("Input geometry is not a valid Polygon or MultiPolygon");
+					let point = rounder.round(geomRing[i][0], geomRing[i][1]);
+					if (point.x === prevPoint.x && point.y === prevPoint.y) continue;
+					this.segments.push(Segment.fromRing(prevPoint, point, this));
+					if (point.x < this.bbox.ll.x) this.bbox.ll.x = point.x;
+					if (point.y < this.bbox.ll.y) this.bbox.ll.y = point.y;
+					if (point.x > this.bbox.ur.x) this.bbox.ur.x = point.x;
+					if (point.y > this.bbox.ur.y) this.bbox.ur.y = point.y;
+					prevPoint = point;
+				}
+				if (firstPoint.x !== prevPoint.x || firstPoint.y !== prevPoint.y) this.segments.push(Segment.fromRing(prevPoint, firstPoint, this));
+			}
+			getSweepEvents() {
+				const sweepEvents = [];
+				for (let i = 0, iMax = this.segments.length; i < iMax; i++) {
+					const segment = this.segments[i];
+					sweepEvents.push(segment.leftSE);
+					sweepEvents.push(segment.rightSE);
+				}
+				return sweepEvents;
+			}
+		}
+		class PolyIn {
+			constructor(geomPoly, multiPoly) {
+				if (!Array.isArray(geomPoly)) throw new Error("Input geometry is not a valid Polygon or MultiPolygon");
+				this.exteriorRing = new RingIn(geomPoly[0], this, true);
+				this.bbox = {
+					ll: {
+						x: this.exteriorRing.bbox.ll.x,
+						y: this.exteriorRing.bbox.ll.y
+					},
+					ur: {
+						x: this.exteriorRing.bbox.ur.x,
+						y: this.exteriorRing.bbox.ur.y
+					}
+				};
+				this.interiorRings = [];
+				for (let i = 1, iMax = geomPoly.length; i < iMax; i++) {
+					const ring = new RingIn(geomPoly[i], this, false);
+					if (ring.bbox.ll.x < this.bbox.ll.x) this.bbox.ll.x = ring.bbox.ll.x;
+					if (ring.bbox.ll.y < this.bbox.ll.y) this.bbox.ll.y = ring.bbox.ll.y;
+					if (ring.bbox.ur.x > this.bbox.ur.x) this.bbox.ur.x = ring.bbox.ur.x;
+					if (ring.bbox.ur.y > this.bbox.ur.y) this.bbox.ur.y = ring.bbox.ur.y;
+					this.interiorRings.push(ring);
+				}
+				this.multiPoly = multiPoly;
+			}
+			getSweepEvents() {
+				const sweepEvents = this.exteriorRing.getSweepEvents();
+				for (let i = 0, iMax = this.interiorRings.length; i < iMax; i++) {
+					const ringSweepEvents = this.interiorRings[i].getSweepEvents();
+					for (let j = 0, jMax = ringSweepEvents.length; j < jMax; j++) sweepEvents.push(ringSweepEvents[j]);
+				}
+				return sweepEvents;
+			}
+		}
+		class MultiPolyIn {
+			constructor(geom, isSubject) {
+				if (!Array.isArray(geom)) throw new Error("Input geometry is not a valid Polygon or MultiPolygon");
+				try {
+					if (typeof geom[0][0][0] === "number") geom = [geom];
+				} catch (ex) {}
+				this.polys = [];
+				this.bbox = {
+					ll: {
+						x: Number.POSITIVE_INFINITY,
+						y: Number.POSITIVE_INFINITY
+					},
+					ur: {
+						x: Number.NEGATIVE_INFINITY,
+						y: Number.NEGATIVE_INFINITY
+					}
+				};
+				for (let i = 0, iMax = geom.length; i < iMax; i++) {
+					const poly = new PolyIn(geom[i], this);
+					if (poly.bbox.ll.x < this.bbox.ll.x) this.bbox.ll.x = poly.bbox.ll.x;
+					if (poly.bbox.ll.y < this.bbox.ll.y) this.bbox.ll.y = poly.bbox.ll.y;
+					if (poly.bbox.ur.x > this.bbox.ur.x) this.bbox.ur.x = poly.bbox.ur.x;
+					if (poly.bbox.ur.y > this.bbox.ur.y) this.bbox.ur.y = poly.bbox.ur.y;
+					this.polys.push(poly);
+				}
+				this.isSubject = isSubject;
+			}
+			getSweepEvents() {
+				const sweepEvents = [];
+				for (let i = 0, iMax = this.polys.length; i < iMax; i++) {
+					const polySweepEvents = this.polys[i].getSweepEvents();
+					for (let j = 0, jMax = polySweepEvents.length; j < jMax; j++) sweepEvents.push(polySweepEvents[j]);
+				}
+				return sweepEvents;
+			}
+		}
+		class RingOut {
+			static factory(allSegments) {
+				const ringsOut = [];
+				for (let i = 0, iMax = allSegments.length; i < iMax; i++) {
+					const segment = allSegments[i];
+					if (!segment.isInResult() || segment.ringOut) continue;
+					let prevEvent = null;
+					let event = segment.leftSE;
+					let nextEvent = segment.rightSE;
+					const events = [event];
+					const startingPoint = event.point;
+					const intersectionLEs = [];
+					while (true) {
+						prevEvent = event;
+						event = nextEvent;
+						events.push(event);
+						if (event.point === startingPoint) break;
+						while (true) {
+							const availableLEs = event.getAvailableLinkedEvents();
+							if (availableLEs.length === 0) {
+								const firstPt = events[0].point;
+								const lastPt = events[events.length - 1].point;
+								throw new Error(`Unable to complete output ring starting at [${firstPt.x}, ${firstPt.y}]. Last matching segment found ends at [${lastPt.x}, ${lastPt.y}].`);
+							}
+							if (availableLEs.length === 1) {
+								nextEvent = availableLEs[0].otherSE;
+								break;
+							}
+							let indexLE = null;
+							for (let j = 0, jMax = intersectionLEs.length; j < jMax; j++) if (intersectionLEs[j].point === event.point) {
+								indexLE = j;
+								break;
+							}
+							if (indexLE !== null) {
+								const intersectionLE = intersectionLEs.splice(indexLE)[0];
+								const ringEvents = events.splice(intersectionLE.index);
+								ringEvents.unshift(ringEvents[0].otherSE);
+								ringsOut.push(new RingOut(ringEvents.reverse()));
+								continue;
+							}
+							intersectionLEs.push({
+								index: events.length,
+								point: event.point
+							});
+							const comparator = event.getLeftmostComparator(prevEvent);
+							nextEvent = availableLEs.sort(comparator)[0].otherSE;
+							break;
+						}
+					}
+					ringsOut.push(new RingOut(events));
+				}
+				return ringsOut;
+			}
+			constructor(events) {
+				this.events = events;
+				for (let i = 0, iMax = events.length; i < iMax; i++) events[i].segment.ringOut = this;
+				this.poly = null;
+			}
+			getGeom() {
+				let prevPt = this.events[0].point;
+				const points = [prevPt];
+				for (let i = 1, iMax = this.events.length - 1; i < iMax; i++) {
+					const pt = this.events[i].point;
+					const nextPt = this.events[i + 1].point;
+					if (compareVectorAngles(pt, prevPt, nextPt) === 0) continue;
+					points.push(pt);
+					prevPt = pt;
+				}
+				if (points.length === 1) return null;
+				const pt = points[0];
+				const nextPt = points[1];
+				if (compareVectorAngles(pt, prevPt, nextPt) === 0) points.shift();
+				points.push(points[0]);
+				const step = this.isExteriorRing() ? 1 : -1;
+				const iStart = this.isExteriorRing() ? 0 : points.length - 1;
+				const iEnd = this.isExteriorRing() ? points.length : -1;
+				const orderedPoints = [];
+				for (let i = iStart; i != iEnd; i += step) orderedPoints.push([points[i].x, points[i].y]);
+				return orderedPoints;
+			}
+			isExteriorRing() {
+				if (this._isExteriorRing === void 0) {
+					const enclosing = this.enclosingRing();
+					this._isExteriorRing = enclosing ? !enclosing.isExteriorRing() : true;
+				}
+				return this._isExteriorRing;
+			}
+			enclosingRing() {
+				if (this._enclosingRing === void 0) this._enclosingRing = this._calcEnclosingRing();
+				return this._enclosingRing;
+			}
+			_calcEnclosingRing() {
+				let leftMostEvt = this.events[0];
+				for (let i = 1, iMax = this.events.length; i < iMax; i++) {
+					const evt = this.events[i];
+					if (SweepEvent.compare(leftMostEvt, evt) > 0) leftMostEvt = evt;
+				}
+				let prevSeg = leftMostEvt.segment.prevInResult();
+				let prevPrevSeg = prevSeg ? prevSeg.prevInResult() : null;
+				while (true) {
+					if (!prevSeg) return null;
+					if (!prevPrevSeg) return prevSeg.ringOut;
+					if (prevPrevSeg.ringOut !== prevSeg.ringOut) {
+						if (prevPrevSeg.ringOut.enclosingRing() !== prevSeg.ringOut) return prevSeg.ringOut;
+						else return prevSeg.ringOut.enclosingRing();
+					}
+					prevSeg = prevPrevSeg.prevInResult();
+					prevPrevSeg = prevSeg ? prevSeg.prevInResult() : null;
+				}
+			}
+		}
+		class PolyOut {
+			constructor(exteriorRing) {
+				this.exteriorRing = exteriorRing;
+				exteriorRing.poly = this;
+				this.interiorRings = [];
+			}
+			addInterior(ring) {
+				this.interiorRings.push(ring);
+				ring.poly = this;
+			}
+			getGeom() {
+				const geom = [this.exteriorRing.getGeom()];
+				if (geom[0] === null) return null;
+				for (let i = 0, iMax = this.interiorRings.length; i < iMax; i++) {
+					const ringGeom = this.interiorRings[i].getGeom();
+					if (ringGeom === null) continue;
+					geom.push(ringGeom);
+				}
+				return geom;
+			}
+		}
+		class MultiPolyOut {
+			constructor(rings) {
+				this.rings = rings;
+				this.polys = this._composePolys(rings);
+			}
+			getGeom() {
+				const geom = [];
+				for (let i = 0, iMax = this.polys.length; i < iMax; i++) {
+					const polyGeom = this.polys[i].getGeom();
+					if (polyGeom === null) continue;
+					geom.push(polyGeom);
+				}
+				return geom;
+			}
+			_composePolys(rings) {
+				const polys = [];
+				for (let i = 0, iMax = rings.length; i < iMax; i++) {
+					const ring = rings[i];
+					if (ring.poly) continue;
+					if (ring.isExteriorRing()) polys.push(new PolyOut(ring));
+					else {
+						const enclosingRing = ring.enclosingRing();
+						if (!enclosingRing.poly) polys.push(new PolyOut(enclosingRing));
+						enclosingRing.poly.addInterior(ring);
+					}
+				}
+				return polys;
+			}
+		}
+		/**
+		* NOTE:  We must be careful not to change any segments while
+		*        they are in the SplayTree. AFAIK, there's no way to tell
+		*        the tree to rebalance itself - thus before splitting
+		*        a segment that's in the tree, we remove it from the tree,
+		*        do the split, then re-insert it. (Even though splitting a
+		*        segment *shouldn't* change its correct position in the
+		*        sweep line tree, the reality is because of rounding errors,
+		*        it sometimes does.)
+		*/
+		class SweepLine {
+			constructor(queue) {
+				let comparator = arguments.length > 1 && arguments[1] !== void 0 ? arguments[1] : Segment.compare;
+				this.queue = queue;
+				this.tree = new Tree(comparator);
+				this.segments = [];
+			}
+			process(event) {
+				const segment = event.segment;
+				const newEvents = [];
+				if (event.consumedBy) {
+					if (event.isLeft) this.queue.remove(event.otherSE);
+					else this.tree.remove(segment);
+					return newEvents;
+				}
+				const node = event.isLeft ? this.tree.add(segment) : this.tree.find(segment);
+				if (!node) throw new Error(`Unable to find segment #${segment.id} [${segment.leftSE.point.x}, ${segment.leftSE.point.y}] -> [${segment.rightSE.point.x}, ${segment.rightSE.point.y}] in SweepLine tree.`);
+				let prevNode = node;
+				let nextNode = node;
+				let prevSeg = void 0;
+				let nextSeg = void 0;
+				while (prevSeg === void 0) {
+					prevNode = this.tree.prev(prevNode);
+					if (prevNode === null) prevSeg = null;
+					else if (prevNode.key.consumedBy === void 0) prevSeg = prevNode.key;
+				}
+				while (nextSeg === void 0) {
+					nextNode = this.tree.next(nextNode);
+					if (nextNode === null) nextSeg = null;
+					else if (nextNode.key.consumedBy === void 0) nextSeg = nextNode.key;
+				}
+				if (event.isLeft) {
+					let prevMySplitter = null;
+					if (prevSeg) {
+						const prevInter = prevSeg.getIntersection(segment);
+						if (prevInter !== null) {
+							if (!segment.isAnEndpoint(prevInter)) prevMySplitter = prevInter;
+							if (!prevSeg.isAnEndpoint(prevInter)) {
+								const newEventsFromSplit = this._splitSafely(prevSeg, prevInter);
+								for (let i = 0, iMax = newEventsFromSplit.length; i < iMax; i++) newEvents.push(newEventsFromSplit[i]);
+							}
+						}
+					}
+					let nextMySplitter = null;
+					if (nextSeg) {
+						const nextInter = nextSeg.getIntersection(segment);
+						if (nextInter !== null) {
+							if (!segment.isAnEndpoint(nextInter)) nextMySplitter = nextInter;
+							if (!nextSeg.isAnEndpoint(nextInter)) {
+								const newEventsFromSplit = this._splitSafely(nextSeg, nextInter);
+								for (let i = 0, iMax = newEventsFromSplit.length; i < iMax; i++) newEvents.push(newEventsFromSplit[i]);
+							}
+						}
+					}
+					if (prevMySplitter !== null || nextMySplitter !== null) {
+						let mySplitter = null;
+						if (prevMySplitter === null) mySplitter = nextMySplitter;
+						else if (nextMySplitter === null) mySplitter = prevMySplitter;
+						else mySplitter = SweepEvent.comparePoints(prevMySplitter, nextMySplitter) <= 0 ? prevMySplitter : nextMySplitter;
+						this.queue.remove(segment.rightSE);
+						newEvents.push(segment.rightSE);
+						const newEventsFromSplit = segment.split(mySplitter);
+						for (let i = 0, iMax = newEventsFromSplit.length; i < iMax; i++) newEvents.push(newEventsFromSplit[i]);
+					}
+					if (newEvents.length > 0) {
+						this.tree.remove(segment);
+						newEvents.push(event);
+					} else {
+						this.segments.push(segment);
+						segment.prev = prevSeg;
+					}
+				} else {
+					if (prevSeg && nextSeg) {
+						const inter = prevSeg.getIntersection(nextSeg);
+						if (inter !== null) {
+							if (!prevSeg.isAnEndpoint(inter)) {
+								const newEventsFromSplit = this._splitSafely(prevSeg, inter);
+								for (let i = 0, iMax = newEventsFromSplit.length; i < iMax; i++) newEvents.push(newEventsFromSplit[i]);
+							}
+							if (!nextSeg.isAnEndpoint(inter)) {
+								const newEventsFromSplit = this._splitSafely(nextSeg, inter);
+								for (let i = 0, iMax = newEventsFromSplit.length; i < iMax; i++) newEvents.push(newEventsFromSplit[i]);
+							}
+						}
+					}
+					this.tree.remove(segment);
+				}
+				return newEvents;
+			}
+			_splitSafely(seg, pt) {
+				this.tree.remove(seg);
+				const rightSE = seg.rightSE;
+				this.queue.remove(rightSE);
+				const newEvents = seg.split(pt);
+				newEvents.push(rightSE);
+				if (seg.consumedBy === void 0) this.tree.add(seg);
+				return newEvents;
+			}
+		}
+		const POLYGON_CLIPPING_MAX_QUEUE_SIZE = typeof process !== "undefined" && process.env.POLYGON_CLIPPING_MAX_QUEUE_SIZE || 1e6;
+		const POLYGON_CLIPPING_MAX_SWEEPLINE_SEGMENTS = typeof process !== "undefined" && process.env.POLYGON_CLIPPING_MAX_SWEEPLINE_SEGMENTS || 1e6;
+		class Operation {
+			run(type, geom, moreGeoms) {
+				operation.type = type;
+				rounder.reset();
+				const multipolys = [new MultiPolyIn(geom, true)];
+				for (let i = 0, iMax = moreGeoms.length; i < iMax; i++) multipolys.push(new MultiPolyIn(moreGeoms[i], false));
+				operation.numMultiPolys = multipolys.length;
+				if (operation.type === "difference") {
+					const subject = multipolys[0];
+					let i = 1;
+					while (i < multipolys.length) if (getBboxOverlap(multipolys[i].bbox, subject.bbox) !== null) i++;
+					else multipolys.splice(i, 1);
+				}
+				if (operation.type === "intersection") for (let i = 0, iMax = multipolys.length; i < iMax; i++) {
+					const mpA = multipolys[i];
+					for (let j = i + 1, jMax = multipolys.length; j < jMax; j++) if (getBboxOverlap(mpA.bbox, multipolys[j].bbox) === null) return [];
+				}
+				const queue = new Tree(SweepEvent.compare);
+				for (let i = 0, iMax = multipolys.length; i < iMax; i++) {
+					const sweepEvents = multipolys[i].getSweepEvents();
+					for (let j = 0, jMax = sweepEvents.length; j < jMax; j++) {
+						queue.insert(sweepEvents[j]);
+						if (queue.size > POLYGON_CLIPPING_MAX_QUEUE_SIZE) throw new Error("Infinite loop when putting segment endpoints in a priority queue (queue size too big).");
+					}
+				}
+				const sweepLine = new SweepLine(queue);
+				let prevQueueSize = queue.size;
+				let node = queue.pop();
+				while (node) {
+					const evt = node.key;
+					if (queue.size === prevQueueSize) {
+						const seg = evt.segment;
+						throw new Error(`Unable to pop() ${evt.isLeft ? "left" : "right"} SweepEvent [${evt.point.x}, ${evt.point.y}] from segment #${seg.id} [${seg.leftSE.point.x}, ${seg.leftSE.point.y}] -> [${seg.rightSE.point.x}, ${seg.rightSE.point.y}] from queue.`);
+					}
+					if (queue.size > POLYGON_CLIPPING_MAX_QUEUE_SIZE) throw new Error("Infinite loop when passing sweep line over endpoints (queue size too big).");
+					if (sweepLine.segments.length > POLYGON_CLIPPING_MAX_SWEEPLINE_SEGMENTS) throw new Error("Infinite loop when passing sweep line over endpoints (too many sweep line segments).");
+					const newEvents = sweepLine.process(evt);
+					for (let i = 0, iMax = newEvents.length; i < iMax; i++) {
+						const evt = newEvents[i];
+						if (evt.consumedBy === void 0) queue.insert(evt);
+					}
+					prevQueueSize = queue.size;
+					node = queue.pop();
+				}
+				rounder.reset();
+				const ringsOut = RingOut.factory(sweepLine.segments);
+				return new MultiPolyOut(ringsOut).getGeom();
+			}
+		}
+		const operation = new Operation();
+		const union = function(geom) {
+			for (var _len = arguments.length, moreGeoms = new Array(_len > 1 ? _len - 1 : 0), _key = 1; _key < _len; _key++) moreGeoms[_key - 1] = arguments[_key];
+			return operation.run("union", geom, moreGeoms);
+		};
+		const intersection = function(geom) {
+			for (var _len2 = arguments.length, moreGeoms = new Array(_len2 > 1 ? _len2 - 1 : 0), _key2 = 1; _key2 < _len2; _key2++) moreGeoms[_key2 - 1] = arguments[_key2];
+			return operation.run("intersection", geom, moreGeoms);
+		};
+		const xor = function(geom) {
+			for (var _len3 = arguments.length, moreGeoms = new Array(_len3 > 1 ? _len3 - 1 : 0), _key3 = 1; _key3 < _len3; _key3++) moreGeoms[_key3 - 1] = arguments[_key3];
+			return operation.run("xor", geom, moreGeoms);
+		};
+		const difference = function(subjectGeom) {
+			for (var _len4 = arguments.length, clippingGeoms = new Array(_len4 > 1 ? _len4 - 1 : 0), _key4 = 1; _key4 < _len4; _key4++) clippingGeoms[_key4 - 1] = arguments[_key4];
+			return operation.run("difference", subjectGeom, clippingGeoms);
+		};
+		return {
+			union,
+			intersection,
+			xor,
+			difference
+		};
+	}));
+})))(), 1);
+/**
+* Drawing on the map with a brush or a line, as commands on the document: painting land and cutting it back to sea, and
+* adding a road, a river or a border. Painting and erasing merge and cut polygons with `polygon-clipping`, the library the
+* reference tool uses for the same job.
+*/
+var round$1 = (n) => Math.round(n * 10) / 10;
+/** A circle of `n` corners. */
+function circle(c, r, n = 20) {
+	const ring = [];
+	for (let i = 0; i < n; i++) {
+		const a = i / n * Math.PI * 2;
+		ring.push([c[0] + Math.cos(a) * r, c[1] + Math.sin(a) * r]);
+	}
+	return ring;
+}
+/** The area a brush of `radius` covers along a stroke: a circle at every point and a strip between each pair. */
+function worldMapStrokeShape(stroke, radius) {
+	const parts = [];
+	stroke.forEach((p, i) => {
+		parts.push([circle(p, radius)]);
+		const q = stroke[i - 1];
+		if (!q) return;
+		const length = Math.hypot(p[0] - q[0], p[1] - q[1]);
+		if (!length) return;
+		const nx = -(p[1] - q[1]) / length * radius;
+		const ny = (p[0] - q[0]) / length * radius;
+		parts.push([[
+			[q[0] + nx, q[1] + ny],
+			[p[0] + nx, p[1] + ny],
+			[p[0] - nx, p[1] - ny],
+			[q[0] - nx, q[1] - ny]
+		]]);
+	});
+	const [first, ...rest] = parts;
+	return first ? import_polygon_clipping_umd.default.union(first, ...rest) : [];
+}
+var landShape = (land) => [land.points, ...land.holes ?? []];
+var boundsOf = (shape) => {
+	let [x1, y1, x2, y2] = [
+		Infinity,
+		Infinity,
+		-Infinity,
+		-Infinity
+	];
+	for (const polygon of shape) for (const [x, y] of polygon[0] ?? []) {
+		x1 = Math.min(x1, x);
+		y1 = Math.min(y1, y);
+		x2 = Math.max(x2, x);
+		y2 = Math.max(y2, y);
+	}
+	return [
+		x1,
+		y1,
+		x2,
+		y2
+	];
+};
+var near = (a, b) => a[0] <= b[2] && a[2] >= b[0] && a[1] <= b[3] && a[3] >= b[1];
+/** A ring without its closing point, rounded. */
+var open = (ring) => {
+	const last = ring.at(-1);
+	const first = ring[0];
+	return (last && first && last[0] === first[0] && last[1] === first[1] ? ring.slice(0, -1) : ring).map(([x, y]) => [round$1(x), round$1(y)]);
+};
+var nextId = (rows) => rows.reduce((m, r) => Math.max(m, r.id), 0) + 1;
+/** The land polygons a result is made of, the first keeping `keep`'s id and look and the rest new lands with its ground. */
+function landsFrom(result, keep, firstNewId) {
+	const { id, name, color, biome, alpha } = keep;
+	return result.flatMap((polygon, i) => {
+		const [outer, ...holes] = polygon.map(open);
+		if (!outer || outer.length < 3) return [];
+		return [{
+			id: i === 0 ? id : firstNewId + i - 1,
+			...i === 0 && name ? { name } : {},
+			...color ? { color } : {},
+			...biome ? { biome } : {},
+			...alpha !== void 0 ? { alpha } : {},
+			points: outer,
+			...holes.some((h) => h.length >= 3) ? { holes: holes.filter((h) => h.length >= 3) } : {}
+		}];
+	});
+}
+/** Points stamps and paths at another piece of land, for land that was merged into it. */
+function reparent(doc, from, to) {
+	if (!from.size) return doc;
+	return {
+		...doc,
+		stamps: doc.stamps.map((g) => g.rows.some((r) => from.has(r[6])) ? {
+			...g,
+			rows: g.rows.map((r) => from.has(r[6]) ? [
+				...r.slice(0, 6),
+				to,
+				...r.slice(7)
+			] : r)
+		} : g),
+		paths: doc.paths.map((p) => p.parent !== void 0 && from.has(p.parent) ? {
+			...p,
+			parent: to
+		} : p)
+	};
+}
+/**
+* Paints land along the stroke: the brush's area is added to the land it touches (which joins into one piece, keeping the
+* first one's name and ground) or, over open sea, becomes a new piece of land. Kept inside the map. A stroke the library
+* cannot work on (a rare self-crossing it gives up on) changes nothing.
+*/
+function paintWorldMapLand(doc, stroke, radius) {
+	try {
+		return paintShape(doc, worldMapStrokeShape(stroke, radius));
+	} catch {
+		return doc;
+	}
+}
+/** Adds the drawn outline (three or more corners, the last joined to the first) to the land, as a brush stroke would. */
+function paintWorldMapPolygon(doc, corners) {
+	const ring = polygonRing(corners);
+	if (!ring) return doc;
+	try {
+		return paintShape(doc, [[ring]]);
+	} catch {
+		return doc;
+	}
+}
+/** Cuts the drawn outline out of the land, as an erasing stroke would. */
+function eraseWorldMapPolygon(doc, corners) {
+	const ring = polygonRing(corners);
+	if (!ring) return doc;
+	try {
+		return eraseShape(doc, [[ring]]);
+	} catch {
+		return doc;
+	}
+}
+/** A closed ring of the corners, or null when there are fewer than three apart. */
+function polygonRing(corners) {
+	const kept = corners.filter((p, i, all) => i === 0 || Math.hypot(p[0] - all[i - 1][0], p[1] - all[i - 1][1]) > 1e-6);
+	if (kept.length > 1) {
+		const [a, b] = [kept[0], kept.at(-1)];
+		if (Math.hypot(a[0] - b[0], a[1] - b[1]) <= 1e-6) kept.pop();
+	}
+	if (kept.length < 3) return null;
+	return [...kept.map(([x, y]) => [x, y]), [kept[0][0], kept[0][1]]];
+}
+function paintShape(doc, area) {
+	{
+		const bounds = [[
+			[0, 0],
+			[doc.size.w, 0],
+			[doc.size.w, doc.size.h],
+			[0, doc.size.h]
+		]];
+		const shape = import_polygon_clipping_umd.default.intersection(area, bounds);
+		if (!shape.length) return doc;
+		const box = boundsOf(shape);
+		const touched = doc.land.filter((l) => near(box, boundsOf([landShape(l)])) && import_polygon_clipping_umd.default.intersection(landShape(l), shape).length > 0);
+		const ids = new Set(touched.map((l) => l.id));
+		const id = nextId(doc.land);
+		const keep = touched[0] ?? {
+			id,
+			points: []
+		};
+		const made = landsFrom(import_polygon_clipping_umd.default.union(shape, ...touched.map(landShape)), keep, touched.length ? id : id + 1);
+		if (!made.length) return doc;
+		const land = [...doc.land.filter((l) => !ids.has(l.id)), ...made];
+		const moved = new Set([...ids].filter((other) => other !== keep.id));
+		return reparent({
+			...doc,
+			land
+		}, moved, keep.id);
+	}
+}
+/**
+* Cuts the brush's area out of the land it touches: land is split where the cut crosses it, gets holes for lakes and bays,
+* and is removed where nothing is left (what stood on it is let go, as when land is deleted).
+*/
+function eraseWorldMapLand(doc, stroke, radius) {
+	try {
+		return eraseShape(doc, worldMapStrokeShape(stroke, radius));
+	} catch {
+		return doc;
+	}
+}
+function eraseShape(doc, shape) {
+	{
+		if (!shape.length) return doc;
+		const box = boundsOf(shape);
+		let next = nextId(doc.land);
+		const gone = [];
+		let changed = false;
+		const land = doc.land.flatMap((l) => {
+			if (!near(box, boundsOf([landShape(l)]))) return [l];
+			if (!import_polygon_clipping_umd.default.intersection(landShape(l), shape).length) return [l];
+			changed = true;
+			const rest = landsFrom(import_polygon_clipping_umd.default.difference(landShape(l), shape), l, next);
+			next += rest.length;
+			if (!rest.length) {
+				gone.push(worldMapLayerKey("land", l.id));
+				return [l];
+			}
+			return rest;
+		});
+		if (!changed) return doc;
+		const cut = {
+			...doc,
+			land
+		};
+		return gone.length ? removeWorldMapObjects(cut, gone) : cut;
+	}
+}
+/** What `addWorldMapPath` can draw (the road types of `worldMapRoads`). */
+var WORLD_MAP_LINE_KINDS = WORLD_MAP_LINE_TYPES;
+/**
+* Adds a road, a river or a border through the clicked points; returns the new document and the path's key. The points are
+* kept as given (the renderer smooths them as the line's type says); a width is stored only when one is given, else the
+* line follows its type's.
+*/
+function addWorldMapPath(doc, kind, clicked, width) {
+	if (clicked.length < 2) return null;
+	const path = {
+		id: nextId(doc.paths),
+		kind,
+		...width !== void 0 ? { width: round$1(width) } : {},
+		points: clicked.map(([x, y]) => [round$1(x), round$1(y)])
+	};
+	return {
+		doc: {
+			...doc,
+			paths: [...doc.paths, path]
+		},
+		key: worldMapLayerKey("paths", path.id)
+	};
+}
+/**
+* A piece of land's outline is ring 0 and its holes (lakes, bays) are rings 1 and up. These three commands move, add and
+* take away one point of a ring: what dragging a point on the stage, clicking an edge, and Alt-clicking a point do.
+*/
+function editRing(doc, id, ring, edit) {
+	const at = doc.land.findIndex((l) => l.id === id);
+	const land = doc.land[at];
+	if (!land) return doc;
+	const points = ring === 0 ? land.points : land.holes?.[ring - 1];
+	if (!points) return doc;
+	const next = edit(points.slice());
+	if (!next) return doc;
+	const lands = doc.land.slice();
+	if (ring === 0) lands[at] = {
+		...land,
+		points: next
+	};
+	else lands[at] = {
+		...land,
+		holes: land.holes.map((h, i) => i === ring - 1 ? next : h)
+	};
+	return {
+		...doc,
+		land: lands
+	};
+}
+var insideMap = (doc, p) => [round$1(Math.min(doc.size.w, Math.max(0, p[0]))), round$1(Math.min(doc.size.h, Math.max(0, p[1])))];
+/** Moves one point of a ring, keeping it inside the map. */
+function moveWorldMapLandPoint(doc, id, ring, index, to) {
+	return editRing(doc, id, ring, (points) => {
+		if (index < 0 || index >= points.length) return null;
+		points[index] = insideMap(doc, to);
+		return points;
+	});
+}
+/** Adds a point so that it becomes point `index` of the ring (the ones from there on move up one). */
+function insertWorldMapLandPoint(doc, id, ring, index, at) {
+	return editRing(doc, id, ring, (points) => {
+		if (index < 0 || index > points.length) return null;
+		points.splice(index, 0, insideMap(doc, at));
+		return points;
+	});
+}
+/** Takes a point away; a ring keeps at least three (a hole with fewer is dropped, an outline is left alone). */
+function removeWorldMapLandPoint(doc, id, ring, index) {
+	const at = doc.land.findIndex((l) => l.id === id);
+	const land = doc.land[at];
+	const points = land && (ring === 0 ? land.points : land.holes?.[ring - 1]);
+	if (!land || !points || index < 0 || index >= points.length) return doc;
+	if (points.length > 3) return editRing(doc, id, ring, (p) => {
+		p.splice(index, 1);
+		return p;
+	});
+	if (ring === 0) return doc;
+	const holes = land.holes.filter((_, i) => i !== ring - 1);
+	const lands = doc.land.slice();
+	const { holes: _drop, ...rest } = land;
+	lands[at] = holes.length ? {
+		...rest,
+		holes
+	} : rest;
+	return {
+		...doc,
+		land: lands
+	};
+}
+/** Moves, adds and takes away one point of a road, river or border, as the commands for land points do. */
+function editPath(doc, id, edit) {
+	const at = doc.paths.findIndex((p) => p.id === id);
+	const path = doc.paths[at];
+	if (!path) return doc;
+	const next = edit(path.points.slice());
+	if (!next) return doc;
+	const paths = doc.paths.slice();
+	paths[at] = {
+		...path,
+		points: next
+	};
+	return {
+		...doc,
+		paths
+	};
+}
+function moveWorldMapPathPoint(doc, id, index, to) {
+	return editPath(doc, id, (points) => {
+		if (index < 0 || index >= points.length) return null;
+		points[index] = insideMap(doc, to);
+		return points;
+	});
+}
+/** Adds a point so that it becomes point `index` of the line. */
+function insertWorldMapPathPoint(doc, id, index, at) {
+	return editPath(doc, id, (points) => {
+		if (index < 0 || index > points.length) return null;
+		points.splice(index, 0, insideMap(doc, at));
+		return points;
+	});
+}
+/** Takes a point away; a line keeps at least two. */
+function removeWorldMapPathPoint(doc, id, index) {
+	return editPath(doc, id, (points) => {
+		if (points.length <= 2 || index < 0 || index >= points.length) return null;
+		points.splice(index, 1);
+		return points;
+	});
+}
+var territoryShape = (t) => t.parts.map((part) => part);
+/** A territory's new area. Parts of fewer than three points are dropped; none left means no territory. */
+function partsFrom(result) {
+	return result.flatMap((polygon) => {
+		const rings = polygon.map(open).filter((r) => r.length >= 3);
+		return rings.length && polygon[0] && open(polygon[0]).length >= 3 ? [rings] : [];
+	});
+}
+/** A land piece as it is visible: its holes and every later (front) land shape are cut out. */
+function worldMapVisibleLand(doc, id) {
+	const at = doc.land.findIndex((land) => land.id === id);
+	if (at < 0) return [];
+	const shape = landShape(doc.land[at]);
+	const above = doc.land.slice(at + 1).map(landShape);
+	return above.length ? import_polygon_clipping_umd.default.difference(shape, ...above) : [shape];
+}
+/** Claim (or erase) the visible land piece under one click, without tracing its coast or internal borders. */
+function fillWorldMapTerritory(doc, place, point, erase = false, keepOthers = true) {
+	const land = worldMapTopLandAt(doc, point);
+	if (!land) return doc;
+	return paintWorldMapTerritory(doc, place, land.points, erase, keepOthers, land.id);
+}
+/**
+* Adds (or, with `erase`, takes away) the area inside an outline of corners to a place's territory. The area added is
+* clipped to the land, and every other territory gives way where it falls, so territories never overlap and never lie on
+* sea. The first outline for a place makes its territory and links it (`placements[place].territory`); a territory with
+* nothing left is removed and unlinked.
+*/
+function paintWorldMapTerritory(doc, place, outline, erase, keepOthers = false, landId) {
+	const ring = polygonRing(outline);
+	if (!ring) return doc;
+	let area = [[ring]];
+	if (landId !== void 0) {
+		let chosen = landId;
+		if (chosen === "auto") {
+			const first = outline.map((point) => worldMapTopLandAt(doc, point)).find((land) => land !== void 0);
+			if (first) chosen = first.id;
+			else {
+				let largest = 0;
+				for (const land of doc.land) {
+					const overlap = areaOf(import_polygon_clipping_umd.default.intersection(area, worldMapVisibleLand(doc, land.id)));
+					if (overlap > largest) {
+						largest = overlap;
+						chosen = land.id;
+					}
+				}
+			}
+		}
+		if (chosen === "auto") return doc;
+		area = import_polygon_clipping_umd.default.intersection(area, worldMapVisibleLand(doc, chosen));
+		if (!area.length) return doc;
+	}
+	const at = doc.territories.findIndex((t) => t.place === place);
+	const target = doc.territories[at];
+	let territories;
+	let made = target;
+	if (erase) {
+		if (!target) return doc;
+		const parts = partsFrom(import_polygon_clipping_umd.default.difference(territoryShape(target), area));
+		if (parts.length === target.parts.length && JSON.stringify(parts) === JSON.stringify(target.parts)) return doc;
+		made = parts.length ? {
+			...target,
+			parts
+		} : void 0;
+		territories = doc.territories.flatMap((t, i) => i === at ? made ? [made] : [] : [t]);
+	} else {
+		if (!doc.land.length) return doc;
+		const [first, ...rest] = doc.land.map(landShape);
+		const ground = import_polygon_clipping_umd.default.union(first, ...rest);
+		let painted = import_polygon_clipping_umd.default.intersection(area, ground);
+		if (keepOthers) {
+			const others = doc.territories.filter((_, i) => i !== at).map(territoryShape);
+			if (others.length) painted = import_polygon_clipping_umd.default.difference(painted, ...others);
+		}
+		if (!painted.length) return doc;
+		const box = boundsOf(painted);
+		const parts = partsFrom(import_polygon_clipping_umd.default.union(target ? territoryShape(target) : [], painted));
+		if (!parts.length) return doc;
+		made = target ? {
+			...target,
+			parts
+		} : {
+			id: nextId(doc.territories),
+			kind: "country",
+			place,
+			parts
+		};
+		territories = doc.territories.flatMap((t, i) => {
+			if (i === at) return [made];
+			if (!near(box, boundsOf(territoryShape(t))) || !import_polygon_clipping_umd.default.intersection(territoryShape(t), painted).length) return [t];
+			const left = partsFrom(import_polygon_clipping_umd.default.difference(territoryShape(t), painted));
+			return left.length ? [{
+				...t,
+				parts: left
+			}] : [];
+		});
+		if (!target) territories = [...territories, made];
+	}
+	const alive = new Set(territories.map((t) => t.id));
+	const placements = { ...doc.placements };
+	for (const [id, placement] of Object.entries(doc.placements)) {
+		const linked = placement.territory;
+		if (linked !== void 0 && !alive.has(linked)) {
+			const { territory: _gone, ...rest } = placement;
+			if (rest.point || rest.line) placements[id] = rest;
+			else delete placements[id];
+		}
+	}
+	if (made && !placements[place]?.territory) placements[place] = {
+		...placements[place],
+		territory: made.id
+	};
+	return {
+		...doc,
+		territories,
+		placements
+	};
+}
+/**
+* Fits every territory to the rules the brush keeps: nothing on sea, nothing laid over another territory (the one made first
+* keeps the ground, as in the reference tool). Territories with nothing left are removed and unlinked. `changed` counts the
+* territories that were cut, so a map that already fits reports 0 and the same document comes back.
+*/
+function repairWorldMapTerritories(doc) {
+	if (!doc.territories.length) return {
+		doc,
+		changed: 0
+	};
+	const [first, ...rest] = doc.land.map(landShape);
+	const ground = first ? import_polygon_clipping_umd.default.union(first, ...rest) : [];
+	let claimed = [];
+	let changed = 0;
+	const territories = [];
+	for (const t of [...doc.territories].sort((a, b) => a.id - b.id)) {
+		const before = territoryShape(t);
+		const onLand = ground.length && before.length ? import_polygon_clipping_umd.default.intersection(before, ground) : [];
+		const after = claimed.length && onLand.length ? import_polygon_clipping_umd.default.difference(onLand, claimed) : onLand;
+		const lost = areaOf(before) - areaOf(after) > Math.max(1e-5, areaOf(before) * 1e-9);
+		if (after.length) claimed = import_polygon_clipping_umd.default.union(claimed, after);
+		if (!lost) {
+			if (after.length || !before.length) territories.push(t);
+			else changed += 1;
+			continue;
+		}
+		changed += 1;
+		const parts = partsFrom(after);
+		if (parts.length) territories.push({
+			...t,
+			parts
+		});
+	}
+	if (!changed) return {
+		doc,
+		changed: 0
+	};
+	const byId = new Map(territories.map((t) => [t.id, t]));
+	const kept = doc.territories.flatMap((t) => {
+		const next = byId.get(t.id);
+		return next ? [next] : [];
+	});
+	const alive = new Set(kept.map((t) => t.id));
+	const placements = { ...doc.placements };
+	for (const [id, placement] of Object.entries(doc.placements)) {
+		const linked = placement.territory;
+		if (linked !== void 0 && !alive.has(linked)) {
+			const { territory: _gone, ...others } = placement;
+			if (others.point || others.line) placements[id] = others;
+			else delete placements[id];
+		}
+	}
+	return {
+		doc: {
+			...doc,
+			territories: kept,
+			placements
+		},
+		changed
+	};
+}
+/** The area of a set of polygons, holes taken away. */
+function areaOf(shape) {
+	const ring = (r) => Math.abs(r.reduce((sum, p, i) => {
+		const q = r[(i + 1) % r.length];
+		return sum + p[0] * q[1] - q[0] * p[1];
+	}, 0)) / 2;
+	return shape.reduce((sum, [outer, ...holes]) => sum + ring(outer) - holes.reduce((n, h) => n + ring(h), 0), 0);
+}
+/** What a territory looks like: a name of its own, country or faction, its color and how strongly it tints the land. `null` lets go. */
+function updateWorldMapTerritory(doc, id, patch) {
+	const at = doc.territories.findIndex((t) => t.id === id);
+	const old = doc.territories[at];
+	if (!old) return doc;
+	const next = { ...old };
+	if (patch.kind) next.kind = patch.kind;
+	for (const key of [
+		"name",
+		"color",
+		"alpha"
+	]) {
+		const value = patch[key];
+		if (value === void 0) continue;
+		if (value === null || value === "") delete next[key];
+		else next[key] = key === "alpha" ? Math.min(1, Math.max(0, Number(value))) : value;
+	}
+	if (JSON.stringify(next) === JSON.stringify(old)) return doc;
+	return {
+		...doc,
+		territories: doc.territories.map((t, i) => i === at ? next : t)
+	};
+}
+//#endregion
+//#region ../schema/src/worldMapChanges.ts
+/**
+* The changes an agent may suggest to a world map (plan 046, Phase 2): pin a library place, name it with a label, and give
+* it a territory. They are data an agent can judge from `read_map`, in map units (x right, y down from the top left) and
+* bearings, and they only ever add: a place that already has a pin, a label or a territory is left as a person made it
+* (a territory's name and color may still be set). Applying is pure; the proposal that carries them is the server's.
+*/
+var Num$1 = z.number().finite();
+var Point = z.tuple([Num$1, Num$1]);
+var Color$1 = z.string().regex(/^#[0-9a-fA-F]{6}$/);
+var WORLD_MAP_CHANGES_MAX = 100;
+var WorldMapChangeSchema = z.discriminatedUnion("op", [
+	z.strictObject({
+		op: z.literal("pin"),
+		place: Id,
+		at: Point.optional(),
+		from: z.strictObject({
+			place: Id,
+			/** Degrees clockwise from north (up): 0 north, 90 east, 180 south, 270 west. */
+			bearing: Num$1,
+			/** In map units. */
+			distance: Num$1.positive()
+		}).optional(),
+		/** Allow a pin that is not on land (a port off the coast, a rock at sea). */
+		sea: z.literal(true).optional()
+	}),
+	z.strictObject({
+		op: z.literal("label"),
+		place: Id,
+		text: z.string().min(1).max(200).optional(),
+		/** The middle of the label; below the pin when left out. */
+		at: Point.optional(),
+		level: z.union([
+			z.literal(1),
+			z.literal(2),
+			z.literal(3),
+			z.literal(4)
+		]).optional(),
+		/** A large, spaced-out label for a region or a sea. */
+		region: z.literal(true).optional()
+	}),
+	z.strictObject({
+		op: z.literal("territory"),
+		place: Id,
+		/** Placed places the area covers (their pins, padded by `padding`). */
+		around: z.array(Id).min(1).max(50).optional(),
+		center: Point.optional(),
+		/** In map units: a circle's radius, or how far past the outermost pins an `around` area reaches. */
+		radius: Num$1.positive().optional(),
+		name: z.string().min(1).max(120).optional(),
+		color: Color$1.optional(),
+		alpha: z.number().min(0).max(1).optional(),
+		kind: z.enum(["country", "faction"]).optional()
+	})
+]);
+/** Reads what an agent sent; the message names the first thing wrong, with its place in the list. */
+function parseWorldMapChanges(raw) {
+	if (!Array.isArray(raw) || raw.length === 0) return {
+		ok: false,
+		message: "changes must be a list with at least one change."
+	};
+	if (raw.length > 100) return {
+		ok: false,
+		message: `At most 100 changes at a time.`
+	};
+	const changes = [];
+	for (const [i, item] of raw.entries()) {
+		const parsed = WorldMapChangeSchema.safeParse(item);
+		if (!parsed.success) {
+			const issue = parsed.error.issues[0];
+			const where = issue?.path.length ? ` (${issue.path.join(".")})` : "";
+			return {
+				ok: false,
+				message: `Change ${i + 1}${where}: ${issue?.message ?? "not valid"}.`
+			};
+		}
+		const c = parsed.data;
+		if (c.op === "pin" && !c.at === !c.from) return {
+			ok: false,
+			message: `Change ${i + 1}: a pin needs exactly one of "at" and "from".`
+		};
+		if (c.op === "territory") {
+			const area = [c.around, c.center].filter(Boolean).length;
+			const look = [
+				c.name,
+				c.color,
+				c.alpha,
+				c.kind
+			].some((v) => v !== void 0);
+			if (area > 1) return {
+				ok: false,
+				message: `Change ${i + 1}: give "around" or "center", not both.`
+			};
+			if (c.center && !c.radius) return {
+				ok: false,
+				message: `Change ${i + 1}: "center" needs a "radius".`
+			};
+			if (!area && !look) return {
+				ok: false,
+				message: `Change ${i + 1}: a territory needs an area or a look.`
+			};
+		}
+		changes.push(c);
+	}
+	return {
+		ok: true,
+		changes
+	};
+}
+var round = (n) => Math.round(n);
+function convexHull(points) {
+	const sorted = [...points].sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+	if (sorted.length < 3) return sorted;
+	const cross = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
+	const build = (list) => {
+		const out = [];
+		for (const p of list) {
+			while (out.length >= 2 && cross(out[out.length - 2], out[out.length - 1], p) <= 0) out.pop();
+			out.push(p);
+		}
+		out.pop();
+		return out;
+	};
+	return [...build(sorted), ...build([...sorted].reverse())];
+}
+/** A polygon that is `radius` around every point: the hull of a small circle at each one. */
+function paddedOutline(points, radius) {
+	return convexHull(points.flatMap(([x, y]) => Array.from({ length: 16 }, (_, i) => {
+		const a = i / 16 * Math.PI * 2;
+		return [x + Math.cos(a) * radius, y + Math.sin(a) * radius];
+	}))).map(([x, y]) => [round(x), round(y)]);
+}
+/**
+* Applies the changes in order to a map. A change that cannot be made (an unknown place, a spot at sea, a place that already
+* has one) is left out and says why; the rest still apply. `language` is the map's own language, for a label's text.
+*/
+function applyWorldMapChanges(start, changes, lookup, language = "en") {
+	let doc = start;
+	const results = [];
+	const reach = Math.hypot(doc.size.w, doc.size.h) * .015;
+	const nameOf = (id) => {
+		const names = lookup(id)?.names;
+		return names ? names[language] ?? Object.values(names)[0] ?? id : id;
+	};
+	const put = (index, applied, text) => {
+		results.push({
+			index,
+			applied,
+			text
+		});
+	};
+	changes.forEach((change, i) => {
+		const index = i + 1;
+		const place = change.place;
+		if (!lookup(place)) {
+			put(index, false, `"${place}" is not a library place. See list_places.`);
+			return;
+		}
+		const label = nameOf(place);
+		const placement = doc.placements[place];
+		if (change.op === "pin") {
+			if (placement?.point) {
+				put(index, false, `${label} is already on the map at ${placement.point.map(round).join(", ")}.`);
+				return;
+			}
+			let point;
+			if (change.at) point = change.at;
+			else {
+				const base = doc.placements[change.from.place]?.point;
+				if (!base) {
+					put(index, false, `${nameOf(change.from.place)} is not on the map yet, so ${label} cannot be placed from it.`);
+					return;
+				}
+				const turn = change.from.bearing * Math.PI / 180;
+				point = [base[0] + Math.sin(turn) * change.from.distance, base[1] - Math.cos(turn) * change.from.distance];
+			}
+			point = [round(point[0]), round(point[1])];
+			if (point[0] < 0 || point[1] < 0 || point[0] > doc.size.w || point[1] > doc.size.h) {
+				put(index, false, `${point.join(", ")} is outside the map (${doc.size.w} x ${doc.size.h}).`);
+				return;
+			}
+			if (!change.sea && doc.land.length && !worldMapLandNear(doc, point, reach)) {
+				put(index, false, `${point.join(", ")} is at sea. Move ${label} onto land, or set "sea" for a place off the coast.`);
+				return;
+			}
+			doc = {
+				...doc,
+				placements: {
+					...doc.placements,
+					[place]: {
+						...placement,
+						point
+					}
+				}
+			};
+			put(index, true, `Put ${label} on the map at ${point.join(", ")}.`);
+			return;
+		}
+		if (change.op === "label") {
+			if (doc.labels.some((l) => l.place === place)) {
+				put(index, false, `${label} already has a label on this map.`);
+				return;
+			}
+			const point = change.at ?? placement?.point;
+			if (!point) {
+				put(index, false, `${label} is not on the map yet. Pin it first, or give "at".`);
+				return;
+			}
+			const names = lookup(place).names;
+			const text = change.text ?? nameOf(place);
+			const font = Math.max(12, round(doc.size.w / 70));
+			const center = change.at ? point : [point[0], point[1] + font * 1.2];
+			const added = addWorldMapLabel(doc, center, text, font);
+			const id = Number(added.key.split(":")[1]);
+			const other = Object.fromEntries(Object.entries(names).filter(([lang]) => lang !== language));
+			doc = {
+				...added.doc,
+				labels: added.doc.labels.map((l) => l.id === id ? {
+					...l,
+					place,
+					...change.level ? { level: change.level } : {},
+					...change.region ? { region: true } : {},
+					...!change.text && Object.keys(other).length ? { names: other } : {}
+				} : l)
+			};
+			put(index, true, `Labeled ${label} "${text}".`);
+			return;
+		}
+		const said = [];
+		let changed = false;
+		const have = doc.territories.find((t) => t.place === place);
+		if (change.around || change.center) {
+			if (have) said.push(`its area is left as it is (${label} already has a territory)`);
+			else if (!doc.land.length) {
+				put(index, false, "The map has no land yet, so a territory has nothing to cover.");
+				return;
+			} else {
+				const radius = change.radius ?? Math.min(doc.size.w, doc.size.h) * .06;
+				let spots;
+				if (change.center) spots = [change.center];
+				else {
+					const missing = change.around.filter((id) => !doc.placements[id]?.point);
+					if (missing.length) {
+						put(index, false, `${missing.map(nameOf).join(", ")} not on the map yet, so there is nothing to put the territory around.`);
+						return;
+					}
+					spots = change.around.map((id) => doc.placements[id].point);
+				}
+				const outline = paddedOutline(spots, radius);
+				const painted = paintWorldMapTerritory(doc, place, outline, false, true);
+				if (painted === doc) {
+					put(index, false, `The area is not on land, or other territories already hold it.`);
+					return;
+				}
+				doc = painted;
+				changed = true;
+				said.push(change.center ? `a circle of radius ${round(radius)}` : `around ${change.around.map(nameOf).join(", ")}`);
+			}
+		}
+		const made = doc.territories.find((t) => t.place === place);
+		const look = {
+			...change.name !== void 0 ? { name: change.name } : {},
+			...change.color !== void 0 ? { color: change.color } : {},
+			...change.alpha !== void 0 ? { alpha: change.alpha } : {},
+			...change.kind !== void 0 ? { kind: change.kind } : {}
+		};
+		if (Object.keys(look).length) {
+			if (!made) {
+				put(index, false, `${label} has no territory to style. Give "around" or "center" to make one.`);
+				return;
+			}
+			const styled = updateWorldMapTerritory(doc, made.id, look);
+			if (styled !== doc) changed = true;
+			if (styled !== doc) said.push(`look: ${Object.entries(look).map(([k, v]) => `${k} ${v}`).join(", ")}`);
+			doc = styled;
+		}
+		if (!changed) put(index, false, said.length ? `${said.join("; ")}.` : `${label}'s territory already looks like that.`);
+		else put(index, true, `Territory for ${label}: ${said.join("; ")}.`);
+	});
+	return {
+		doc,
+		results
+	};
+}
+//#endregion
+//#region ../schema/src/worldMapRoute.ts
+/**
+* Routing for the line tool (plan 043): a road, trail, highway or railway finds its own way between two points over a cost map
+* made from the map itself. Water and lakes cannot be crossed; mountains, hills, forests and rivers cost more (a railway
+* minds them most, a trail least), so a route goes around a range when it can and takes the cheapest crossing when it must.
+* Existing lines of the same family are cheap to follow, so new ones join them. Pure: no browser.
+*/
+var WORLD_MAP_ROUTE_KINDS = [
+	"trail",
+	"road",
+	"highway",
+	"railway"
+];
+var isWorldMapRouteKind = (kind) => WORLD_MAP_ROUTE_KINDS.includes(kind);
+/** How many times dearer than open ground each kind of terrain is, by kind of line. */
+var PROFILE = {
+	trail: {
+		mountain: 9,
+		hill: 1.6,
+		forest: 1.2,
+		river: 3
+	},
+	road: {
+		mountain: 16,
+		hill: 2.5,
+		forest: 1.6,
+		river: 4
+	},
+	highway: {
+		mountain: 22,
+		hill: 3.5,
+		forest: 1.8,
+		river: 5
+	},
+	railway: {
+		mountain: 40,
+		hill: 6,
+		forest: 2,
+		river: 6
+	}
+};
+/** Which stamp kinds are which terrain. */
+var TERRAIN = {
+	mountain: "mountain",
+	peak: "mountain",
+	volcano: "mountain",
+	hill: "hill",
+	dunes: "hill",
+	forest: "forest",
+	pine: "forest",
+	oak: "forest"
+};
+/** A line of the same family that is already there costs this much of open ground to follow. */
+var OWN_ROAD = .45;
+var CELLS_LONG_SIDE = 320;
+var SNAP_CELLS = 8;
+var cache = /* @__PURE__ */ new WeakMap();
+/** Fills the cells inside the rings (even-odd over all of them), calling `fill` for each cell index. */
+function fillRings(grid, rings, fill) {
+	const { cell, cols, rows } = grid;
+	let minY = Infinity;
+	let maxY = -Infinity;
+	for (const ring of rings) for (const [, y] of ring) {
+		if (y < minY) minY = y;
+		if (y > maxY) maxY = y;
+	}
+	const r0 = Math.max(0, Math.floor(minY / cell - .5));
+	const r1 = Math.min(rows - 1, Math.ceil(maxY / cell - .5));
+	for (let r = r0; r <= r1; r++) {
+		const y = (r + .5) * cell;
+		const xs = [];
+		for (const ring of rings) for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+			const [xi, yi] = ring[i];
+			const [xj, yj] = ring[j];
+			if (yi <= y !== yj <= y) xs.push(xi + (y - yi) / (yj - yi) * (xj - xi));
+		}
+		xs.sort((a, b) => a - b);
+		for (let k = 0; k + 1 < xs.length; k += 2) {
+			const c0 = Math.max(0, Math.ceil(xs[k] / cell - .5));
+			const c1 = Math.min(cols - 1, Math.floor(xs[k + 1] / cell - .5));
+			for (let c = c0; c <= c1; c++) fill(r * cols + c);
+		}
+	}
+}
+/** Calls `visit` for the cells along a segment, a little more than one per cell. */
+function alongSegment(grid, a, b, visit) {
+	const { cell, cols, rows } = grid;
+	const steps = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / (cell * .5)));
+	for (let s = 0; s <= steps; s++) {
+		const c = Math.floor((a[0] + (b[0] - a[0]) * s / steps) / cell);
+		const r = Math.floor((a[1] + (b[1] - a[1]) * s / steps) / cell);
+		if (c >= 0 && c < cols && r >= 0 && r < rows) visit(r * cols + c);
+	}
+}
+function buildGrid(doc, kind) {
+	const cell = Math.max(doc.size.w, doc.size.h) / CELLS_LONG_SIDE;
+	const cols = Math.max(1, Math.ceil(doc.size.w / cell));
+	const rows = Math.max(1, Math.ceil(doc.size.h / cell));
+	const grid = {
+		cell,
+		cols,
+		rows,
+		cost: new Float32Array(cols * rows).fill(Infinity)
+	};
+	const { cost } = grid;
+	for (const land of doc.land) fillRings(grid, [land.points, ...land.holes ?? []], (i) => cost[i] = 1);
+	for (const p of doc.paths) if (p.kind === "lake" && p.points.length >= 3) fillRings(grid, [p.points], (i) => cost[i] = Infinity);
+	const profile = PROFILE[kind];
+	for (const group of doc.stamps) {
+		const terrain = TERRAIN[group.kind];
+		if (!terrain) continue;
+		const factor = profile[terrain];
+		for (const row of group.rows) {
+			const [x, y, w, h] = row;
+			const c0 = Math.max(0, Math.floor((x + w * .15) / cell));
+			const c1 = Math.min(cols - 1, Math.floor((x + w * .85) / cell));
+			const r0 = Math.max(0, Math.floor((y + h * .15) / cell));
+			const r1 = Math.min(rows - 1, Math.floor((y + h * .85) / cell));
+			for (let r = r0; r <= r1; r++) for (let c = c0; c <= c1; c++) {
+				const i = r * cols + c;
+				if (Number.isFinite(cost[i]) && cost[i] < factor) cost[i] = factor;
+			}
+		}
+	}
+	for (const p of doc.paths) {
+		if (p.kind !== "river") continue;
+		for (let i = 0; i + 1 < p.points.length; i++) alongSegment(grid, p.points[i], p.points[i + 1], (k) => {
+			if (Number.isFinite(cost[k]) && cost[k] < profile.river) cost[k] = profile.river;
+		});
+	}
+	const family = (k) => kind === "railway" ? k === "railway" : k === "trail" || k === "road" || k === "highway";
+	const seen = /* @__PURE__ */ new Set();
+	for (const p of doc.paths) {
+		if (!family(p.kind)) continue;
+		for (let i = 0; i + 1 < p.points.length; i++) alongSegment(grid, p.points[i], p.points[i + 1], (k) => {
+			if (seen.has(k) || !Number.isFinite(cost[k])) return;
+			seen.add(k);
+			cost[k] = Math.max(OWN_ROAD, cost[k] * OWN_ROAD);
+		});
+	}
+	return grid;
+}
+function gridOf(doc, kind) {
+	let kinds = cache.get(doc);
+	if (!kinds) cache.set(doc, kinds = /* @__PURE__ */ new Map());
+	let grid = kinds.get(kind);
+	if (!grid) kinds.set(kind, grid = buildGrid(doc, kind));
+	return grid;
+}
+/** The passable cell nearest to a point, within a few cells, or -1. Also tells how far it had to move. */
+function nearestOpen(grid, p) {
+	const { cell, cols, rows, cost } = grid;
+	const c = Math.min(cols - 1, Math.max(0, Math.floor(p[0] / cell)));
+	const r = Math.min(rows - 1, Math.max(0, Math.floor(p[1] / cell)));
+	if (Number.isFinite(cost[r * cols + c])) return {
+		index: r * cols + c,
+		moved: false
+	};
+	let best = -1;
+	let bestD = Infinity;
+	for (let dr = -8; dr <= SNAP_CELLS; dr++) for (let dc = -8; dc <= SNAP_CELLS; dc++) {
+		const rr = r + dr;
+		const cc = c + dc;
+		if (rr < 0 || rr >= rows || cc < 0 || cc >= cols) continue;
+		const i = rr * cols + cc;
+		const d = dr * dr + dc * dc;
+		if (Number.isFinite(cost[i]) && d < bestD) {
+			best = i;
+			bestD = d;
+		}
+	}
+	return {
+		index: best,
+		moved: true
+	};
+}
+/** A binary min-heap of cell indexes by priority. */
+var Heap = class {
+	items = [];
+	keys = [];
+	get size() {
+		return this.items.length;
+	}
+	push(item, key) {
+		let i = this.items.length;
+		this.items.push(item);
+		this.keys.push(key);
+		while (i > 0) {
+			const parent = i - 1 >> 1;
+			if (this.keys[parent] <= key) break;
+			this.items[i] = this.items[parent];
+			this.keys[i] = this.keys[parent];
+			i = parent;
+		}
+		this.items[i] = item;
+		this.keys[i] = key;
+	}
+	pop() {
+		const top = this.items[0];
+		const item = this.items.pop();
+		const key = this.keys.pop();
+		const n = this.items.length;
+		if (n > 0) {
+			let i = 0;
+			for (;;) {
+				let child = 2 * i + 1;
+				if (child >= n) break;
+				if (child + 1 < n && this.keys[child + 1] < this.keys[child]) child++;
+				if (this.keys[child] >= key) break;
+				this.items[i] = this.items[child];
+				this.keys[i] = this.keys[child];
+				i = child;
+			}
+			this.items[i] = item;
+			this.keys[i] = key;
+		}
+		return top;
+	}
+};
+/**
+* The way a road of this kind would take from one point to another: the points to draw through (the ends exactly as given),
+* or `null` when there is none (an end in open sea, or islands apart). Meant for a click or a hover, so it is quick: the cost
+* map is built once for a document and reused.
+*/
+function worldMapRoute(doc, from, to, kind) {
+	const grid = gridOf(doc, kind);
+	const { cell, cols, rows, cost } = grid;
+	const start = nearestOpen(grid, from);
+	const goal = nearestOpen(grid, to);
+	if (start.index < 0 || goal.index < 0) return null;
+	if (start.index === goal.index) return [from, to];
+	const gr = Math.floor(goal.index / cols);
+	const gc = goal.index % cols;
+	const g = new Float32Array(cols * rows).fill(Infinity);
+	const parent = new Int32Array(cols * rows).fill(-1);
+	const done = new Uint8Array(cols * rows);
+	const heap = new Heap();
+	g[start.index] = 0;
+	heap.push(start.index, 0);
+	const heuristic = (c, r) => Math.hypot(c - gc, r - gr) * OWN_ROAD;
+	let found = false;
+	while (heap.size) {
+		const here = heap.pop();
+		if (done[here]) continue;
+		done[here] = 1;
+		if (here === goal.index) {
+			found = true;
+			break;
+		}
+		const r = Math.floor(here / cols);
+		const c = here % cols;
+		for (let dr = -1; dr <= 1; dr++) for (let dc = -1; dc <= 1; dc++) {
+			if (!dr && !dc) continue;
+			const rr = r + dr;
+			const cc = c + dc;
+			if (rr < 0 || rr >= rows || cc < 0 || cc >= cols) continue;
+			const next = rr * cols + cc;
+			if (done[next] || !Number.isFinite(cost[next])) continue;
+			if (dr && dc && (!Number.isFinite(cost[r * cols + cc]) || !Number.isFinite(cost[rr * cols + c]))) continue;
+			const step = (dr && dc ? Math.SQRT2 : 1) * ((cost[here] + cost[next]) / 2);
+			const total = g[here] + step;
+			if (total < g[next]) {
+				g[next] = total;
+				parent[next] = here;
+				heap.push(next, total + heuristic(cc, rr));
+			}
+		}
+	}
+	if (!found) return null;
+	const cells = [];
+	for (let i = goal.index; i >= 0; i = parent[i]) cells.push([(i % cols + .5) * cell, (Math.floor(i / cols) + .5) * cell]);
+	cells.reverse();
+	if (!start.moved) cells[0] = from;
+	if (!goal.moved) cells[cells.length - 1] = to;
+	const way = worldMapSimplifyLine(cells, cell * .7);
+	return way.length >= 2 ? way : [cells[0], cells.at(-1)];
+}
+//#endregion
+//#region ../schema/src/worldMapDraft.ts
+/**
+* A first draft of a world from a plan (plan 046, Phase 3). An agent that has read the author's master document describes
+* the world in intent: where the landmasses lie and how big they are, where the places are, which territories cover which
+* places, which roads and rivers join them, where the mountains and forests are. Every position and size is a **fraction of
+* the map** (0 to 1 across, 0 to 1 down), so the draft keeps the document's relative sizes and distances without any real unit.
+* The studio's own tools make the geometry (outlines, clipped territories, routed roads, scattered stamps), seeded so the same
+* plan always makes the same map. Pure: no browser, no storage.
+*/
+var Num = z.number().finite();
+var Fraction = z.number().min(0).max(1);
+var Spot = z.tuple([Fraction, Fraction]);
+var Color = z.string().regex(/^#[0-9a-fA-F]{6}$/);
+var WORLD_MAP_DRAFT_LIMITS = {
+	lands: 30,
+	places: 300,
+	territories: 60,
+	roads: 100,
+	scenery: 60
+};
+/** The scenery a draft may scatter, each with the width a stamp starts at on a map 7000 wide (as the stamp tool does). */
+var WORLD_MAP_DRAFT_SCENERY = {
+	mountain: 145,
+	peak: 106,
+	hill: 126,
+	forest: 135,
+	pine: 95,
+	oak: 62,
+	dunes: 120
+};
+var WorldMapDraftPlanSchema = z.strictObject({
+	name: z.string().min(1).max(120),
+	/** The map's width and height in map units; 7000 x 4200 when left out. Sizes below are fractions of it. */
+	size: z.tuple([Num.min(1e3).max(2e4), Num.min(1e3).max(2e4)]).optional(),
+	/** Makes the draft different with the same plan; left out, it comes from the name. */
+	seed: z.number().int().min(0).max(2e9).optional(),
+	lands: z.array(z.strictObject({
+		name: z.string().min(1).max(120).optional(),
+		/** Where its middle is, as a fraction of the map. */
+		center: Spot,
+		/** How wide and how high it is, as fractions of the map. */
+		size: z.tuple([Fraction.min(.02), Fraction.min(.02)]),
+		/** `compact` is a smooth blob, `ragged` has bays and headlands. */
+		shape: z.enum(["compact", "ragged"]).optional(),
+		/** Degrees, to turn it. */
+		rotation: Num.optional(),
+		biome: z.string().min(1).max(40).optional()
+	})).min(1).max(WORLD_MAP_DRAFT_LIMITS.lands),
+	places: z.array(z.strictObject({
+		place: Id,
+		at: Spot.optional(),
+		from: z.strictObject({
+			place: Id,
+			bearing: Num,
+			/** A fraction of the map's width. */
+			distance: Num.positive().max(1)
+		}).optional(),
+		/** Leave it without a label. */
+		no_label: z.literal(true).optional()
+	})).max(WORLD_MAP_DRAFT_LIMITS.places).optional(),
+	territories: z.array(z.strictObject({
+		place: Id,
+		around: z.array(Id).min(1).max(50).optional(),
+		center: Spot.optional(),
+		/** A fraction of the map's width. */
+		radius: Num.positive().max(1).optional(),
+		name: z.string().min(1).max(120).optional(),
+		color: Color.optional(),
+		alpha: z.number().min(0).max(1).optional(),
+		kind: z.enum(["country", "faction"]).optional()
+	})).max(WORLD_MAP_DRAFT_LIMITS.territories).optional(),
+	roads: z.array(z.strictObject({
+		kind: z.enum([
+			...WORLD_MAP_ROUTE_KINDS,
+			"river",
+			"border"
+		]),
+		name: z.string().min(1).max(120).optional(),
+		/** Placed places, in order, at least two. */
+		through: z.array(Id).min(2).max(20)
+	})).max(WORLD_MAP_DRAFT_LIMITS.roads).optional(),
+	scenery: z.array(z.strictObject({
+		kind: z.enum(Object.keys(WORLD_MAP_DRAFT_SCENERY)),
+		center: Spot,
+		size: z.tuple([Fraction.min(.01), Fraction.min(.01)]),
+		density: z.enum([
+			"sparse",
+			"normal",
+			"dense"
+		]).optional()
+	})).max(WORLD_MAP_DRAFT_LIMITS.scenery).optional()
+});
+/** Reads what an agent sent; the message names the first thing wrong and where. */
+function parseWorldMapDraft(raw) {
+	const parsed = WorldMapDraftPlanSchema.safeParse(raw);
+	if (!parsed.success) {
+		const issue = parsed.error.issues[0];
+		return {
+			ok: false,
+			message: `The plan${issue?.path.length ? ` (${issue.path.join(".")})` : ""}: ${issue?.message ?? "is not valid"}.`
+		};
+	}
+	const plan = parsed.data;
+	for (const [i, p] of (plan.places ?? []).entries()) if (!p.at === !p.from) return {
+		ok: false,
+		message: `places[${i}]: give exactly one of "at" and "from".`
+	};
+	for (const [i, t] of (plan.territories ?? []).entries()) {
+		if (!t.around === !t.center) return {
+			ok: false,
+			message: `territories[${i}]: give exactly one of "around" and "center".`
+		};
+		if (t.center && !t.radius) return {
+			ok: false,
+			message: `territories[${i}]: "center" needs a "radius".`
+		};
+	}
+	return {
+		ok: true,
+		plan
+	};
+}
+/** A small seeded generator, so one plan always makes one map. */
+function seeded(seed) {
+	let a = seed >>> 0;
+	return () => {
+		a = a + 1831565813 >>> 0;
+		let t = a;
+		t = Math.imul(t ^ t >>> 15, t | 1);
+		t ^= t + Math.imul(t ^ t >>> 7, t | 61);
+		return ((t ^ t >>> 14) >>> 0) / 4294967296;
+	};
+}
+var hash = (text) => {
+	let h = 2166136261;
+	for (let i = 0; i < text.length; i++) h = Math.imul(h ^ text.charCodeAt(i), 16777619);
+	return h >>> 0;
+};
+/** An outline: an ellipse whose radius wanders a little around it, by a few slow waves (more and quicker when ragged). */
+function landOutline(centre, halfW, halfH, turnDeg, ragged, rng) {
+	const waves = Array.from({ length: ragged ? 6 : 3 }, (_, i) => ({
+		freq: i + 2,
+		amp: (ragged ? .16 : .07) / (1 + i * .35),
+		phase: rng() * Math.PI * 2
+	}));
+	const n = 56;
+	const turn = turnDeg * Math.PI / 180;
+	return Array.from({ length: n }, (_, k) => {
+		const a = k / n * Math.PI * 2;
+		const r = 1 + waves.reduce((sum, w) => sum + w.amp * Math.sin(w.freq * a + w.phase), 0);
+		const x = Math.cos(a) * halfW * r;
+		const y = Math.sin(a) * halfH * r;
+		return [Math.round(centre[0] + x * Math.cos(turn) - y * Math.sin(turn)), Math.round(centre[1] + x * Math.sin(turn) + y * Math.cos(turn))];
+	});
+}
+var DENSITY = {
+	sparse: .5,
+	normal: 1,
+	dense: 1.8
+};
+var MAX_STAMPS_PER_AREA = 400;
+var MAX_STAMPS = 3e3;
+/**
+* Builds the map a plan describes. In order: land, scenery, pins, territories, roads, labels. Whatever cannot be made (a
+* territory over sea, a road between islands) is left out with a note, and the rest is built.
+*/
+function buildWorldMapDraft(plan, lookup, language = "en") {
+	const [w, h] = plan.size ?? [7e3, 4200];
+	const rng = seeded(plan.seed ?? hash(plan.name));
+	const notes = [];
+	let doc = emptyWorldMap(w, h);
+	const units = (p) => [Math.round(p[0] * w), Math.round(p[1] * h)];
+	for (const [i, land] of plan.lands.entries()) {
+		const outline = landOutline(units(land.center), land.size[0] * w / 2, land.size[1] * h / 2, land.rotation ?? 0, land.shape === "ragged", rng);
+		const before = doc.land.length;
+		doc = paintWorldMapPolygon(doc, outline);
+		if (doc.land.length === before && !worldMapLandAt(doc, units(land.center))) {
+			notes.push(`lands[${i}] could not be drawn.`);
+			continue;
+		}
+		const at = worldMapLandAt(doc, units(land.center));
+		if (at && (land.name || land.biome)) doc = {
+			...doc,
+			land: doc.land.map((l) => l.id === at.id ? {
+				...l,
+				...land.name && !l.name ? { name: land.name } : {},
+				...land.biome ? { biome: land.biome } : {}
+			} : l)
+		};
+	}
+	if (!doc.land.length) notes.push("The map has no land.");
+	let stamps = 0;
+	for (const [i, area] of (plan.scenery ?? []).entries()) {
+		const width = Math.round(WORLD_MAP_DRAFT_SCENERY[area.kind] * w / 7e3);
+		const gap = width * .85;
+		const [cx, cy] = units(area.center);
+		const rx = area.size[0] * w / 2;
+		const ry = area.size[1] * h / 2;
+		const target = Math.min(MAX_STAMPS_PER_AREA, Math.round(Math.PI * rx * ry / (gap * gap * 1.6) * DENSITY[area.density ?? "normal"]));
+		const placed = [];
+		for (let tries = 0; placed.length < target && tries < target * 12 && stamps < MAX_STAMPS; tries++) {
+			const a = rng() * Math.PI * 2;
+			const r = Math.sqrt(rng());
+			const p = [Math.round(cx + Math.cos(a) * r * rx), Math.round(cy + Math.sin(a) * r * ry)];
+			if (p[0] < 0 || p[1] < 0 || p[0] > w || p[1] > h || !worldMapLandAt(doc, p)) continue;
+			if (placed.some((q) => Math.hypot(q[0] - p[0], q[1] - p[1]) < gap)) continue;
+			placed.push(p);
+			doc = addWorldMapStamp(doc, area.kind, p, width, Math.floor(rng() * 1e5)).doc;
+			stamps++;
+		}
+		if (!placed.length) notes.push(`scenery[${i}] (${area.kind}) is not on land, so nothing was placed.`);
+	}
+	const changes = [];
+	for (const p of plan.places ?? []) if (p.at) changes.push({
+		op: "pin",
+		place: p.place,
+		at: units(p.at)
+	});
+	else changes.push({
+		op: "pin",
+		place: p.place,
+		from: {
+			place: p.from.place,
+			bearing: p.from.bearing,
+			distance: p.from.distance * w
+		}
+	});
+	const pinned = applyWorldMapChanges(doc, changes, lookup, language);
+	doc = pinned.doc;
+	for (const r of pinned.results) if (!r.applied) notes.push(`places[${r.index - 1}]: ${r.text}`);
+	const territories = (plan.territories ?? []).map((t) => ({
+		op: "territory",
+		place: t.place,
+		...t.around ? { around: t.around } : { center: units(t.center) },
+		radius: Math.max(1, Math.round((t.radius ?? .05) * w)),
+		...t.name ? { name: t.name } : {},
+		...t.color ? { color: t.color } : {},
+		...t.alpha !== void 0 ? { alpha: t.alpha } : {},
+		...t.kind ? { kind: t.kind } : {}
+	}));
+	const area = applyWorldMapChanges(doc, territories, lookup, language);
+	doc = area.doc;
+	for (const r of area.results) if (!r.applied) notes.push(`territories[${r.index - 1}]: ${r.text}`);
+	for (const [i, road] of (plan.roads ?? []).entries()) {
+		const spots = road.through.map((id) => doc.placements[id]?.point);
+		const missing = road.through.filter((_, k) => !spots[k]);
+		if (missing.length) {
+			notes.push(`roads[${i}]: ${missing.join(", ")} not on the map, so the road was left out.`);
+			continue;
+		}
+		const points = [];
+		let blocked = false;
+		for (let k = 1; k < spots.length; k++) {
+			const from = spots[k - 1];
+			const to = spots[k];
+			const leg = isWorldMapRouteKind(road.kind) ? worldMapRoute(doc, from, to, road.kind) : [from, to];
+			if (!leg) {
+				blocked = true;
+				break;
+			}
+			points.push(...points.length ? leg.slice(1) : leg);
+		}
+		if (blocked) {
+			notes.push(`roads[${i}]: no way over land between its places, so it was left out.`);
+			continue;
+		}
+		const added = addWorldMapPath(doc, road.kind, points);
+		if (!added) continue;
+		doc = added.doc;
+		if (road.name) {
+			const id = Number(added.key.split(":")[1]);
+			doc = {
+				...doc,
+				paths: doc.paths.map((p) => p.id === id ? {
+					...p,
+					name: road.name
+				} : p)
+			};
+		}
+	}
+	const labels = (plan.places ?? []).filter((p) => !p.no_label && doc.placements[p.place]?.point).map((p) => ({
+		op: "label",
+		place: p.place
+	}));
+	doc = applyWorldMapChanges(doc, labels, lookup, language).doc;
+	return {
+		doc,
+		notes
+	};
+}
+/** One line for what a plan makes, for the person who reviews it. */
+function describeWorldMapDraft(plan) {
+	return {
+		lands: plan.lands.length,
+		places: plan.places?.length ?? 0,
+		territories: plan.territories?.length ?? 0,
+		roads: plan.roads?.length ?? 0,
+		scenery: plan.scenery?.length ?? 0
+	};
+}
+//#endregion
+//#region ../schema/src/altaImport.ts
+/**
+* Reads a file of the reference map maker ("Alta II Map Studio", format `alta-studio-v2`) into a World map document.
+* Pure: no files, no network. Pictures inside the file (data URLs) are handed back in `pictures` for the caller to store as
+* assets; the document keeps their place with an empty `src` and says which picture it is by `index`.
+*
+* What comes across: land (with holes), countries and factions, rivers, roads and lakes, stamps (grouped), text labels and
+* the pictures placed on the map. What is left behind is counted in `skipped` (the brush and paint layers, for one).
+* Names the author wrote on labels come back as `candidates`, to turn into library places; nothing is made here.
+*/
+var BUILT_IN_PICTURES = /* @__PURE__ */ new Set([
+	"sun-moon",
+	"oblivion-cloud",
+	"corner-tl",
+	"corner-tr",
+	"corner-br",
+	"corner-bl"
+]);
+var RawPoint = z.object({
+	x: z.number(),
+	y: z.number()
+});
+var rnd = (n) => Math.round(n * 10) / 10;
+var toPoint = (p) => [rnd(p.x), rnd(p.y)];
+var ring = (points) => {
+	const parsed = z.array(RawPoint).safeParse(points);
+	if (!parsed.success || parsed.data.length < 3) return null;
+	return parsed.data.map(toPoint);
+};
+var HEX = /^#[0-9a-fA-F]{6}$/;
+/** A lettering the reference tool names (`gothic`, `royal`, …) that this editor has too. */
+var isFamily = (value) => WORLD_MAP_LABEL_FAMILIES.includes(value);
+var color = (value) => typeof value === "string" && HEX.test(value) ? value : void 0;
+var text = (value, max) => typeof value === "string" && value.trim() ? value.trim().slice(0, max) : void 0;
+var num = (value, fallback = 0) => typeof value === "number" && Number.isFinite(value) ? value : fallback;
+var int = (value) => typeof value === "number" && Number.isInteger(value) && value >= 0 ? value : void 0;
+/** A territory's polygons in the file: `[outline, ...holes]` per polygon, each ring a list of `[x, y]`. */
+function territoryParts(raw) {
+	const out = [];
+	if (!Array.isArray(raw)) return out;
+	for (const poly of raw) {
+		if (!Array.isArray(poly)) continue;
+		const rings = [];
+		for (const r of poly) {
+			if (!Array.isArray(r)) continue;
+			const pts = [];
+			for (const p of r) if (Array.isArray(p) && typeof p[0] === "number" && typeof p[1] === "number") pts.push([rnd(p[0]), rnd(p[1])]);
+			const first = pts[0];
+			const last = pts[pts.length - 1];
+			if (first && last && pts.length > 3 && first[0] === last[0] && first[1] === last[1]) pts.pop();
+			if (pts.length >= 3) rings.push(pts);
+		}
+		if (rings.length > 0) out.push(rings);
+	}
+	return out;
+}
+var clampTo = (n, lo, hi) => Math.min(hi, Math.max(lo, n));
+/**
+* The sea settings of a file: whether it is on, the paper edge, its three colors and shelf width, the named regions (a region
+* the file draws as an outline becomes the ellipse that just holds it) and the brush strokes. A file with none keeps none,
+* and the document then follows the reference tool's own rule for the friend's world (see `worldMapSeaOf`).
+*/
+function importSea(raw, w, h) {
+	if (!raw || typeof raw !== "object") return void 0;
+	const r = raw;
+	const style = r.style && typeof r.style === "object" ? r.style : {};
+	const sea = {};
+	if (style.enabled === false) sea.enabled = false;
+	if (style.paperEdge === false) sea.paperEdge = false;
+	for (const key of [
+		"shallow",
+		"middle",
+		"deep"
+	]) {
+		const c = color(style[key]);
+		if (c && c.toLowerCase() !== WORLD_MAP_SEA_DEFAULTS[key]) sea[key] = c.toLowerCase();
+	}
+	const shelf = Math.round(clampTo(num(style.shelf, WORLD_MAP_SEA_DEFAULTS.shelf), 10, 100));
+	if (shelf !== WORLD_MAP_SEA_DEFAULTS.shelf) sea.shelf = shelf;
+	const zones = [];
+	for (const z of Array.isArray(r.zones) ? r.zones : []) {
+		const points = z && Array.isArray(z.points) ? z.points.flatMap((p) => {
+			const parsed = RawPoint.safeParse(p);
+			return parsed.success ? [parsed.data] : [];
+		}) : [];
+		if (points.length < 3 || zones.length >= 60) continue;
+		const xs = points.map((p) => p.x);
+		const ys = points.map((p) => p.y);
+		const [x1, x2, y1, y2] = [
+			Math.min(...xs),
+			Math.max(...xs),
+			Math.min(...ys),
+			Math.max(...ys)
+		];
+		zones.push({
+			name: text(z.name, 100) ?? "Sea",
+			x: Math.round((x1 + x2) / 2 / w * 1e3) / 1e3,
+			y: Math.round((y1 + y2) / 2 / h * 1e3) / 1e3,
+			rx: Math.round(clampTo((x2 - x1) / 2 / w, .01, 2) * 1e3) / 1e3,
+			ry: Math.round(clampTo((y2 - y1) / 2 / h, .01, 2) * 1e3) / 1e3,
+			color: color(z.color)?.toLowerCase() ?? WORLD_MAP_SEA_DEFAULTS.middle,
+			strength: Math.round(clampTo(num(z.strength, .3), .05, .8) * 100) / 100
+		});
+	}
+	const strokes = [];
+	let budget = WORLD_MAP_SEA_STROKE_POINTS;
+	for (const s of Array.isArray(r.strokes) ? r.strokes : []) {
+		if (!s || ![
+			"deep",
+			"light",
+			"erase"
+		].includes(String(s.mode)) || !Array.isArray(s.points)) continue;
+		const points = s.points.flatMap((p) => {
+			const parsed = RawPoint.safeParse(p);
+			return parsed.success ? [toPoint(parsed.data)] : [];
+		}).slice(0, 5e3);
+		if (!points.length || points.length > budget) continue;
+		budget -= points.length;
+		const strength = Math.round(clampTo(num(s.strength, WORLD_MAP_SEA_DEFAULTS.strength), .05, 1) * 100) / 100;
+		strokes.push({
+			mode: s.mode,
+			radius: rnd(clampTo(num(s.radius, 25), .5, w)),
+			...strength !== WORLD_MAP_SEA_DEFAULTS.strength ? { strength } : {},
+			points
+		});
+	}
+	if (zones.length) sea.zones = zones;
+	if (strokes.length) sea.strokes = strokes;
+	return sea;
+}
+function importAltaProject(input) {
+	const raw = input;
+	if (!raw || typeof raw !== "object" || typeof raw.format !== "string" || !/^alta-studio-v\d+$/.test(raw.format)) return {
+		ok: false,
+		error: "not_alta"
+	};
+	const w = num(raw.w);
+	const h = num(raw.h);
+	if (!(w > 0) || !(h > 0) || !Array.isArray(raw.objects)) return {
+		ok: false,
+		error: "invalid"
+	};
+	const blobs = Array.isArray(raw.assetBlobs) ? raw.assetBlobs : [];
+	const doc = {
+		format: WORLD_MAP_FORMAT,
+		version: 1,
+		size: {
+			w,
+			h
+		},
+		style: {
+			theme: text(raw.theme, 40) ?? "parchment",
+			aged: raw.aged === true,
+			frame: raw.frame === true
+		},
+		land: [],
+		territories: [],
+		paths: [],
+		stamps: [],
+		labels: [],
+		pictures: [],
+		placements: {}
+	};
+	const pictures = [];
+	/** The land each label was drawn on in the file, by label id, to find the region a town lies in. */
+	const labelLand = /* @__PURE__ */ new Map();
+	const skipped = {};
+	const skip = (type) => skipped[type] = (skipped[type] ?? 0) + 1;
+	const groups = /* @__PURE__ */ new Map();
+	const blobAt = (src) => {
+		const m = typeof src === "string" ? /^@atlas-image:(\d+)$/.exec(src) : null;
+		const blob = m ? blobs[Number(m[1])] : typeof src === "string" ? src : void 0;
+		return typeof blob === "string" && blob.startsWith("data:image/") ? blob : void 0;
+	};
+	const sorted = [...raw.objects].sort((a, b) => num(a?.z) - num(b?.z));
+	for (const o of sorted) {
+		if (!o || typeof o !== "object") continue;
+		const id = int(o.id);
+		const type = typeof o.type === "string" ? o.type : "";
+		if (id === void 0) {
+			skip(type || "unknown");
+			continue;
+		}
+		if (type === "land") {
+			const points = ring(o.points);
+			if (!points) {
+				skip("land");
+				continue;
+			}
+			const holes = Array.isArray(o.holes) ? o.holes.map(ring).filter((r) => r !== null) : [];
+			doc.land.push({
+				id,
+				...text(o.name, 120) ? { name: text(o.name, 120) } : {},
+				...color(o.color) ? { color: color(o.color) } : {},
+				...text(o.biome, 40) ? { biome: text(o.biome, 40) } : {},
+				points,
+				...holes.length > 0 ? { holes } : {}
+			});
+		} else if (type === "nation") {
+			const parts = territoryParts(o.territoryParts);
+			if (parts.length === 0) {
+				skip("nation");
+				continue;
+			}
+			doc.territories.push({
+				id,
+				kind: o.territoryKind === "faction" ? "faction" : "country",
+				...text(o.name, 120) ? { name: text(o.name, 120) } : {},
+				...color(o.color) ? { color: color(o.color) } : {},
+				...typeof o.alpha === "number" && o.alpha >= 0 && o.alpha <= 1 ? { alpha: o.alpha } : {},
+				parts
+			});
+		} else if (type === "path") {
+			const pts = z.array(RawPoint).safeParse(o.points);
+			if (!pts.success || pts.data.length < 2) {
+				skip("path");
+				continue;
+			}
+			doc.paths.push({
+				id,
+				kind: text(o.kind, 40) ?? "road",
+				...text(o.name, 120) ? { name: text(o.name, 120) } : {},
+				...typeof o.width === "number" && Number.isFinite(o.width) ? { width: rnd(o.width) } : {},
+				...color(o.color) ? { color: color(o.color) } : {},
+				...int(o.parentId) !== void 0 ? { parent: int(o.parentId) } : {},
+				points: pts.data.map(toPoint)
+			});
+		} else if (type === "stamp") {
+			const x = num(o.x);
+			const y = num(o.y);
+			const sw = num(o.w);
+			const sh = num(o.h);
+			if (o.src !== void 0 && !BUILT_IN_PICTURES.has(text(o.kind, 40) ?? "")) {
+				const dataUrl = blobAt(o.src);
+				if (!dataUrl) {
+					skip("picture");
+					continue;
+				}
+				pictures.push({
+					index: doc.pictures.length,
+					dataUrl
+				});
+				doc.pictures.push({
+					id,
+					...text(o.kind, 40) ? { kind: text(o.kind, 40) } : {},
+					src: "",
+					x: rnd(x),
+					y: rnd(y),
+					w: rnd(sw),
+					h: rnd(sh),
+					...num(o.rot) ? { rotation: rnd(num(o.rot)) } : {}
+				});
+				continue;
+			}
+			const kind = text(o.kind, 40) ?? "stamp";
+			const layer = text(o.layer, 40) ?? "terrain";
+			const biome = text(o.biome, 40);
+			const key = `${kind}|${layer}|${biome ?? ""}`;
+			let group = groups.get(key);
+			if (!group) {
+				group = {
+					kind,
+					layer,
+					...biome ? { biome } : {},
+					rows: []
+				};
+				groups.set(key, group);
+				doc.stamps.push(group);
+			}
+			const row = [
+				x,
+				y,
+				sw,
+				sh,
+				num(o.rot),
+				num(o.seed),
+				int(o.parentId) ?? 0
+			].map((n) => rnd(n));
+			if (row.length === 7) group.rows.push(row);
+		} else if (type === "text") {
+			const label = text(o.text, 200);
+			if (!label) {
+				skip("text");
+				continue;
+			}
+			const land = int(o.parentId);
+			if (land !== void 0) labelLand.set(id, land);
+			doc.labels.push({
+				id,
+				text: label,
+				x: rnd(num(o.x)),
+				y: rnd(num(o.y)),
+				w: rnd(num(o.w)),
+				h: rnd(num(o.h)),
+				font: rnd(num(o.font, 24)),
+				...num(o.rot) ? { rotation: rnd(num(o.rot)) } : {},
+				...color(o.color) ? { color: color(o.color) } : {},
+				...o.italic === true ? { italic: true } : {},
+				...o.region === true ? { region: true } : {},
+				...isFamily(o.fontFamily) && o.fontFamily !== "medieval" ? { family: o.fontFamily } : {}
+			});
+		} else skip(type || "unknown");
+	}
+	const regionOf = /* @__PURE__ */ new Map();
+	for (const l of doc.labels) {
+		const land = labelLand.get(l.id);
+		if (l.region === true && land !== void 0 && !regionOf.has(land)) regionOf.set(land, l.id);
+	}
+	const candidates = doc.labels.map((l) => {
+		const land = labelLand.get(l.id);
+		const parent = l.region === true || land === void 0 ? void 0 : regionOf.get(land);
+		return {
+			name: l.text,
+			region: l.region === true,
+			x: rnd(l.x + l.w / 2),
+			y: rnd(l.y + l.h / 2),
+			label: l.id,
+			...parent !== void 0 ? { parentLabel: parent } : {}
+		};
+	});
+	if (worldMapPointCount(doc) > 2e6) return {
+		ok: false,
+		error: "too_large"
+	};
+	const sea = importSea(raw.sea, w, h);
+	if (sea) doc.sea = sea;
+	const checked = WorldMapDocSchema.safeParse(doc);
+	if (!checked.success) return {
+		ok: false,
+		error: "invalid",
+		message: checked.error.issues[0]?.message
+	};
+	return {
+		ok: true,
+		doc: checked.data,
+		pictures,
+		candidates,
+		skipped
+	};
 }
 //#endregion
 //#region ../schema/src/workspace.ts
@@ -5022,20 +12190,26 @@ var CollectionSchema = z.strictObject({
 		to: Id
 	})).default([])
 });
-//#endregion
-//#region ../schema/src/bundle.ts
-/**
-* Everything a host needs to run a story: the story, its string tables, the asset manifest, and the
-* workspace context (characters, shared flags) the story refers to. This is the export format.
-*/
+/** Consumers receive complete characters; story overrides are merged before resolving once. */
 var ExportBundleSchema = z.strictObject({
 	schemaVersion: z.literal(1),
 	story: StorySchema,
 	strings: z.record(LangCode, StringTableSchema),
 	assets: AssetManifestSchema,
-	characters: z.array(CharacterSchema).default([]),
+	characters: z.array(StoredCharacterSchema).default([]),
+	/** Optional authoring folders. Public snapshots omit these and character group references. */
+	characterGroups: z.array(CharacterGroupSchema).optional(),
+	/** The places the story's scenes name, with the places they lie in (names and descriptions, no author notes). */
+	places: z.array(PlaceSchema).optional(),
 	registry: FlagRegistrySchema.optional()
-});
+}).transform((bundle) => ({
+	...bundle,
+	characters: resolveCharacters(mergeCharacters(bundle.characters, bundle.story.characters)),
+	story: {
+		...bundle.story,
+		characters: []
+	}
+}));
 //#endregion
 //#region ../schema/src/document.ts
 /**
@@ -5301,7 +12475,7 @@ function validateStory(story, ctx = {}) {
 	const declaredShared = /* @__PURE__ */ new Set([...story.contract.reads, ...story.contract.sets]);
 	const known = (flag) => local.has(flag) || implicit.has(flag) || registry.has(flag) || declaredShared.has(flag);
 	for (const name of local) if (registry.has(name)) error("flag-shadows-shared", `Local flag "${name}" has the same name as a shared flag in the workspace.`, `flags.${name}`);
-	const characters = ctx.characters || story.characters.length > 0 ? new Map(mergeCharacters(ctx.characters ?? [], story.characters).map((c) => [c.id, c])) : void 0;
+	const characters = ctx.characters || story.characters.length > 0 ? new Map(resolveCharacters(mergeCharacters(ctx.characters ?? [], story.characters)).map((c) => [c.id, c])) : void 0;
 	const usedSequences = /* @__PURE__ */ new Set();
 	const usedKeys = /* @__PURE__ */ new Set();
 	const checkFlag = (flag, role, path) => {
@@ -6598,7 +13772,13 @@ function sceneEventTime(doc, name) {
 /** The asset references the scene uses, in order and without repeats. */
 function sceneAssetRefs(doc) {
 	const found = /* @__PURE__ */ new Set();
-	for (const item of doc.items) if ("src" in item && item.src) found.add(item.src);
+	for (const item of doc.items) {
+		if ("src" in item && item.src) found.add(item.src);
+		if (item.type === "text") {
+			if (item.panel?.image) found.add(item.panel.image);
+			if (item.panel?.avatar?.image) found.add(item.panel.avatar.image);
+		}
+	}
 	return [...found];
 }
 //#endregion
@@ -8069,4 +15249,251 @@ function applySceneReply(doc, lang, reply) {
 	};
 }
 //#endregion
-export { setGuides as $, NameTagStyleSchema as $a, Id as $c, VIDEO_WARN_BYTES as $i, ANIM_EASINGS as $n, EventStepSchema as $o, mapAnimationAssetRefs as $r, SequenceSchema as $s, creditsProgress as $t, moveSceneMarker as A, RequestedFileSchema as Aa, showsDialog as Ac, spriteCell as Ai, ThemeSchema as An, looksOf as Ao, DEFAULT_GRAVITY as Ar, TEXT_POSITIONS as As, SceneMoveSchema as At, removeSceneLanguage as B, BORDER_PRESETS as Ba, ConditionSchema as Bc, AssetEntrySchema as Bi, AnimationAssetDocSchema as Bn, applyRoutes as Bo, PART_PREFIX as Br, DialogPlaybackSchema as Bs, sceneAssetRefs as Bt, copyItems as C, textOf as Ca, PortraitPictureSchema as Cc, GRAPHIC_BLEND_MODES as Ci, MAX_DOCUMENT_BYTES as Cn, autoFlip as Co, AnimStateKeySchema as Cr, LinePresentationSchema as Cs, SCENE_TRACK_KINDS as Ct, editTransform as D, DEFAULT_TRIGGER_PRESENTATION as Da, TONE_LOOK as Dc, SpriteSheetSchema as Di, CollectionNodeSchema as Dn, faceOf as Do, BONE_ROLES as Dr, SPEAKER_BADGES as Ds, SceneGuideSchema as Dt, duplicateItem as E, ContractSchema as Ea, PortraitToneSchema as Ec, MAX_SPRITE_SLICES as Ei, ExportBundleSchema as En, expressionNames as Eo, BONE_COLORS as Er, PresentationDefaultsSchema as Es, SceneFadeCurveSchema as Et, packRows as F, TriggerSchema as Fa, EffectName as Fc, ASSET_KINDS as Fi, animationTemplate as Fn, stageArtOf as Fo, MAX_PART_DEPTH as Fr, presentationForNewStep as Fs, SceneTextTailSchema as Ft, resizeItem as G, DEFAULT_SCENE_FADE_MS as Ga, AssetKey as Gc, IMAGE_SIZE as Gi, frameAnimationNode as Gn, routeIndex as Go, animationProfile as Gr, EasingSchema as Gs, revealOpacity as Gt, removeTrack as H, CORNERS as Ha, conditionFlags as Hc, AssetManifestSchema as Hi, animationView as Hn, forkBlockEnd as Ho, ShapePointSchema as Hr, resolveDialogPlayback as Hs, sceneLength as Ht, parseSceneClip as I, storyScenes as Ia, Size$1 as Ic, ASSET_NOTE_MAX as Ii, isAnimationTemplate as In, stagePictureOf as Io, MAX_PATH_POINTS as Ir, resolveLinePresentation as Is, SceneTrackKindSchema as It, sceneLanguages as J, DEFAULT_SCENE_TITLE_GAP_MS as Ja, AssetRefOrEmpty as Jc, ROLE_PREFIX as Ji, parseAnimationAsset as Jn, ChoiceOptionSchema as Jo, defaultBoneColor as Jr, ImageFocusSchema as Js, CREDITS_COLUMNS as Jt, restackItem as K, DEFAULT_SCENE_GAP_MS as Ka, AssetName as Kc, IMAGE_WIDTHS as Ki, frameAnimationView as Kn, AutoplayEndStepSchema as Ko, behaviorParam as Kr, IMAGE_FOCUS as Ks, revealTokens as Kt, pasteClip as L, triggerPresentation as La, Speed as Lc, ASSET_ORIGIN_KINDS as Li, parseAnimationDoc as Ln, TRANSITION_DEFAULTS as Lo, MAX_SHAPE_POINTS as Lr, resolveNarrationPresentation as Ls, SceneTrackSchema as Lt, moveTransformKeys as M, StorySchema as Ma, toneLookFor as Mc, spriteFrameRect as Mi, describeCharacterChanges as Mn, nameForLanguage as Mo, MAX_PARTICLES as Mr, automaticLineMode as Ms, SceneSectionSchema as Mt, nextOnRow as N, TRIGGER_PRESENTATIONS as Na, EFFECT_NAMES as Nc, spriteSliceName as Ni, parseCharacterChanges as Nn, portraitOf as No, MAX_PARTICLE_COLORS as Nr, lineModeIsAutomatic as Ns, SceneSlideDirSchema as Nt, endEffectOf as O, FlagDeclSchema as Oa, resolvePortraitEmphasis as Oc, SpriteSliceSchema as Oi, CollectionSchema as On, fitOf as Oo, BoneRoleSchema as Or, SpeakerBadgeSchema as Os, SceneItemSchema as Ot, nextSceneMarkerName as P, TriggerPresentationSchema as Pa, EFFECT_SPECS as Pc, spriteStartOffset as Pi, ANIMATION_TEMPLATES as Pn, publicCharacter as Po, MAX_PARTS as Pr, patchNarrationPresentation as Ps, SceneTextPanelSchema as Pt, setEndTransition as Q, DEFAULT_TEXT_STYLE as Qa, HexColor$1 as Qc, UPLOAD_TYPES as Qi, ANIM_BLEND_MODES as Qn, EndStepSchema as Qo, jumpHeightOf as Qr, SequenceItemSchema as Qs, creditsLevel as Qt, placeTrack as R, triggeredScenes as Ra, effectSettingsShape as Rc, ASSET_PREFIX as Ri, KeyClipboardSchema as Rn, resolveTransition as Ro, MOTION_BLUR_SHUTTER as Rr, AutoplaySettingsSchema as Rs, SceneTransformSchema as Rt, clearTransformKeys as S, markupMatches as Sa, PortraitLayerSchema as Sc, scaledColor as Si, parseStory as Sn, PortraitCropSchema as So, AnimSpriteSheetSchema as Sr, LineEntranceSchema as Ss, SCENE_SLIDE_DISTANCE as St, deleteTransformKey as T, hashText as Ta, PortraitShowSchema as Tc, GraphicSizeSchema as Ti, newStoryDocument as Tn, characterIdFromName as To, AnimationDocSchema as Tr, NarrationPresentationSchema as Ts, SceneDocSchema as Tt, renameSceneMarker as U, CornersSchema as Ua, conditionUsesCompleted as Uc, FILE_NAME_MAX as Ui, emptyFrameAnimation as Un, leaveTarget as Uo, WIND_SPEED as Ur, AnimationSchema as Us, REVEAL_MS as Ut, removeSceneMarker as V, BoxStyleSchema as Va, SetOpSchema as Vc, AssetKind as Vi, FrameAnimationDocSchema as Vn, effectiveWhen as Vo, ShapeFormSchema as Vr, resolveAutoplaySettings as Vs, sceneEventTime as Vt, renameTrack as W, DEFAULT_NAME_TAG as Wa, ASSET_ID_REF as Wc, HIDDEN_ROLES as Wi, frameAnimationLength as Wn, routeChain as Wo, animationAssetRefs as Wr, EASINGS as Ws, revealFraction as Wt, sceneTextCount as X, DEFAULT_STYLES as Xa, FlagName as Xc, UPLOAD_ACCEPT_ALL as Xi, ANIMATION_DOC_VERSION as Xn, DelayStepSchema as Xo, gravityOf as Xr, SequenceDefaultsSchema as Xs, CREDITS_GAP as Xt, sceneText as Y, DEFAULT_SCENE_TITLE_MS as Ya, DurationMs as Yc, UPLOAD_ACCEPT as Yi, ANIMATION_DOC_FORMAT as Yn, ChoiceStepSchema as Yo, emitterCapacity as Yr, ImageMotionSchema as Ys, CREDITS_FADE as Yt, sceneWrittenLocked as Z, DEFAULT_TEXT_SPEED as Za, FlagValue as Zc, UPLOAD_MAX_BYTES as Zi, ANIMATION_PROFILES as Zn, EXPR_CHANGES as Zo, ikConstraintsOf as Zr, SequenceIdSchema as Zs, CREDITS_LEVELS as Zt, addSceneMarker as _, StringEntrySchema as _a, PORTRAIT_POSITIONS as _c, isDarkColor as _i, hasErrors as _n, CharacterHeadSchema as _o, AnimParamSchema as _r, TransitionStepSchema as _s, SCENE_FADE_CURVES as _t, sceneTextDone as a, collectAssetRoles as aa, TONE_MOODS as ac, DEFAULT_FLICKER_SPEED as ai, StringKey as al, stageReference as an, TAG_BACKGROUND_PRESETS as ao, AnimCurveSchema as ar, LeaveStepSchema as as, setSceneWritten as at, applyEndTransition as b, findMissingTranslations as ba, PortraitAnimationSchema as bc, previewBase as bi, SchemaVersionError as bn, LOOKS as bo, AnimSkinSchema as br, LINE_ENTRANCES as bs, SCENE_MOVES as bt, CROSS_FADE_MS as c, isAssetPrefix as ca, DEFAULT_PORTRAIT_SETTINGS as cc, LightColorSchema as ci, autoplayBlockAt as cn, TEXT_SPEEDS as co, AnimFrameKeySchema as cr, NarrationStepSchema as cs, setTransformKey as ct, SCENE_ITEM_LENGTH as d, nameKey as da, LinePortraitSchema as dc, POINT_DEFAULTS as di, referencedCharacters as dn, TextSpeedSchema as do, AnimKeyframeSchema as dr, SetStepSchema as ds, splitItem as dt, assetIdOfRef as ea, BG_STYLES as ec, partDepth as ei, LangCode as el, insertCreditsMark as en, SCENE_CARD_MIN_MS as eo, ANIM_TRACKS as er, ExprChangeSchema as es, setItem as et, SCENE_SIZES as f, parseAssetOriginRequest as fa, MAX_DIM_EXTRA as fc, SUN_DEFAULTS as fi, renameCharacterRefs as fn, TextStyleSchema as fo, AnimLoopSchema as fr, StepSchema as fs, stepSceneMarker as ft, addSceneLanguage as g, sniffUploadType as ga, PORTRAIT_PICTURES as gc, isColor as gi, eventResultFlag as gn, CharacterFitSchema as go, AnimNodeTracksSchema as gr, TransitionModeSchema as gs, SCENE_DOC_VERSION as gt, addItem as h, snapImageWidth as ha, PORTRAIT_LAYERS as hc, hexRgb as hi, deriveContract as hn, resolveNameTag as ho, AnimNodeSchema as hr, TransitionChannelSchema as hs, SCENE_DOC_FORMAT as ht, readSceneReply as i, cleanFileName as ia, StageOpSchema as ic, DEFAULT_AMBIENT as ii, Slot as il, sequenceItemReference as in, StorySettingsSchema as io, AnimConstraintSchema as ir, HoldEndStepSchema as is, setSceneText as it, moveTrack as j, SceneSchema as ja, showsStage as jc, spriteFrame as ji, applyCharacterChanges as jn, mergeCharacters as jo, DEFAULT_JUMP as jr, TextPositionSchema as js, SceneRevealSchema as jt, moveItem as k, MAX_REQUESTED_FILES as ka, resolvePortraitSettings as kc, slicedSheet as ki, FlagRegistrySchema as kn, headOf as ko, CAMERA_PARAM as kr, TEXT_ALIGNMENTS as ks, SceneLoopSchema as kt, SCENE_EASES as l, isAssetRole as la, FACE_SIDES as lc, MAX_INTENSITY as li, resolveSceneReset as ln, TEXT_SPEED_CPS as lo, AnimFrameMotionSchema as lr, PlaySceneStepSchema as ls, setTransformMotion as lt, SCENE_TRANSITION_PRESETS as m, renameAssetRefs as ma, PORTRAIT_IF_TAKEN as mc, colorToNumber as mi, branchingEventSteps as mn, resolveBoxStyle as mo, AnimMeshSchema as mr, TRANSITION_MODES as ms, transformKeyTimes as mt, applySceneReply as n, assetRefOf as na, BRIGHTNESS_MIN as nc, partRef as ni, SCHEMA_VERSION as nl, describeType as nn, SceneResetSchema as no, AnimBlendSchema as nr, ForkStepSchema as ns, setNamePlate as nt, sceneTextRefs as o, forEachAssetRef as oa, ToneMood as oc, LIGHT_DEFAULTS as oi, Unit as ol, stepReference as on, TAG_BORDER_PRESETS as oo, AnimDeformKeySchema as or, LineStepSchema as os, setTrackFlag as ot, SCENE_TEXT_PRESETS as p, parseByteRange as pa, PORTRAIT_ANIMATIONS as pc, SunSchema as pi, standInCharacters as pn, cpsOf as po, AnimMeshBindSchema as pr, TRANSITION_CHANNELS as ps, transformAnimated as pt, sceneItemTypeFor as q, DEFAULT_SCENE_START as qa, AssetRef as qc, ROLE_MEDIA as qi, legacyFrameAnimation as qn, AutoplayStartStepSchema as qo, constraintNodes as qr, ImageFitSchema as qs, revealUnit as qt, buildSceneRequest as r, assetSlugFromName as ra, BgStyleSchema as rc, AmbientSchema as ri, SLOTS as rl, sequenceDraftJsonSchema as rn, SceneStartSchema as ro, AnimClipSchema as rr, GotoStepSchema as rs, setSceneFormat as rt, sceneTextsToTranslate as s, formatAssetOriginRequest as sa, DEFAULT_PORTRAIT_POSITION as sc, LIGHT_KINDS as si, hasControlChar as sl, storyDraftJsonSchema as sn, TEXT_PRESETS as so, AnimEasingSchema as sr, MarkStepSchema as ss, setTransformEase as st, SCENE_MAX_PART_CHARS as t, assetNameFromFile as ta, BRIGHTNESS_MAX as tc, partIdOf as ti, Pos as tl, parseCredits as tn, SCENE_STARTS as to, AnimBehaviorSchema as tr, ForkRouteSchema as ts, setItemDisabled as tt, SCENE_FPS as u, looseNameKey as ua, FaceSideSchema as uc, MAX_LIGHTS as ui, sceneResetOps as un, TEXT_STYLES as uo, AnimIkConstraintSchema as ur, SequenceStepSchema as us, setTransformRest as ut, addTextPreset as v, StringTableSchema as va, PORTRAIT_SHOWS as vc, normalizeHex as vi, validateStory as vn, CharacterSchema as vo, AnimPathConstraintSchema as vr, DEFAULT_LINE_PRESENTATION as vs, SCENE_ITEM_TRACK as vt, crossFade as w, translationEntry as wa, PortraitSettingsSchema as wc, GraphicAppearanceSchema as wi, StoryDocumentSchema as wn, characterFullName as wo, AnimStateSchema as wr, NARRATION_MODES as ws, SceneCreditsSchema as wt, applyTransitionPreset as x, findStaleTranslations as xa, PortraitIfTakenSchema as xc, previewGlowStops as xi, migrateStoryDocument as xn, LooksSchema as xo, AnimSpriteFrameSchema as xr, LINE_MODES as xs, SCENE_SLIDE_DIRS as xt, addTrack as y, extractMarkupTags as ya, PORTRAIT_TONES as yc, numberToColor as yi, STORY_MIGRATIONS as yn, DEFAULT_HEAD as yo, AnimRangeSchema as yr, DEFAULT_NARRATION_PRESENTATION as ys, SCENE_LOOPS as yt, removeItem as z, BACKGROUND_PRESETS as za, resolveEffect as zc, ASSET_ROLES as zi, LayerClipboardSchema as zn, transitionLength as zo, PARTICLE_FORMS as zr, DEFAULT_AUTOPLAY_DELAY_MS as zs, newSceneDoc as zt };
+//#region ../schema/src/timelineDoc.ts
+/**
+* A Story timeline document (plan 044): storylines and character lines side by side, positioned by relative order,
+* milestones, anchors and visual gaps rather than calendar dates. Stored in content storage (`timeline/timeline`)
+* inside the standard `{ schemaVersion, game: null, data, editor }` envelope.
+*/
+var TIMELINE_FORMAT = "vortex-timeline";
+var TIMELINE_VERSION = 1;
+/** Optional filter label on a lane. Changes no behavior. */
+var TIMELINE_LANE_KINDS = ["storyline", "character"];
+var TimelineLaneKindSchema = z.enum(TIMELINE_LANE_KINDS);
+/** Visual lane groups in the timeline editor: Stories (default), Characters, and World. */
+var TIMELINE_LANE_GROUPS = [
+	"story",
+	"character",
+	"world"
+];
+var TimelineLaneGroupSchema = z.enum(TIMELINE_LANE_GROUPS);
+/** One item type with three visual forms; any beat can become a milestone and back without losing its fields. */
+var TIMELINE_ITEM_KINDS = [
+	"span",
+	"beat",
+	"milestone"
+];
+var TimelineItemKindSchema = z.enum(TIMELINE_ITEM_KINDS);
+var TimelineItemDisplaySchema = z.enum([
+	"text",
+	"characters",
+	"places"
+]);
+/** How an item sits in time relative to its anchor target. */
+var TIMELINE_ANCHOR_RELATIONS = [
+	"after",
+	"before",
+	"at"
+];
+var TimelineAnchorRelationSchema = z.enum(TIMELINE_ANCHOR_RELATIONS);
+/** Story ids in Studio are `story-<hex>`, or any compact slug/id from an import. */
+var StoryRef = z.string().regex(/^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$/);
+var TimelineAnchorSchema = z.strictObject({
+	/** Another item or milestone in this timeline. */
+	targetId: Id,
+	relation: TimelineAnchorRelationSchema,
+	/** Optional plain-number offset ("about N units", no unit name); omitted when unspecified. */
+	offset: z.number().finite().min(0).optional()
+});
+var TimelineLaneSchema = z.strictObject({
+	id: Id,
+	name: z.string().max(120),
+	/** Short secondary label under the lane name (for example, "Main story", "Story arc", "Character arc"). */
+	subtitle: z.string().max(80).optional(),
+	color: HexColor$1.optional(),
+	kind: TimelineLaneKindSchema.optional(),
+	/** Group this lane belongs to: `story` (default), `character`, or `world`. */
+	group: TimelineLaneGroupSchema.optional(),
+	/** Linked library character; its name is displayed unless useCharacterName is false. */
+	characterId: Id.optional(),
+	/** Omitted preserves character-name display for existing linked lanes. */
+	useCharacterName: z.boolean().optional(),
+	/** Language the lane name was written in. */
+	language: LangCode.optional(),
+	hidden: z.boolean().optional(),
+	locked: z.boolean().optional(),
+	/** Optional hand-polished translations of `name` (never required; Chrome Translator is the reading layer). */
+	translations: z.record(LangCode, z.string().max(120)).optional()
+});
+var TimelineItemTranslationSchema = z.strictObject({
+	title: z.string().max(200).optional(),
+	note: z.string().max(5e4).optional(),
+	/** Hash of the source text when translated, for optional staleness tracking. */
+	sourceHash: z.string().max(64).optional()
+});
+/** Visual spacing and optional era metadata between two consecutive ordered milestones. */
+var TimelineGapSchema = z.strictObject({
+	fromId: Id,
+	toId: Id,
+	/** Visual width hint on the canvas (never a date). */
+	width: z.number().finite().positive().max(1e4).optional(),
+	/** Optional era name for the space between these two milestones. */
+	label: z.string().max(120).optional(),
+	/** Optional era tint. */
+	color: HexColor$1.optional(),
+	/** Optional rough size ("about 200"), bridge to a calendar ruler later. */
+	size: z.number().finite().positive().optional(),
+	language: LangCode.optional()
+});
+var TimelineItemSchema = z.strictObject({
+	id: Id,
+	kind: TimelineItemKindSchema,
+	title: z.string().max(200),
+	/** Styled text stored as Markdown (nested bullets, `@` mentions). */
+	note: z.string().max(5e4).optional(),
+	/** Language the title and note were written in. */
+	language: LangCode.optional(),
+	/** Lane this item belongs to; omitted for global milestones. */
+	laneId: Id.optional(),
+	/** Relative order among milestones or within a lane. */
+	order: z.number().finite().optional(),
+	/** Preferred sub-row within its lane (0 is the top). A hint: used when that row is free there, otherwise the item takes the first free row. */
+	row: z.number().int().min(0).max(50).optional(),
+	/** Continuous start position in plain timeline units (for direct calendar-style placement and milestone markers). */
+	start: z.number().finite().min(0).optional(),
+	/** Optional display year attached to a milestone (shown when "Show years" is enabled). */
+	year: z.string().max(40).optional(),
+	/** Optional link to a Studio story. */
+	storyId: StoryRef.optional(),
+	/** Optional link to another standalone Studio timeline. */
+	linkedTimelineId: StoryRef.optional(),
+	/** Optional embedded sub-timeline stored inside this event. */
+	subTimeline: z.lazy(() => TimelineDocSchema).optional(),
+	/** Library character ids appearing in this item. */
+	characterIds: z.array(Id).max(64).optional(),
+	/** Library place id where this item happens. */
+	placeId: Id.optional(),
+	placeIds: z.array(Id).max(64).optional(),
+	display: TimelineItemDisplaySchema.optional(),
+	image: z.strictObject({
+		src: AssetRef,
+		focus: ImageFocusSchema.optional()
+	}).optional(),
+	/** Relative time placement; omitted for unplaced items or root global milestones. */
+	anchor: TimelineAnchorSchema.optional(),
+	/** Optional end anchor for a span. */
+	endAnchor: TimelineAnchorSchema.optional(),
+	/** Optional span length in plain units when not end-anchored. */
+	duration: z.number().finite().positive().optional(),
+	/** A milestone whose exact order is not committed yet; sits in Unplaced until placed. */
+	fuzzy: z.literal(true).optional(),
+	color: HexColor$1.optional(),
+	locked: z.boolean().optional(),
+	/** Optional hand-polished translations keyed by language code (never required). */
+	translations: z.record(LangCode, TimelineItemTranslationSchema).optional()
+});
+var TimelineDocSchema = z.strictObject({
+	format: z.literal(TIMELINE_FORMAT),
+	version: z.literal(1),
+	groups: z.array(TimelineLaneGroupSchema).max(3).optional(),
+	lanes: z.array(TimelineLaneSchema).max(200),
+	items: z.array(TimelineItemSchema).max(5e3),
+	gaps: z.array(TimelineGapSchema).max(2e3).optional()
+});
+/** An empty timeline document ready for a newly created timeline. */
+function emptyTimelineDoc() {
+	return {
+		format: TIMELINE_FORMAT,
+		version: 1,
+		lanes: [],
+		items: []
+	};
+}
+/** Validates an unknown value as a timeline document. */
+var parseTimelineDoc = (raw) => TimelineDocSchema.safeParse(raw);
+var MENTION_TOKEN_RE = /@\[(character|place):([A-Za-z][A-Za-z0-9_-]{0,63})\]/g;
+/** Unique library character ids referenced by lanes, items, embedded sub-timelines, or `@` mentions in notes. */
+function timelineCharacterIds(doc) {
+	const ids = /* @__PURE__ */ new Set();
+	const walk = (d) => {
+		for (const lane of d.lanes) if (lane.characterId) ids.add(lane.characterId);
+		for (const item of d.items) {
+			if (item.characterIds) for (const id of item.characterIds) ids.add(id);
+			if (item.note) {
+				for (const m of item.note.matchAll(MENTION_TOKEN_RE)) if (m[1] === "character" && m[2]) ids.add(m[2]);
+			}
+			if (item.subTimeline) walk(item.subTimeline);
+		}
+	};
+	walk(doc);
+	return [...ids];
+}
+/** Unique library place ids referenced by items, embedded sub-timelines, or `@` mentions in notes. */
+function timelinePlaceIds(doc) {
+	const ids = /* @__PURE__ */ new Set();
+	const walk = (d) => {
+		for (const item of d.items) {
+			if (item.placeId) ids.add(item.placeId);
+			for (const id of item.placeIds ?? []) ids.add(id);
+			if (item.note) {
+				for (const m of item.note.matchAll(MENTION_TOKEN_RE)) if (m[1] === "place" && m[2]) ids.add(m[2]);
+			}
+			if (item.subTimeline) walk(item.subTimeline);
+		}
+	};
+	walk(doc);
+	return [...ids];
+}
+/** Unique Studio story ids linked from items (including embedded sub-timelines). */
+function timelineStoryIds(doc) {
+	const ids = /* @__PURE__ */ new Set();
+	const walk = (d) => {
+		for (const item of d.items) {
+			if (item.storyId) ids.add(item.storyId);
+			if (item.subTimeline) walk(item.subTimeline);
+		}
+	};
+	walk(doc);
+	return [...ids];
+}
+/** Unique standalone Studio timeline ids linked from items (including embedded sub-timelines). */
+function timelineLinkedIds(doc) {
+	const ids = /* @__PURE__ */ new Set();
+	const walk = (d) => {
+		for (const item of d.items) {
+			if (item.linkedTimelineId) ids.add(item.linkedTimelineId);
+			if (item.subTimeline) walk(item.subTimeline);
+		}
+	};
+	walk(doc);
+	return [...ids];
+}
+/** Small summary stored beside the document for timeline list cards. */
+function timelineSummary(doc) {
+	let milestones = 0;
+	for (const item of doc.items) if (item.kind === "milestone") milestones++;
+	return {
+		lanes: doc.lanes.length,
+		items: doc.items.length,
+		milestones
+	};
+}
+/** Rewrite character links and canonical mentions through nested timelines, without touching authored prose. */
+function renameTimelineCharacterRefs(doc, renames) {
+	let changed = 0;
+	for (const lane of doc.lanes) {
+		const next = lane.characterId ? renames.get(lane.characterId) : void 0;
+		if (next !== void 0 && next !== lane.characterId) {
+			lane.characterId = next;
+			changed++;
+		}
+	}
+	for (const item of doc.items) {
+		if (item.characterIds) item.characterIds = [...new Set(item.characterIds.map((id) => {
+			const next = renames.get(id);
+			if (next === void 0 || next === id) return id;
+			changed++;
+			return next;
+		}))];
+		if (item.note) item.note = item.note.replace(/@\[character:([A-Za-z][A-Za-z0-9_-]{0,63})\]/g, (token, id) => {
+			const next = renames.get(id);
+			if (next === void 0 || next === id) return token;
+			changed++;
+			return `@[character:${next}]`;
+		});
+		if (item.subTimeline) changed += renameTimelineCharacterRefs(item.subTimeline, renames);
+	}
+	return changed;
+}
+//#endregion
+export { endEffectOf as $, worldMapPlaceIds as $a, translationEntry as $c, resolveDialogPlayback as $d, EFFECT_NAMES as $f, worldMapObjectBox as $i, parseLightingPreset as $l, CollectionSchema as $n, AnimStateSchema as $o, reseedWorldMapStamps as $r, ASSET_NOTE_MAX as $s, SceneItemSchema as $t, routeChain as $u, sceneTextDone as A, WorldMapLabelSchema as Aa, parseByteRange as Ac, FacePlacementSchema as Ad, FaceSideSchema as Af, worldMapLooksOf as Ai, SCENE_STARTS as Al, stageReference as An, AnimBehaviorSchema as Ao, repairWorldMapTerritories as Ar, partIdOf as As, setSceneWritten as At, characterParentProblem as Au, addItem as B, WorldMapSeaStrokeSchema as Ba, slicedSheet as Bc, TEXT_ALIGNMENTS as Bd, PortraitAnimationSchema as Bf, worldMapStampLook as Bi, TextSpeedSchema as Bl, deriveContract as Bn, AnimKeyframeSchema as Bo, addWorldMapStampImage as Br, POINT_DEFAULTS as Bs, SCENE_DOC_FORMAT as Bt, nameForLanguage as Bu, timelinePlaceIds as C, WORLD_MAP_LABEL_FAMILIES as Ca, forEachAssetRef as Cc, TRANSITION_MODES as Cd, SequenceDefaultsSchema as Cf, worldMapLabelHasText as Ci, DEFAULT_SCENE_TITLE_GAP_MS as Cl, creditsLevel as Cn, parseAnimationAsset as Co, SLOTS as Cp, moveWorldMapLandPoint as Cr, defaultBoneColor as Cs, setEndTransition as Ct, LooksSchema as Cu, applySceneReply as D, WORLD_MAP_STAMP_ROW_WITH_LOOK as Da, looseNameKey as Dc, DEFAULT_LINE_PRESENTATION as Dd, DEFAULT_PORTRAIT_POSITION as Df, worldMapLandNear as Di, DEFAULT_TEXT_STYLE as Dl, describeType as Dn, ANIM_BLEND_MODES as Do, hasControlChar as Dp, paintWorldMapTerritory as Dr, jumpHeightOf as Ds, setNamePlate as Dt, characterFamilyIds as Du, SCENE_MAX_PART_CHARS as E, WORLD_MAP_STAMP_ROW_WITH_LOCK as Ea, isAssetRole as Ec, TransitionStepSchema as Ed, SequenceSchema as Ef, worldMapLandAt as Ei, DEFAULT_TEXT_SPEED as El, parseCredits as En, ANIMATION_PROFILES as Eo, Unit as Ep, paintWorldMapPolygon as Er, ikConstraintsOf as Es, setItemDisabled as Et, autoFlip as Eu, SCENE_FPS as F, WorldMapPlacementSchema as Fa, GraphicAppearanceSchema as Fc, NARRATION_MODES as Fd, PORTRAIT_LAYERS as Ff, worldMapSheetCels as Fi, TAG_BORDER_PRESETS as Fl, sceneResetOps as Fn, AnimDeformKeySchema as Fo, worldMapSummary as Fr, LIGHT_DEFAULTS as Fs, setTransformRest as Ft, fitOf as Fu, applyEndTransition as G, WorldMapTerritorySchema as Ga, spriteStartOffset as Gc, patchNarrationPresentation as Gd, PortraitShowSchema as Gf, parseStampId as Gi, BUILTIN_LIGHTING_PRESETS as Gl, SchemaVersionError as Gn, AnimNodeTracksSchema as Go, copyWorldMapObjects as Gr, isColor as Gs, SCENE_MOVES as Gt, stagePictureOf as Gu, addSceneMarker as H, WorldMapStampGroupSchema as Ha, spriteFrame as Hc, TextPositionSchema as Hd, PortraitLayerSchema as Hf, worldMapStampStep as Hi, cpsOf as Hl, hasErrors as Hn, AnimMeshBindSchema as Ho, cleanWorldMapLook as Hr, SunSchema as Hs, SCENE_FADE_CURVES as Ht, publicCharacter as Hu, SCENE_ITEM_LENGTH as I, WorldMapPointSchema as Ia, GraphicSizeSchema as Ic, NarrationPresentationSchema as Id, PORTRAIT_PICTURES as If, worldMapStampCount as Ii, TEXT_PRESETS as Il, referencedCharacters as In, AnimEasingSchema as Io, WORLD_MAP_SIDE as Ir, LIGHT_KINDS as Is, splitItem as It, headOf as Iu, copyItems as J, placePoint as Ja, extractMarkupTags as Jc, resolveNarrationPresentation as Jd, resolvePortraitEmphasis as Jf, worldMapDisplayName as Ji, LightingPresetSchema as Jl, MAX_DOCUMENT_BYTES as Jn, AnimRangeSchema as Jo, orderWorldMapObjects as Jr, numberToColor as Js, SCENE_TRACK_KINDS as Jt, transitionLength as Ju, applyTransitionPreset as K, emptyWorldMap as Ka, StringEntrySchema as Kc, presentationForNewStep as Kd, PortraitToneSchema as Kf, parseWorldMapLayerKey as Ki, LightingPresetClipboardSchema as Kl, migrateStoryDocument as Kn, AnimParamSchema as Ko, eraseWorldMapStamps as Kr, isDarkColor as Ks, SCENE_SLIDE_DIRS as Kt, TRANSITION_DEFAULTS as Ku, SCENE_SIZES as L, WorldMapRingSchema as La, MAX_SPRITE_SLICES as Lc, PresentationDefaultsSchema as Ld, PORTRAIT_POSITIONS as Lf, worldMapStampFade as Li, TEXT_SPEEDS as Ll, renameCharacterRefs as Ln, AnimFrameKeySchema as Lo, WORLD_MAP_SOURCE_LANG as Lr, LightColorSchema as Ls, stepSceneMarker as Lt, isCharacterContainer as Lu, sceneTextsToTranslate as M, WorldMapLookSchema as Ma, snapImageWidth as Mc, LINE_MODES as Md, MAX_DIM_EXTRA as Mf, worldMapPathNear as Mi, SceneStartSchema as Ml, storyDraftJsonSchema as Mn, AnimClipSchema as Mo, worldMapStrokeShape as Mr, AmbientSchema as Ms, setTransformEase as Mt, characterVariantOverrides as Mu, CROSS_FADE_MS as N, WorldMapPathSchema as Na, sniffUploadType as Nc, LineEntranceSchema as Nd, PORTRAIT_ANIMATIONS as Nf, worldMapPathShown as Ni, StorySettingsSchema as Nl, autoplayBlockAt as Nn, AnimConstraintSchema as No, worldMapVisibleLand as Nr, DEFAULT_AMBIENT as Ns, setTransformKey as Nt, expressionNames as Nu, buildSceneRequest as O, WORLD_MAP_VERSION as Oa, nameKey as Oc, DEFAULT_NARRATION_PRESENTATION as Od, DEFAULT_PORTRAIT_SETTINGS as Of, worldMapLanguages as Oi, NameTagStyleSchema as Ol, sequenceDraftJsonSchema as On, ANIM_EASINGS as Oo, removeWorldMapLandPoint as Or, mapAnimationAssetRefs as Os, setSceneFormat as Ot, characterFullName as Ou, SCENE_EASES as P, WorldMapPictureSchema as Pa, GRAPHIC_BLEND_MODES as Pc, LinePresentationSchema as Pd, PORTRAIT_IF_TAKEN as Pf, worldMapRotationOf as Pi, TAG_BACKGROUND_PRESETS as Pl, resolveSceneReset as Pn, AnimCurveSchema as Po, WORLD_MAP_SUMMARY_LIMIT as Pr, DEFAULT_FLICKER_SPEED as Ps, setTransformMotion as Pt, faceOf as Pu, editTransform as Q, worldMapAssetRefs as Qa, textOf as Qc, resolveAutoplaySettings as Qd, toneLookFor as Qf, worldMapLayerRows as Qi, lightingPresetOf as Ql, CollectionNodeSchema as Qn, AnimStateKeySchema as Qo, renameWorldMapObject as Qr, ASSET_KINDS as Qs, SceneGuideSchema as Qt, leaveTarget as Qu, SCENE_TEXT_PRESETS as R, WorldMapRoadTypeSchema as Ra, SpriteSheetSchema as Rc, SPEAKER_BADGES as Rd, PORTRAIT_SHOWS as Rf, worldMapStampImageUse as Ri, TEXT_SPEED_CPS as Rl, standInCharacters as Rn, AnimFrameMotionSchema as Ro, addWorldMapLabel as Rr, MAX_INTENSITY as Rs, transformAnimated as Rt, looksOf as Ru, timelineLinkedIds as S, WORLD_MAP_IMAGE_KIND as Sa, collectAssetRoles as Sc, TRANSITION_CHANNELS as Sd, ImageMotionSchema as Sf, worldMapHitsAt as Si, DEFAULT_SCENE_START as Sl, CREDITS_LEVELS as Sn, legacyFrameAnimation as So, SCHEMA_VERSION as Sp, insertWorldMapPathPoint as Sr, constraintNodes as Ss, sceneWrittenLocked as St, LOOKS as Su, timelineSummary as T, WORLD_MAP_STAMP_ROW as Ta, isAssetPrefix as Tc, TransitionModeSchema as Td, SequenceItemSchema as Tf, worldMapLabelText as Ti, DEFAULT_STYLES as Tl, insertCreditsMark as Tn, ANIMATION_DOC_VERSION as To, StringKey as Tp, paintWorldMapLand as Tr, gravityOf as Ts, setItem as Tt, StoredCharacterSchema as Tu, addTextPreset as U, WorldMapStampImageSchema as Ua, spriteFrameRect as Uc, automaticLineMode as Ud, PortraitPictureSchema as Uf, worldMapTopLandAt as Ui, resolveBoxStyle as Ul, validateStory as Un, AnimMeshSchema as Uo, cloneWorldMapObjects as Ur, colorToNumber as Us, SCENE_ITEM_TRACK as Ut, resolveCharacters as Uu, addSceneLanguage as V, WorldMapSeaZoneSchema as Va, spriteCell as Vc, TEXT_POSITIONS as Vd, PortraitIfTakenSchema as Vf, worldMapStampShown as Vi, TextStyleSchema as Vl, eventResultFlag as Vn, AnimLoopSchema as Vo, addWorldMapStampSheet as Vr, SUN_DEFAULTS as Vs, SCENE_DOC_VERSION as Vt, portraitOf as Vu, addTrack as W, WorldMapStyleSchema as Wa, spriteSliceName as Wc, lineModeIsAutomatic as Wd, PortraitSettingsSchema as Wf, WORLD_MAP_LAYERS as Wi, resolveNameTag as Wl, STORY_MIGRATIONS as Wn, AnimNodeSchema as Wo, cloneWorldMapStamps as Wr, hexRgb as Ws, SCENE_LOOPS as Wt, stageArtOf as Wu, deleteTransformKey as X, removePlacePoints as Xa, findStaleTranslations as Xc, DEFAULT_AUTOPLAY_DELAY_MS as Xd, showsDialog as Xf, worldMapLayerCount as Xi, imageAdjustmentsEqual as Xl, newStoryDocument as Xn, AnimSpriteFrameSchema as Xo, pasteWorldMapObjects as Xr, previewGlowStops as Xs, SceneDocSchema as Xt, effectiveWhen as Xu, crossFade as Y, removePlacePoint as Ya, findMissingTranslations as Yc, AutoplaySettingsSchema as Yd, resolvePortraitSettings as Yf, worldMapKeysIn as Yi, MAX_LIGHTING_PRESETS as Yl, StoryDocumentSchema as Yn, AnimSkinSchema as Yo, parseWorldMapClip as Yr, previewBase as Ys, SceneCreditsSchema as Yt, applyRoutes as Yu, duplicateItem as Z, setPlacePoint as Za, markupMatches as Zc, DialogPlaybackSchema as Zd, showsStage as Zf, worldMapLayerKey as Zi, isBuiltinLightingPreset as Zl, ExportBundleSchema as Zn, AnimSpriteSheetSchema as Zo, removeWorldMapStampImage as Zr, scaledColor as Zs, SceneFadeCurveSchema as Zt, forkBlockEnd as Zu, TimelineLaneSchema as _, worldMapPathStyle as _a, assetIdOfRef as _c, NarrationStepSchema as _d, EASINGS as _f, worldMapCopyableKey as _i, CORNERS as _l, revealTokens as _n, animationView as _o, FlagValue as _p, addWorldMapPath as _r, ShapePointSchema as _s, restackItem as _t, CharacterFitSchema as _u, TIMELINE_LANE_KINDS as a, WORLD_MAP_SEA_STROKE_POINTS as aa, AssetManifestSchema as ac, DelayStepSchema as ad, IMAGE_ADJUST_RANGE as af, setWorldMapRotation as ai, RequestedFileSchema as al, SceneTextPanelSchema as an, characterGroupAncestors as ao, resolveEffect as ap, WorldMapDraftPlanSchema as ar, DEFAULT_GRAVITY as as, nextSceneMarkerName as at, mergePlaces as au, renameTimelineCharacterRefs as b, MAX_WORLD_MAP_POINTS as ba, assetSlugFromName as bc, SetStepSchema as bd, ImageFitSchema as bf, worldMapHit as bi, DEFAULT_SCENE_FADE_MS as bl, CREDITS_FADE as bn, frameAnimationNode as bo, LangCode as bp, fillWorldMapTerritory as br, animationProfile as bs, sceneText as bt, DEFAULT_HEAD as bu, TimelineAnchorSchema as c, paintWorldMapSea as ca, IMAGE_SIZE as cc, EventStepSchema as cd, OBJECT_ADJUST_RANGE as cf, setWorldMapVisibility as ci, TRIGGER_PRESENTATIONS as cl, SceneTrackSchema as cn, characterGroupRows as co, conditionFlags as cp, parseWorldMapDraft as cr, MAX_PARTICLE_COLORS as cs, pasteClip as ct, placeDescendants as cu, TimelineItemDisplaySchema as d, updateWorldMapSeaZone as da, ROLE_PREFIX as dc, ForkStepSchema as dd, ObjectFrameSchema as df, sortWorldMapStamps as di, storyScenes as dl, sceneAssetRefs as dn, isAnimationTemplate as do, AssetKey as dp, worldMapRoute as dr, MAX_PATH_POINTS as ds, removeSceneLanguage as dt, placeMatches as du, worldMapRect as ea, ASSET_ORIGIN_KINDS as ec, routeIndex as ed, BG_STYLES as ef, resizeWorldMapObjects as ei, hashText as el, SceneLoopSchema as en, worldMapPointCount as eo, EFFECT_SPECS as ep, FlagRegistrySchema as er, AnimationDocSchema as es, moveItem as et, serializeLightingPreset as eu, TimelineItemKindSchema as f, worldMapSeaOf as fa, UPLOAD_ACCEPT as fc, GotoStepSchema as fd, ObjectStyleSchema as ff, syncWorldMapStampSheet as fi, triggerPresentation as fl, sceneEventTime as fn, parseAnimationDoc as fo, AssetName as fp, WORLD_MAP_CHANGES_MAX as fr, MAX_SHAPE_POINTS as fs, removeSceneMarker as ft, placeName as fu, TimelineLaneKindSchema as g, worldMapLinePath as ga, VIDEO_WARN_BYTES as gc, MarkStepSchema as gd, AnimationSchema as gf, worldMapCopyable as gi, BoxStyleSchema as gl, revealOpacity as gn, FrameAnimationDocSchema as go, FlagName as gp, WORLD_MAP_LINE_KINDS as gr, ShapeFormSchema as gs, resizeItem as gt, CHARACTER_PORTRAIT_FIELDS as gu, TimelineLaneGroupSchema as h, setWorldMapRoadType as ha, UPLOAD_TYPES as hc, LineStepSchema as hd, ToneMood as hf, worldMapClipClearance as hi, BORDER_PRESETS as hl, revealFraction as hn, AnimationAssetDocSchema as ho, DurationMs as hp, parseWorldMapChanges as hr, PART_PREFIX as hs, renameTrack as ht, usedPlaces as hu, TIMELINE_LANE_GROUPS as i, WORLD_MAP_SEA_DEFAULTS as ia, AssetKind as ic, ChoiceStepSchema as id, IMAGE_ADJUSTS as if, setWorldMapLook as ii, MAX_REQUESTED_FILES as il, SceneSlideDirSchema as in, CharacterGroupSchema as io, effectSettingsShape as ip, WORLD_MAP_DRAFT_SCENERY as ir, CAMERA_PARAM as is, nextOnRow as it, canSetPlaceParent as iu, sceneTextRefs as j, WorldMapLandSchema as ja, renameAssetRefs as jc, LINE_ENTRANCES as jd, LinePortraitSchema as jf, worldMapPathFade as ji, SceneResetSchema as jl, stepReference as jn, AnimBlendSchema as jo, updateWorldMapTerritory as jr, partRef as js, setTrackFlag as jt, characterVariantName as ju, readSceneReply as k, WorldMapDocSchema as ka, parseAssetOriginRequest as kc, FACE_PLACEMENTS as kd, FACE_SIDES as kf, worldMapLockState as ki, SCENE_CARD_MIN_MS as kl, sequenceItemReference as kn, ANIM_TRACKS as ko, removeWorldMapPathPoint as kr, partDepth as ks, setSceneText as kt, characterIdFromName as ku, TimelineDocSchema as l, removeWorldMapSeaZone as la, IMAGE_WIDTHS as lc, ExprChangeSchema as ld, OBJECT_STYLES as lf, settleWorldMapStamps as li, TriggerPresentationSchema as ll, SceneTransformSchema as ln, ANIMATION_TEMPLATES as lo, conditionUsesCompleted as lp, WORLD_MAP_ROUTE_KINDS as lr, MAX_PARTS as ls, placeTrack as lt, placeDescription as lu, TimelineItemTranslationSchema as m, WORLD_MAP_ROAD_DEFAULTS as ma, UPLOAD_MAX_BYTES as mc, LeaveStepSchema as md, TONE_MOODS as mf, updateWorldMapPath as mi, BACKGROUND_PRESETS as ml, REVEAL_MS as mn, LayerClipboardSchema as mo, AssetRefOrEmpty as mp, applyWorldMapChanges as mr, PARTICLE_FORMS as ms, renameSceneMarker as mt, publicPlace as mu, TIMELINE_FORMAT as n, worldMapTerritoryAt as na, ASSET_ROLES as nc, AutoplayStartStepSchema as nd, BRIGHTNESS_MIN as nf, setWorldMapLabelText as ni, DEFAULT_TRIGGER_PRESENTATION as nl, SceneRevealSchema as nn, describeCharacterChanges as no, Size$1 as np, importAltaProject as nr, BONE_ROLES as ns, moveTrack as nt, PlaceKindSchema as nu, TIMELINE_VERSION as o, addWorldMapSeaZone as oa, FILE_NAME_MAX as oc, EXPR_CHANGES as od, ImageAdjustSchema as of, setWorldMapSize as oi, SceneSchema as ol, SceneTextTailSchema as on, characterGroupName as oo, ConditionSchema as op, buildWorldMapDraft as or, DEFAULT_JUMP as os, packRows as ot, placeAncestors as ou, TimelineItemSchema as p, WORLD_MAP_LINE_TYPES as pa, UPLOAD_ACCEPT_ALL as pc, HoldEndStepSchema as pd, StageOpSchema as pf, updateWorldMapLabel as pi, triggeredScenes as pl, sceneLength as pn, KeyClipboardSchema as po, AssetRef as pp, WorldMapChangeSchema as pr, MOTION_BLUR_SHUTTER as ps, removeTrack as pt, placePath as pu, clearTransformKeys as q, movePlacePoints as qa, StringTableSchema as qc, resolveLinePresentation as qd, TONE_LOOK as qf, removeWorldMapObjects as qi, LightingPresetListSchema as ql, parseStory as qn, AnimPathConstraintSchema as qo, moveWorldMapObjects as qr, normalizeHex as qs, SCENE_SLIDE_DISTANCE as qt, resolveTransition as qu, TIMELINE_ITEM_KINDS as r, WORLD_MAP_FRIEND_SEA_ZONES as ra, AssetEntrySchema as rc, ChoiceOptionSchema as rd, BgStyleSchema as rf, setWorldMapLocked as ri, FlagDeclSchema as rl, SceneSectionSchema as rn, parseCharacterChanges as ro, Speed as rp, WORLD_MAP_DRAFT_LIMITS as rr, BoneRoleSchema as rs, moveTransformKeys as rt, PlaceSchema as ru, TimelineAnchorRelationSchema as s, clearWorldMapSeaStrokes as sa, HIDDEN_ROLES as sc, EndStepSchema as sd, OBJECT_ADJUSTS as sf, setWorldMapStyle as si, StorySchema as sl, SceneTrackKindSchema as sn, characterGroupPath as so, SetOpSchema as sp, describeWorldMapDraft as sr, MAX_PARTICLES as ss, parseSceneClip as st, placeChildren as su, TIMELINE_ANCHOR_RELATIONS as t, worldMapStampKey as ta, ASSET_PREFIX as tc, AutoplayEndStepSchema as td, BRIGHTNESS_MAX as tf, scatterWorldMapStamps as ti, ContractSchema as tl, SceneMoveSchema as tn, applyCharacterChanges as to, EffectName as tp, ThemeSchema as tr, BONE_COLORS as ts, moveSceneMarker as tt, PLACE_KINDS as tu, TimelineGapSchema as u, setWorldMapSeaStyle as ua, ROLE_MEDIA as uc, ForkRouteSchema as ud, ObjectAdjustSchema as uf, shiftWorldMap as ui, TriggerSchema as ul, newSceneDoc as un, animationTemplate as uo, ASSET_ID_REF as up, isWorldMapRouteKind as ur, MAX_PART_DEPTH as us, removeItem as ut, placeIdFromName as uu, emptyTimelineDoc as v, worldMapRoadStyle as va, assetNameFromFile as vc, PlaySceneStepSchema as vd, EasingSchema as vf, worldMapEditableKeys as vi, CornersSchema as vl, revealUnit as vn, emptyFrameAnimation as vo, HexColor$1 as vp, eraseWorldMapLand as vr, WIND_SPEED as vs, sceneItemTypeFor as vt, CharacterHeadSchema as vu, timelineStoryIds as w, WORLD_MAP_LABEL_LEVELS as wa, formatAssetOriginRequest as wc, TransitionChannelSchema as wd, SequenceIdSchema as wf, worldMapLabelSize as wi, DEFAULT_SCENE_TITLE_MS as wl, creditsProgress as wn, ANIMATION_DOC_FORMAT as wo, Slot as wp, moveWorldMapPathPoint as wr, emitterCapacity as ws, setGuides as wt, PortraitCropSchema as wu, timelineCharacterIds as x, WORLD_MAP_FORMAT as xa, cleanFileName as xc, StepSchema as xd, ImageFocusSchema as xf, worldMapHitBehind as xi, DEFAULT_SCENE_GAP_MS as xl, CREDITS_GAP as xn, frameAnimationView as xo, Pos as xp, insertWorldMapLandPoint as xr, behaviorParam as xs, sceneTextCount as xt, INHERITED_CHARACTER_FIELDS as xu, parseTimelineDoc as y, worldMapSimplifyLine as ya, assetRefOf as yc, SequenceStepSchema as yd, IMAGE_FOCUS as yf, worldMapFadeIn as yi, DEFAULT_NAME_TAG as yl, CREDITS_COLUMNS as yn, frameAnimationLength as yo, Id as yp, eraseWorldMapPolygon as yr, animationAssetRefs as ys, sceneLanguages as yt, CharacterSchema as yu, SCENE_TRANSITION_PRESETS as z, WorldMapSeaSchema as za, SpriteSliceSchema as zc, SpeakerBadgeSchema as zd, PORTRAIT_TONES as zf, worldMapStampLocked as zi, TEXT_STYLES as zl, branchingEventSteps as zn, AnimIkConstraintSchema as zo, addWorldMapStamp as zr, MAX_LIGHTS as zs, transformKeyTimes as zt, mergeCharacters as zu };

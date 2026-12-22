@@ -157,6 +157,16 @@ export declare const NameTagStyleSchema: z.ZodObject<{
 }, z.core.$strict>;
 export type NameTagStyle = z.infer<typeof NameTagStyleSchema>;
 export declare const StorySettingsSchema: z.ZodObject<{
+    lightingPresets: z.ZodOptional<z.ZodArray<z.ZodObject<{
+        id: z.ZodString;
+        name: z.ZodString;
+        adjust: z.ZodObject<{
+            temperature: z.ZodOptional<z.ZodNumber>;
+            brightness: z.ZodOptional<z.ZodNumber>;
+            contrast: z.ZodOptional<z.ZodNumber>;
+            saturation: z.ZodOptional<z.ZodNumber>;
+        }, z.core.$strict>;
+    }, z.core.$strict>>>;
     presentation: z.ZodOptional<z.ZodObject<{
         line: z.ZodOptional<z.ZodObject<{
             mode: z.ZodOptional<z.ZodEnum<{
@@ -168,6 +178,10 @@ export declare const StorySettingsSchema: z.ZodObject<{
             position: z.ZodOptional<z.ZodEnum<{
                 top: "top";
                 bottom: "bottom";
+            }>>;
+            facePlacement: z.ZodOptional<z.ZodEnum<{
+                inside: "inside";
+                outside: "outside";
             }>>;
             enter: z.ZodOptional<z.ZodEnum<{
                 "portrait-short": "portrait-short";

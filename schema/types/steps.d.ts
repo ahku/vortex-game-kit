@@ -110,6 +110,38 @@ export declare const NarrationStepSchema: z.ZodObject<{
             back: "back";
             front: "front";
         }>>;
+        frame: z.ZodOptional<z.ZodObject<{
+            fit: z.ZodEnum<{
+                cover: "cover";
+                contain: "contain";
+                stretch: "stretch";
+            }>;
+            width: z.ZodNumber;
+            height: z.ZodNumber;
+            focus: z.ZodOptional<z.ZodEnum<{
+                left: "left";
+                center: "center";
+                right: "right";
+                "top-left": "top-left";
+                top: "top";
+                "top-right": "top-right";
+                "bottom-left": "bottom-left";
+                bottom: "bottom";
+                "bottom-right": "bottom-right";
+            }>>;
+        }, z.core.$strict>>;
+        style: z.ZodOptional<z.ZodEnum<{
+            shadow: "shadow";
+            border: "border";
+        }>>;
+        adjust: z.ZodOptional<z.ZodObject<{
+            temperature: z.ZodOptional<z.ZodNumber>;
+            brightness: z.ZodOptional<z.ZodNumber>;
+            contrast: z.ZodOptional<z.ZodNumber>;
+            saturation: z.ZodOptional<z.ZodNumber>;
+        }, z.core.$strict>>;
+        flipX: z.ZodOptional<z.ZodLiteral<true>>;
+        flipY: z.ZodOptional<z.ZodLiteral<true>>;
         fadeMs: z.ZodOptional<z.ZodNumber>;
     }, z.core.$strict>, z.ZodObject<{
         op: z.ZodLiteral<"hide">;
@@ -158,6 +190,11 @@ export declare const NarrationStepSchema: z.ZodObject<{
         op: z.ZodLiteral<"light">;
         who: z.ZodString;
         brightness: z.ZodNumber;
+        adjust: z.ZodOptional<z.ZodObject<{
+            contrast: z.ZodOptional<z.ZodNumber>;
+            saturation: z.ZodOptional<z.ZodNumber>;
+            temperature: z.ZodOptional<z.ZodNumber>;
+        }, z.core.$strict>>;
     }, z.core.$strict>, z.ZodObject<{
         op: z.ZodLiteral<"clear">;
         what: z.ZodEnum<{
@@ -202,6 +239,10 @@ export declare const LineStepSchema: z.ZodObject<{
         position: z.ZodOptional<z.ZodEnum<{
             top: "top";
             bottom: "bottom";
+        }>>;
+        facePlacement: z.ZodOptional<z.ZodEnum<{
+            inside: "inside";
+            outside: "outside";
         }>>;
         enter: z.ZodOptional<z.ZodEnum<{
             "portrait-short": "portrait-short";
@@ -353,6 +394,38 @@ export declare const LineStepSchema: z.ZodObject<{
             back: "back";
             front: "front";
         }>>;
+        frame: z.ZodOptional<z.ZodObject<{
+            fit: z.ZodEnum<{
+                cover: "cover";
+                contain: "contain";
+                stretch: "stretch";
+            }>;
+            width: z.ZodNumber;
+            height: z.ZodNumber;
+            focus: z.ZodOptional<z.ZodEnum<{
+                left: "left";
+                center: "center";
+                right: "right";
+                "top-left": "top-left";
+                top: "top";
+                "top-right": "top-right";
+                "bottom-left": "bottom-left";
+                bottom: "bottom";
+                "bottom-right": "bottom-right";
+            }>>;
+        }, z.core.$strict>>;
+        style: z.ZodOptional<z.ZodEnum<{
+            shadow: "shadow";
+            border: "border";
+        }>>;
+        adjust: z.ZodOptional<z.ZodObject<{
+            temperature: z.ZodOptional<z.ZodNumber>;
+            brightness: z.ZodOptional<z.ZodNumber>;
+            contrast: z.ZodOptional<z.ZodNumber>;
+            saturation: z.ZodOptional<z.ZodNumber>;
+        }, z.core.$strict>>;
+        flipX: z.ZodOptional<z.ZodLiteral<true>>;
+        flipY: z.ZodOptional<z.ZodLiteral<true>>;
         fadeMs: z.ZodOptional<z.ZodNumber>;
     }, z.core.$strict>, z.ZodObject<{
         op: z.ZodLiteral<"hide">;
@@ -401,6 +474,11 @@ export declare const LineStepSchema: z.ZodObject<{
         op: z.ZodLiteral<"light">;
         who: z.ZodString;
         brightness: z.ZodNumber;
+        adjust: z.ZodOptional<z.ZodObject<{
+            contrast: z.ZodOptional<z.ZodNumber>;
+            saturation: z.ZodOptional<z.ZodNumber>;
+            temperature: z.ZodOptional<z.ZodNumber>;
+        }, z.core.$strict>>;
     }, z.core.$strict>, z.ZodObject<{
         op: z.ZodLiteral<"clear">;
         what: z.ZodEnum<{
@@ -521,6 +599,38 @@ export declare const SequenceStepSchema: z.ZodObject<{
             back: "back";
             front: "front";
         }>>;
+        frame: z.ZodOptional<z.ZodObject<{
+            fit: z.ZodEnum<{
+                cover: "cover";
+                contain: "contain";
+                stretch: "stretch";
+            }>;
+            width: z.ZodNumber;
+            height: z.ZodNumber;
+            focus: z.ZodOptional<z.ZodEnum<{
+                left: "left";
+                center: "center";
+                right: "right";
+                "top-left": "top-left";
+                top: "top";
+                "top-right": "top-right";
+                "bottom-left": "bottom-left";
+                bottom: "bottom";
+                "bottom-right": "bottom-right";
+            }>>;
+        }, z.core.$strict>>;
+        style: z.ZodOptional<z.ZodEnum<{
+            shadow: "shadow";
+            border: "border";
+        }>>;
+        adjust: z.ZodOptional<z.ZodObject<{
+            temperature: z.ZodOptional<z.ZodNumber>;
+            brightness: z.ZodOptional<z.ZodNumber>;
+            contrast: z.ZodOptional<z.ZodNumber>;
+            saturation: z.ZodOptional<z.ZodNumber>;
+        }, z.core.$strict>>;
+        flipX: z.ZodOptional<z.ZodLiteral<true>>;
+        flipY: z.ZodOptional<z.ZodLiteral<true>>;
         fadeMs: z.ZodOptional<z.ZodNumber>;
     }, z.core.$strict>, z.ZodObject<{
         op: z.ZodLiteral<"hide">;
@@ -569,6 +679,11 @@ export declare const SequenceStepSchema: z.ZodObject<{
         op: z.ZodLiteral<"light">;
         who: z.ZodString;
         brightness: z.ZodNumber;
+        adjust: z.ZodOptional<z.ZodObject<{
+            contrast: z.ZodOptional<z.ZodNumber>;
+            saturation: z.ZodOptional<z.ZodNumber>;
+            temperature: z.ZodOptional<z.ZodNumber>;
+        }, z.core.$strict>>;
     }, z.core.$strict>, z.ZodObject<{
         op: z.ZodLiteral<"clear">;
         what: z.ZodEnum<{
@@ -683,6 +798,38 @@ export declare const PlaySceneStepSchema: z.ZodObject<{
             back: "back";
             front: "front";
         }>>;
+        frame: z.ZodOptional<z.ZodObject<{
+            fit: z.ZodEnum<{
+                cover: "cover";
+                contain: "contain";
+                stretch: "stretch";
+            }>;
+            width: z.ZodNumber;
+            height: z.ZodNumber;
+            focus: z.ZodOptional<z.ZodEnum<{
+                left: "left";
+                center: "center";
+                right: "right";
+                "top-left": "top-left";
+                top: "top";
+                "top-right": "top-right";
+                "bottom-left": "bottom-left";
+                bottom: "bottom";
+                "bottom-right": "bottom-right";
+            }>>;
+        }, z.core.$strict>>;
+        style: z.ZodOptional<z.ZodEnum<{
+            shadow: "shadow";
+            border: "border";
+        }>>;
+        adjust: z.ZodOptional<z.ZodObject<{
+            temperature: z.ZodOptional<z.ZodNumber>;
+            brightness: z.ZodOptional<z.ZodNumber>;
+            contrast: z.ZodOptional<z.ZodNumber>;
+            saturation: z.ZodOptional<z.ZodNumber>;
+        }, z.core.$strict>>;
+        flipX: z.ZodOptional<z.ZodLiteral<true>>;
+        flipY: z.ZodOptional<z.ZodLiteral<true>>;
         fadeMs: z.ZodOptional<z.ZodNumber>;
     }, z.core.$strict>, z.ZodObject<{
         op: z.ZodLiteral<"hide">;
@@ -731,6 +878,11 @@ export declare const PlaySceneStepSchema: z.ZodObject<{
         op: z.ZodLiteral<"light">;
         who: z.ZodString;
         brightness: z.ZodNumber;
+        adjust: z.ZodOptional<z.ZodObject<{
+            contrast: z.ZodOptional<z.ZodNumber>;
+            saturation: z.ZodOptional<z.ZodNumber>;
+            temperature: z.ZodOptional<z.ZodNumber>;
+        }, z.core.$strict>>;
     }, z.core.$strict>, z.ZodObject<{
         op: z.ZodLiteral<"clear">;
         what: z.ZodEnum<{
@@ -843,6 +995,38 @@ export declare const HoldEndStepSchema: z.ZodObject<{
             back: "back";
             front: "front";
         }>>;
+        frame: z.ZodOptional<z.ZodObject<{
+            fit: z.ZodEnum<{
+                cover: "cover";
+                contain: "contain";
+                stretch: "stretch";
+            }>;
+            width: z.ZodNumber;
+            height: z.ZodNumber;
+            focus: z.ZodOptional<z.ZodEnum<{
+                left: "left";
+                center: "center";
+                right: "right";
+                "top-left": "top-left";
+                top: "top";
+                "top-right": "top-right";
+                "bottom-left": "bottom-left";
+                bottom: "bottom";
+                "bottom-right": "bottom-right";
+            }>>;
+        }, z.core.$strict>>;
+        style: z.ZodOptional<z.ZodEnum<{
+            shadow: "shadow";
+            border: "border";
+        }>>;
+        adjust: z.ZodOptional<z.ZodObject<{
+            temperature: z.ZodOptional<z.ZodNumber>;
+            brightness: z.ZodOptional<z.ZodNumber>;
+            contrast: z.ZodOptional<z.ZodNumber>;
+            saturation: z.ZodOptional<z.ZodNumber>;
+        }, z.core.$strict>>;
+        flipX: z.ZodOptional<z.ZodLiteral<true>>;
+        flipY: z.ZodOptional<z.ZodLiteral<true>>;
         fadeMs: z.ZodOptional<z.ZodNumber>;
     }, z.core.$strict>, z.ZodObject<{
         op: z.ZodLiteral<"hide">;
@@ -891,6 +1075,11 @@ export declare const HoldEndStepSchema: z.ZodObject<{
         op: z.ZodLiteral<"light">;
         who: z.ZodString;
         brightness: z.ZodNumber;
+        adjust: z.ZodOptional<z.ZodObject<{
+            contrast: z.ZodOptional<z.ZodNumber>;
+            saturation: z.ZodOptional<z.ZodNumber>;
+            temperature: z.ZodOptional<z.ZodNumber>;
+        }, z.core.$strict>>;
     }, z.core.$strict>, z.ZodObject<{
         op: z.ZodLiteral<"clear">;
         what: z.ZodEnum<{
@@ -998,6 +1187,38 @@ export declare const DelayStepSchema: z.ZodObject<{
             back: "back";
             front: "front";
         }>>;
+        frame: z.ZodOptional<z.ZodObject<{
+            fit: z.ZodEnum<{
+                cover: "cover";
+                contain: "contain";
+                stretch: "stretch";
+            }>;
+            width: z.ZodNumber;
+            height: z.ZodNumber;
+            focus: z.ZodOptional<z.ZodEnum<{
+                left: "left";
+                center: "center";
+                right: "right";
+                "top-left": "top-left";
+                top: "top";
+                "top-right": "top-right";
+                "bottom-left": "bottom-left";
+                bottom: "bottom";
+                "bottom-right": "bottom-right";
+            }>>;
+        }, z.core.$strict>>;
+        style: z.ZodOptional<z.ZodEnum<{
+            shadow: "shadow";
+            border: "border";
+        }>>;
+        adjust: z.ZodOptional<z.ZodObject<{
+            temperature: z.ZodOptional<z.ZodNumber>;
+            brightness: z.ZodOptional<z.ZodNumber>;
+            contrast: z.ZodOptional<z.ZodNumber>;
+            saturation: z.ZodOptional<z.ZodNumber>;
+        }, z.core.$strict>>;
+        flipX: z.ZodOptional<z.ZodLiteral<true>>;
+        flipY: z.ZodOptional<z.ZodLiteral<true>>;
         fadeMs: z.ZodOptional<z.ZodNumber>;
     }, z.core.$strict>, z.ZodObject<{
         op: z.ZodLiteral<"hide">;
@@ -1046,6 +1267,11 @@ export declare const DelayStepSchema: z.ZodObject<{
         op: z.ZodLiteral<"light">;
         who: z.ZodString;
         brightness: z.ZodNumber;
+        adjust: z.ZodOptional<z.ZodObject<{
+            contrast: z.ZodOptional<z.ZodNumber>;
+            saturation: z.ZodOptional<z.ZodNumber>;
+            temperature: z.ZodOptional<z.ZodNumber>;
+        }, z.core.$strict>>;
     }, z.core.$strict>, z.ZodObject<{
         op: z.ZodLiteral<"clear">;
         what: z.ZodEnum<{
@@ -1187,6 +1413,38 @@ export declare const TransitionStepSchema: z.ZodObject<{
             back: "back";
             front: "front";
         }>>;
+        frame: z.ZodOptional<z.ZodObject<{
+            fit: z.ZodEnum<{
+                cover: "cover";
+                contain: "contain";
+                stretch: "stretch";
+            }>;
+            width: z.ZodNumber;
+            height: z.ZodNumber;
+            focus: z.ZodOptional<z.ZodEnum<{
+                left: "left";
+                center: "center";
+                right: "right";
+                "top-left": "top-left";
+                top: "top";
+                "top-right": "top-right";
+                "bottom-left": "bottom-left";
+                bottom: "bottom";
+                "bottom-right": "bottom-right";
+            }>>;
+        }, z.core.$strict>>;
+        style: z.ZodOptional<z.ZodEnum<{
+            shadow: "shadow";
+            border: "border";
+        }>>;
+        adjust: z.ZodOptional<z.ZodObject<{
+            temperature: z.ZodOptional<z.ZodNumber>;
+            brightness: z.ZodOptional<z.ZodNumber>;
+            contrast: z.ZodOptional<z.ZodNumber>;
+            saturation: z.ZodOptional<z.ZodNumber>;
+        }, z.core.$strict>>;
+        flipX: z.ZodOptional<z.ZodLiteral<true>>;
+        flipY: z.ZodOptional<z.ZodLiteral<true>>;
         fadeMs: z.ZodOptional<z.ZodNumber>;
     }, z.core.$strict>, z.ZodObject<{
         op: z.ZodLiteral<"hide">;
@@ -1235,6 +1493,11 @@ export declare const TransitionStepSchema: z.ZodObject<{
         op: z.ZodLiteral<"light">;
         who: z.ZodString;
         brightness: z.ZodNumber;
+        adjust: z.ZodOptional<z.ZodObject<{
+            contrast: z.ZodOptional<z.ZodNumber>;
+            saturation: z.ZodOptional<z.ZodNumber>;
+            temperature: z.ZodOptional<z.ZodNumber>;
+        }, z.core.$strict>>;
     }, z.core.$strict>, z.ZodObject<{
         op: z.ZodLiteral<"clear">;
         what: z.ZodEnum<{
@@ -1349,6 +1612,38 @@ export declare const EventStepSchema: z.ZodObject<{
             back: "back";
             front: "front";
         }>>;
+        frame: z.ZodOptional<z.ZodObject<{
+            fit: z.ZodEnum<{
+                cover: "cover";
+                contain: "contain";
+                stretch: "stretch";
+            }>;
+            width: z.ZodNumber;
+            height: z.ZodNumber;
+            focus: z.ZodOptional<z.ZodEnum<{
+                left: "left";
+                center: "center";
+                right: "right";
+                "top-left": "top-left";
+                top: "top";
+                "top-right": "top-right";
+                "bottom-left": "bottom-left";
+                bottom: "bottom";
+                "bottom-right": "bottom-right";
+            }>>;
+        }, z.core.$strict>>;
+        style: z.ZodOptional<z.ZodEnum<{
+            shadow: "shadow";
+            border: "border";
+        }>>;
+        adjust: z.ZodOptional<z.ZodObject<{
+            temperature: z.ZodOptional<z.ZodNumber>;
+            brightness: z.ZodOptional<z.ZodNumber>;
+            contrast: z.ZodOptional<z.ZodNumber>;
+            saturation: z.ZodOptional<z.ZodNumber>;
+        }, z.core.$strict>>;
+        flipX: z.ZodOptional<z.ZodLiteral<true>>;
+        flipY: z.ZodOptional<z.ZodLiteral<true>>;
         fadeMs: z.ZodOptional<z.ZodNumber>;
     }, z.core.$strict>, z.ZodObject<{
         op: z.ZodLiteral<"hide">;
@@ -1397,6 +1692,11 @@ export declare const EventStepSchema: z.ZodObject<{
         op: z.ZodLiteral<"light">;
         who: z.ZodString;
         brightness: z.ZodNumber;
+        adjust: z.ZodOptional<z.ZodObject<{
+            contrast: z.ZodOptional<z.ZodNumber>;
+            saturation: z.ZodOptional<z.ZodNumber>;
+            temperature: z.ZodOptional<z.ZodNumber>;
+        }, z.core.$strict>>;
     }, z.core.$strict>, z.ZodObject<{
         op: z.ZodLiteral<"clear">;
         what: z.ZodEnum<{
@@ -1508,6 +1808,38 @@ export declare const SetStepSchema: z.ZodObject<{
             back: "back";
             front: "front";
         }>>;
+        frame: z.ZodOptional<z.ZodObject<{
+            fit: z.ZodEnum<{
+                cover: "cover";
+                contain: "contain";
+                stretch: "stretch";
+            }>;
+            width: z.ZodNumber;
+            height: z.ZodNumber;
+            focus: z.ZodOptional<z.ZodEnum<{
+                left: "left";
+                center: "center";
+                right: "right";
+                "top-left": "top-left";
+                top: "top";
+                "top-right": "top-right";
+                "bottom-left": "bottom-left";
+                bottom: "bottom";
+                "bottom-right": "bottom-right";
+            }>>;
+        }, z.core.$strict>>;
+        style: z.ZodOptional<z.ZodEnum<{
+            shadow: "shadow";
+            border: "border";
+        }>>;
+        adjust: z.ZodOptional<z.ZodObject<{
+            temperature: z.ZodOptional<z.ZodNumber>;
+            brightness: z.ZodOptional<z.ZodNumber>;
+            contrast: z.ZodOptional<z.ZodNumber>;
+            saturation: z.ZodOptional<z.ZodNumber>;
+        }, z.core.$strict>>;
+        flipX: z.ZodOptional<z.ZodLiteral<true>>;
+        flipY: z.ZodOptional<z.ZodLiteral<true>>;
         fadeMs: z.ZodOptional<z.ZodNumber>;
     }, z.core.$strict>, z.ZodObject<{
         op: z.ZodLiteral<"hide">;
@@ -1556,6 +1888,11 @@ export declare const SetStepSchema: z.ZodObject<{
         op: z.ZodLiteral<"light">;
         who: z.ZodString;
         brightness: z.ZodNumber;
+        adjust: z.ZodOptional<z.ZodObject<{
+            contrast: z.ZodOptional<z.ZodNumber>;
+            saturation: z.ZodOptional<z.ZodNumber>;
+            temperature: z.ZodOptional<z.ZodNumber>;
+        }, z.core.$strict>>;
     }, z.core.$strict>, z.ZodObject<{
         op: z.ZodLiteral<"clear">;
         what: z.ZodEnum<{
@@ -1689,6 +2026,38 @@ export declare const ChoiceStepSchema: z.ZodObject<{
             back: "back";
             front: "front";
         }>>;
+        frame: z.ZodOptional<z.ZodObject<{
+            fit: z.ZodEnum<{
+                cover: "cover";
+                contain: "contain";
+                stretch: "stretch";
+            }>;
+            width: z.ZodNumber;
+            height: z.ZodNumber;
+            focus: z.ZodOptional<z.ZodEnum<{
+                left: "left";
+                center: "center";
+                right: "right";
+                "top-left": "top-left";
+                top: "top";
+                "top-right": "top-right";
+                "bottom-left": "bottom-left";
+                bottom: "bottom";
+                "bottom-right": "bottom-right";
+            }>>;
+        }, z.core.$strict>>;
+        style: z.ZodOptional<z.ZodEnum<{
+            shadow: "shadow";
+            border: "border";
+        }>>;
+        adjust: z.ZodOptional<z.ZodObject<{
+            temperature: z.ZodOptional<z.ZodNumber>;
+            brightness: z.ZodOptional<z.ZodNumber>;
+            contrast: z.ZodOptional<z.ZodNumber>;
+            saturation: z.ZodOptional<z.ZodNumber>;
+        }, z.core.$strict>>;
+        flipX: z.ZodOptional<z.ZodLiteral<true>>;
+        flipY: z.ZodOptional<z.ZodLiteral<true>>;
         fadeMs: z.ZodOptional<z.ZodNumber>;
     }, z.core.$strict>, z.ZodObject<{
         op: z.ZodLiteral<"hide">;
@@ -1737,6 +2106,11 @@ export declare const ChoiceStepSchema: z.ZodObject<{
         op: z.ZodLiteral<"light">;
         who: z.ZodString;
         brightness: z.ZodNumber;
+        adjust: z.ZodOptional<z.ZodObject<{
+            contrast: z.ZodOptional<z.ZodNumber>;
+            saturation: z.ZodOptional<z.ZodNumber>;
+            temperature: z.ZodOptional<z.ZodNumber>;
+        }, z.core.$strict>>;
     }, z.core.$strict>, z.ZodObject<{
         op: z.ZodLiteral<"clear">;
         what: z.ZodEnum<{
@@ -1843,6 +2217,38 @@ export declare const EndStepSchema: z.ZodObject<{
             back: "back";
             front: "front";
         }>>;
+        frame: z.ZodOptional<z.ZodObject<{
+            fit: z.ZodEnum<{
+                cover: "cover";
+                contain: "contain";
+                stretch: "stretch";
+            }>;
+            width: z.ZodNumber;
+            height: z.ZodNumber;
+            focus: z.ZodOptional<z.ZodEnum<{
+                left: "left";
+                center: "center";
+                right: "right";
+                "top-left": "top-left";
+                top: "top";
+                "top-right": "top-right";
+                "bottom-left": "bottom-left";
+                bottom: "bottom";
+                "bottom-right": "bottom-right";
+            }>>;
+        }, z.core.$strict>>;
+        style: z.ZodOptional<z.ZodEnum<{
+            shadow: "shadow";
+            border: "border";
+        }>>;
+        adjust: z.ZodOptional<z.ZodObject<{
+            temperature: z.ZodOptional<z.ZodNumber>;
+            brightness: z.ZodOptional<z.ZodNumber>;
+            contrast: z.ZodOptional<z.ZodNumber>;
+            saturation: z.ZodOptional<z.ZodNumber>;
+        }, z.core.$strict>>;
+        flipX: z.ZodOptional<z.ZodLiteral<true>>;
+        flipY: z.ZodOptional<z.ZodLiteral<true>>;
         fadeMs: z.ZodOptional<z.ZodNumber>;
     }, z.core.$strict>, z.ZodObject<{
         op: z.ZodLiteral<"hide">;
@@ -1891,6 +2297,11 @@ export declare const EndStepSchema: z.ZodObject<{
         op: z.ZodLiteral<"light">;
         who: z.ZodString;
         brightness: z.ZodNumber;
+        adjust: z.ZodOptional<z.ZodObject<{
+            contrast: z.ZodOptional<z.ZodNumber>;
+            saturation: z.ZodOptional<z.ZodNumber>;
+            temperature: z.ZodOptional<z.ZodNumber>;
+        }, z.core.$strict>>;
     }, z.core.$strict>, z.ZodObject<{
         op: z.ZodLiteral<"clear">;
         what: z.ZodEnum<{
@@ -2003,6 +2414,38 @@ export declare const LeaveStepSchema: z.ZodObject<{
             back: "back";
             front: "front";
         }>>;
+        frame: z.ZodOptional<z.ZodObject<{
+            fit: z.ZodEnum<{
+                cover: "cover";
+                contain: "contain";
+                stretch: "stretch";
+            }>;
+            width: z.ZodNumber;
+            height: z.ZodNumber;
+            focus: z.ZodOptional<z.ZodEnum<{
+                left: "left";
+                center: "center";
+                right: "right";
+                "top-left": "top-left";
+                top: "top";
+                "top-right": "top-right";
+                "bottom-left": "bottom-left";
+                bottom: "bottom";
+                "bottom-right": "bottom-right";
+            }>>;
+        }, z.core.$strict>>;
+        style: z.ZodOptional<z.ZodEnum<{
+            shadow: "shadow";
+            border: "border";
+        }>>;
+        adjust: z.ZodOptional<z.ZodObject<{
+            temperature: z.ZodOptional<z.ZodNumber>;
+            brightness: z.ZodOptional<z.ZodNumber>;
+            contrast: z.ZodOptional<z.ZodNumber>;
+            saturation: z.ZodOptional<z.ZodNumber>;
+        }, z.core.$strict>>;
+        flipX: z.ZodOptional<z.ZodLiteral<true>>;
+        flipY: z.ZodOptional<z.ZodLiteral<true>>;
         fadeMs: z.ZodOptional<z.ZodNumber>;
     }, z.core.$strict>, z.ZodObject<{
         op: z.ZodLiteral<"hide">;
@@ -2051,6 +2494,11 @@ export declare const LeaveStepSchema: z.ZodObject<{
         op: z.ZodLiteral<"light">;
         who: z.ZodString;
         brightness: z.ZodNumber;
+        adjust: z.ZodOptional<z.ZodObject<{
+            contrast: z.ZodOptional<z.ZodNumber>;
+            saturation: z.ZodOptional<z.ZodNumber>;
+            temperature: z.ZodOptional<z.ZodNumber>;
+        }, z.core.$strict>>;
     }, z.core.$strict>, z.ZodObject<{
         op: z.ZodLiteral<"clear">;
         what: z.ZodEnum<{
@@ -2163,6 +2611,38 @@ export declare const GotoStepSchema: z.ZodObject<{
             back: "back";
             front: "front";
         }>>;
+        frame: z.ZodOptional<z.ZodObject<{
+            fit: z.ZodEnum<{
+                cover: "cover";
+                contain: "contain";
+                stretch: "stretch";
+            }>;
+            width: z.ZodNumber;
+            height: z.ZodNumber;
+            focus: z.ZodOptional<z.ZodEnum<{
+                left: "left";
+                center: "center";
+                right: "right";
+                "top-left": "top-left";
+                top: "top";
+                "top-right": "top-right";
+                "bottom-left": "bottom-left";
+                bottom: "bottom";
+                "bottom-right": "bottom-right";
+            }>>;
+        }, z.core.$strict>>;
+        style: z.ZodOptional<z.ZodEnum<{
+            shadow: "shadow";
+            border: "border";
+        }>>;
+        adjust: z.ZodOptional<z.ZodObject<{
+            temperature: z.ZodOptional<z.ZodNumber>;
+            brightness: z.ZodOptional<z.ZodNumber>;
+            contrast: z.ZodOptional<z.ZodNumber>;
+            saturation: z.ZodOptional<z.ZodNumber>;
+        }, z.core.$strict>>;
+        flipX: z.ZodOptional<z.ZodLiteral<true>>;
+        flipY: z.ZodOptional<z.ZodLiteral<true>>;
         fadeMs: z.ZodOptional<z.ZodNumber>;
     }, z.core.$strict>, z.ZodObject<{
         op: z.ZodLiteral<"hide">;
@@ -2211,6 +2691,11 @@ export declare const GotoStepSchema: z.ZodObject<{
         op: z.ZodLiteral<"light">;
         who: z.ZodString;
         brightness: z.ZodNumber;
+        adjust: z.ZodOptional<z.ZodObject<{
+            contrast: z.ZodOptional<z.ZodNumber>;
+            saturation: z.ZodOptional<z.ZodNumber>;
+            temperature: z.ZodOptional<z.ZodNumber>;
+        }, z.core.$strict>>;
     }, z.core.$strict>, z.ZodObject<{
         op: z.ZodLiteral<"clear">;
         what: z.ZodEnum<{
@@ -2320,6 +2805,38 @@ export declare const MarkStepSchema: z.ZodObject<{
             back: "back";
             front: "front";
         }>>;
+        frame: z.ZodOptional<z.ZodObject<{
+            fit: z.ZodEnum<{
+                cover: "cover";
+                contain: "contain";
+                stretch: "stretch";
+            }>;
+            width: z.ZodNumber;
+            height: z.ZodNumber;
+            focus: z.ZodOptional<z.ZodEnum<{
+                left: "left";
+                center: "center";
+                right: "right";
+                "top-left": "top-left";
+                top: "top";
+                "top-right": "top-right";
+                "bottom-left": "bottom-left";
+                bottom: "bottom";
+                "bottom-right": "bottom-right";
+            }>>;
+        }, z.core.$strict>>;
+        style: z.ZodOptional<z.ZodEnum<{
+            shadow: "shadow";
+            border: "border";
+        }>>;
+        adjust: z.ZodOptional<z.ZodObject<{
+            temperature: z.ZodOptional<z.ZodNumber>;
+            brightness: z.ZodOptional<z.ZodNumber>;
+            contrast: z.ZodOptional<z.ZodNumber>;
+            saturation: z.ZodOptional<z.ZodNumber>;
+        }, z.core.$strict>>;
+        flipX: z.ZodOptional<z.ZodLiteral<true>>;
+        flipY: z.ZodOptional<z.ZodLiteral<true>>;
         fadeMs: z.ZodOptional<z.ZodNumber>;
     }, z.core.$strict>, z.ZodObject<{
         op: z.ZodLiteral<"hide">;
@@ -2368,6 +2885,11 @@ export declare const MarkStepSchema: z.ZodObject<{
         op: z.ZodLiteral<"light">;
         who: z.ZodString;
         brightness: z.ZodNumber;
+        adjust: z.ZodOptional<z.ZodObject<{
+            contrast: z.ZodOptional<z.ZodNumber>;
+            saturation: z.ZodOptional<z.ZodNumber>;
+            temperature: z.ZodOptional<z.ZodNumber>;
+        }, z.core.$strict>>;
     }, z.core.$strict>, z.ZodObject<{
         op: z.ZodLiteral<"clear">;
         what: z.ZodEnum<{
@@ -2489,6 +3011,38 @@ export declare const ForkStepSchema: z.ZodObject<{
             back: "back";
             front: "front";
         }>>;
+        frame: z.ZodOptional<z.ZodObject<{
+            fit: z.ZodEnum<{
+                cover: "cover";
+                contain: "contain";
+                stretch: "stretch";
+            }>;
+            width: z.ZodNumber;
+            height: z.ZodNumber;
+            focus: z.ZodOptional<z.ZodEnum<{
+                left: "left";
+                center: "center";
+                right: "right";
+                "top-left": "top-left";
+                top: "top";
+                "top-right": "top-right";
+                "bottom-left": "bottom-left";
+                bottom: "bottom";
+                "bottom-right": "bottom-right";
+            }>>;
+        }, z.core.$strict>>;
+        style: z.ZodOptional<z.ZodEnum<{
+            shadow: "shadow";
+            border: "border";
+        }>>;
+        adjust: z.ZodOptional<z.ZodObject<{
+            temperature: z.ZodOptional<z.ZodNumber>;
+            brightness: z.ZodOptional<z.ZodNumber>;
+            contrast: z.ZodOptional<z.ZodNumber>;
+            saturation: z.ZodOptional<z.ZodNumber>;
+        }, z.core.$strict>>;
+        flipX: z.ZodOptional<z.ZodLiteral<true>>;
+        flipY: z.ZodOptional<z.ZodLiteral<true>>;
         fadeMs: z.ZodOptional<z.ZodNumber>;
     }, z.core.$strict>, z.ZodObject<{
         op: z.ZodLiteral<"hide">;
@@ -2537,6 +3091,11 @@ export declare const ForkStepSchema: z.ZodObject<{
         op: z.ZodLiteral<"light">;
         who: z.ZodString;
         brightness: z.ZodNumber;
+        adjust: z.ZodOptional<z.ZodObject<{
+            contrast: z.ZodOptional<z.ZodNumber>;
+            saturation: z.ZodOptional<z.ZodNumber>;
+            temperature: z.ZodOptional<z.ZodNumber>;
+        }, z.core.$strict>>;
     }, z.core.$strict>, z.ZodObject<{
         op: z.ZodLiteral<"clear">;
         what: z.ZodEnum<{
@@ -2646,6 +3205,38 @@ export declare const AutoplayStartStepSchema: z.ZodObject<{
             back: "back";
             front: "front";
         }>>;
+        frame: z.ZodOptional<z.ZodObject<{
+            fit: z.ZodEnum<{
+                cover: "cover";
+                contain: "contain";
+                stretch: "stretch";
+            }>;
+            width: z.ZodNumber;
+            height: z.ZodNumber;
+            focus: z.ZodOptional<z.ZodEnum<{
+                left: "left";
+                center: "center";
+                right: "right";
+                "top-left": "top-left";
+                top: "top";
+                "top-right": "top-right";
+                "bottom-left": "bottom-left";
+                bottom: "bottom";
+                "bottom-right": "bottom-right";
+            }>>;
+        }, z.core.$strict>>;
+        style: z.ZodOptional<z.ZodEnum<{
+            shadow: "shadow";
+            border: "border";
+        }>>;
+        adjust: z.ZodOptional<z.ZodObject<{
+            temperature: z.ZodOptional<z.ZodNumber>;
+            brightness: z.ZodOptional<z.ZodNumber>;
+            contrast: z.ZodOptional<z.ZodNumber>;
+            saturation: z.ZodOptional<z.ZodNumber>;
+        }, z.core.$strict>>;
+        flipX: z.ZodOptional<z.ZodLiteral<true>>;
+        flipY: z.ZodOptional<z.ZodLiteral<true>>;
         fadeMs: z.ZodOptional<z.ZodNumber>;
     }, z.core.$strict>, z.ZodObject<{
         op: z.ZodLiteral<"hide">;
@@ -2694,6 +3285,11 @@ export declare const AutoplayStartStepSchema: z.ZodObject<{
         op: z.ZodLiteral<"light">;
         who: z.ZodString;
         brightness: z.ZodNumber;
+        adjust: z.ZodOptional<z.ZodObject<{
+            contrast: z.ZodOptional<z.ZodNumber>;
+            saturation: z.ZodOptional<z.ZodNumber>;
+            temperature: z.ZodOptional<z.ZodNumber>;
+        }, z.core.$strict>>;
     }, z.core.$strict>, z.ZodObject<{
         op: z.ZodLiteral<"clear">;
         what: z.ZodEnum<{
@@ -2799,6 +3395,38 @@ export declare const AutoplayEndStepSchema: z.ZodObject<{
             back: "back";
             front: "front";
         }>>;
+        frame: z.ZodOptional<z.ZodObject<{
+            fit: z.ZodEnum<{
+                cover: "cover";
+                contain: "contain";
+                stretch: "stretch";
+            }>;
+            width: z.ZodNumber;
+            height: z.ZodNumber;
+            focus: z.ZodOptional<z.ZodEnum<{
+                left: "left";
+                center: "center";
+                right: "right";
+                "top-left": "top-left";
+                top: "top";
+                "top-right": "top-right";
+                "bottom-left": "bottom-left";
+                bottom: "bottom";
+                "bottom-right": "bottom-right";
+            }>>;
+        }, z.core.$strict>>;
+        style: z.ZodOptional<z.ZodEnum<{
+            shadow: "shadow";
+            border: "border";
+        }>>;
+        adjust: z.ZodOptional<z.ZodObject<{
+            temperature: z.ZodOptional<z.ZodNumber>;
+            brightness: z.ZodOptional<z.ZodNumber>;
+            contrast: z.ZodOptional<z.ZodNumber>;
+            saturation: z.ZodOptional<z.ZodNumber>;
+        }, z.core.$strict>>;
+        flipX: z.ZodOptional<z.ZodLiteral<true>>;
+        flipY: z.ZodOptional<z.ZodLiteral<true>>;
         fadeMs: z.ZodOptional<z.ZodNumber>;
     }, z.core.$strict>, z.ZodObject<{
         op: z.ZodLiteral<"hide">;
@@ -2847,6 +3475,11 @@ export declare const AutoplayEndStepSchema: z.ZodObject<{
         op: z.ZodLiteral<"light">;
         who: z.ZodString;
         brightness: z.ZodNumber;
+        adjust: z.ZodOptional<z.ZodObject<{
+            contrast: z.ZodOptional<z.ZodNumber>;
+            saturation: z.ZodOptional<z.ZodNumber>;
+            temperature: z.ZodOptional<z.ZodNumber>;
+        }, z.core.$strict>>;
     }, z.core.$strict>, z.ZodObject<{
         op: z.ZodLiteral<"clear">;
         what: z.ZodEnum<{
@@ -2956,6 +3589,38 @@ export declare const StepSchema: z.ZodDiscriminatedUnion<[z.ZodObject<{
             back: "back";
             front: "front";
         }>>;
+        frame: z.ZodOptional<z.ZodObject<{
+            fit: z.ZodEnum<{
+                cover: "cover";
+                contain: "contain";
+                stretch: "stretch";
+            }>;
+            width: z.ZodNumber;
+            height: z.ZodNumber;
+            focus: z.ZodOptional<z.ZodEnum<{
+                left: "left";
+                center: "center";
+                right: "right";
+                "top-left": "top-left";
+                top: "top";
+                "top-right": "top-right";
+                "bottom-left": "bottom-left";
+                bottom: "bottom";
+                "bottom-right": "bottom-right";
+            }>>;
+        }, z.core.$strict>>;
+        style: z.ZodOptional<z.ZodEnum<{
+            shadow: "shadow";
+            border: "border";
+        }>>;
+        adjust: z.ZodOptional<z.ZodObject<{
+            temperature: z.ZodOptional<z.ZodNumber>;
+            brightness: z.ZodOptional<z.ZodNumber>;
+            contrast: z.ZodOptional<z.ZodNumber>;
+            saturation: z.ZodOptional<z.ZodNumber>;
+        }, z.core.$strict>>;
+        flipX: z.ZodOptional<z.ZodLiteral<true>>;
+        flipY: z.ZodOptional<z.ZodLiteral<true>>;
         fadeMs: z.ZodOptional<z.ZodNumber>;
     }, z.core.$strict>, z.ZodObject<{
         op: z.ZodLiteral<"hide">;
@@ -3004,6 +3669,11 @@ export declare const StepSchema: z.ZodDiscriminatedUnion<[z.ZodObject<{
         op: z.ZodLiteral<"light">;
         who: z.ZodString;
         brightness: z.ZodNumber;
+        adjust: z.ZodOptional<z.ZodObject<{
+            contrast: z.ZodOptional<z.ZodNumber>;
+            saturation: z.ZodOptional<z.ZodNumber>;
+            temperature: z.ZodOptional<z.ZodNumber>;
+        }, z.core.$strict>>;
     }, z.core.$strict>, z.ZodObject<{
         op: z.ZodLiteral<"clear">;
         what: z.ZodEnum<{
@@ -3108,6 +3778,38 @@ export declare const StepSchema: z.ZodDiscriminatedUnion<[z.ZodObject<{
             back: "back";
             front: "front";
         }>>;
+        frame: z.ZodOptional<z.ZodObject<{
+            fit: z.ZodEnum<{
+                cover: "cover";
+                contain: "contain";
+                stretch: "stretch";
+            }>;
+            width: z.ZodNumber;
+            height: z.ZodNumber;
+            focus: z.ZodOptional<z.ZodEnum<{
+                left: "left";
+                center: "center";
+                right: "right";
+                "top-left": "top-left";
+                top: "top";
+                "top-right": "top-right";
+                "bottom-left": "bottom-left";
+                bottom: "bottom";
+                "bottom-right": "bottom-right";
+            }>>;
+        }, z.core.$strict>>;
+        style: z.ZodOptional<z.ZodEnum<{
+            shadow: "shadow";
+            border: "border";
+        }>>;
+        adjust: z.ZodOptional<z.ZodObject<{
+            temperature: z.ZodOptional<z.ZodNumber>;
+            brightness: z.ZodOptional<z.ZodNumber>;
+            contrast: z.ZodOptional<z.ZodNumber>;
+            saturation: z.ZodOptional<z.ZodNumber>;
+        }, z.core.$strict>>;
+        flipX: z.ZodOptional<z.ZodLiteral<true>>;
+        flipY: z.ZodOptional<z.ZodLiteral<true>>;
         fadeMs: z.ZodOptional<z.ZodNumber>;
     }, z.core.$strict>, z.ZodObject<{
         op: z.ZodLiteral<"hide">;
@@ -3156,6 +3858,11 @@ export declare const StepSchema: z.ZodDiscriminatedUnion<[z.ZodObject<{
         op: z.ZodLiteral<"light">;
         who: z.ZodString;
         brightness: z.ZodNumber;
+        adjust: z.ZodOptional<z.ZodObject<{
+            contrast: z.ZodOptional<z.ZodNumber>;
+            saturation: z.ZodOptional<z.ZodNumber>;
+            temperature: z.ZodOptional<z.ZodNumber>;
+        }, z.core.$strict>>;
     }, z.core.$strict>, z.ZodObject<{
         op: z.ZodLiteral<"clear">;
         what: z.ZodEnum<{
@@ -3287,6 +3994,38 @@ export declare const StepSchema: z.ZodDiscriminatedUnion<[z.ZodObject<{
             back: "back";
             front: "front";
         }>>;
+        frame: z.ZodOptional<z.ZodObject<{
+            fit: z.ZodEnum<{
+                cover: "cover";
+                contain: "contain";
+                stretch: "stretch";
+            }>;
+            width: z.ZodNumber;
+            height: z.ZodNumber;
+            focus: z.ZodOptional<z.ZodEnum<{
+                left: "left";
+                center: "center";
+                right: "right";
+                "top-left": "top-left";
+                top: "top";
+                "top-right": "top-right";
+                "bottom-left": "bottom-left";
+                bottom: "bottom";
+                "bottom-right": "bottom-right";
+            }>>;
+        }, z.core.$strict>>;
+        style: z.ZodOptional<z.ZodEnum<{
+            shadow: "shadow";
+            border: "border";
+        }>>;
+        adjust: z.ZodOptional<z.ZodObject<{
+            temperature: z.ZodOptional<z.ZodNumber>;
+            brightness: z.ZodOptional<z.ZodNumber>;
+            contrast: z.ZodOptional<z.ZodNumber>;
+            saturation: z.ZodOptional<z.ZodNumber>;
+        }, z.core.$strict>>;
+        flipX: z.ZodOptional<z.ZodLiteral<true>>;
+        flipY: z.ZodOptional<z.ZodLiteral<true>>;
         fadeMs: z.ZodOptional<z.ZodNumber>;
     }, z.core.$strict>, z.ZodObject<{
         op: z.ZodLiteral<"hide">;
@@ -3335,6 +4074,11 @@ export declare const StepSchema: z.ZodDiscriminatedUnion<[z.ZodObject<{
         op: z.ZodLiteral<"light">;
         who: z.ZodString;
         brightness: z.ZodNumber;
+        adjust: z.ZodOptional<z.ZodObject<{
+            contrast: z.ZodOptional<z.ZodNumber>;
+            saturation: z.ZodOptional<z.ZodNumber>;
+            temperature: z.ZodOptional<z.ZodNumber>;
+        }, z.core.$strict>>;
     }, z.core.$strict>, z.ZodObject<{
         op: z.ZodLiteral<"clear">;
         what: z.ZodEnum<{
@@ -3367,6 +4111,10 @@ export declare const StepSchema: z.ZodDiscriminatedUnion<[z.ZodObject<{
         position: z.ZodOptional<z.ZodEnum<{
             top: "top";
             bottom: "bottom";
+        }>>;
+        facePlacement: z.ZodOptional<z.ZodEnum<{
+            inside: "inside";
+            outside: "outside";
         }>>;
         enter: z.ZodOptional<z.ZodEnum<{
             "portrait-short": "portrait-short";
@@ -3518,6 +4266,38 @@ export declare const StepSchema: z.ZodDiscriminatedUnion<[z.ZodObject<{
             back: "back";
             front: "front";
         }>>;
+        frame: z.ZodOptional<z.ZodObject<{
+            fit: z.ZodEnum<{
+                cover: "cover";
+                contain: "contain";
+                stretch: "stretch";
+            }>;
+            width: z.ZodNumber;
+            height: z.ZodNumber;
+            focus: z.ZodOptional<z.ZodEnum<{
+                left: "left";
+                center: "center";
+                right: "right";
+                "top-left": "top-left";
+                top: "top";
+                "top-right": "top-right";
+                "bottom-left": "bottom-left";
+                bottom: "bottom";
+                "bottom-right": "bottom-right";
+            }>>;
+        }, z.core.$strict>>;
+        style: z.ZodOptional<z.ZodEnum<{
+            shadow: "shadow";
+            border: "border";
+        }>>;
+        adjust: z.ZodOptional<z.ZodObject<{
+            temperature: z.ZodOptional<z.ZodNumber>;
+            brightness: z.ZodOptional<z.ZodNumber>;
+            contrast: z.ZodOptional<z.ZodNumber>;
+            saturation: z.ZodOptional<z.ZodNumber>;
+        }, z.core.$strict>>;
+        flipX: z.ZodOptional<z.ZodLiteral<true>>;
+        flipY: z.ZodOptional<z.ZodLiteral<true>>;
         fadeMs: z.ZodOptional<z.ZodNumber>;
     }, z.core.$strict>, z.ZodObject<{
         op: z.ZodLiteral<"hide">;
@@ -3566,6 +4346,11 @@ export declare const StepSchema: z.ZodDiscriminatedUnion<[z.ZodObject<{
         op: z.ZodLiteral<"light">;
         who: z.ZodString;
         brightness: z.ZodNumber;
+        adjust: z.ZodOptional<z.ZodObject<{
+            contrast: z.ZodOptional<z.ZodNumber>;
+            saturation: z.ZodOptional<z.ZodNumber>;
+            temperature: z.ZodOptional<z.ZodNumber>;
+        }, z.core.$strict>>;
     }, z.core.$strict>, z.ZodObject<{
         op: z.ZodLiteral<"clear">;
         what: z.ZodEnum<{
@@ -3684,6 +4469,38 @@ export declare const StepSchema: z.ZodDiscriminatedUnion<[z.ZodObject<{
             back: "back";
             front: "front";
         }>>;
+        frame: z.ZodOptional<z.ZodObject<{
+            fit: z.ZodEnum<{
+                cover: "cover";
+                contain: "contain";
+                stretch: "stretch";
+            }>;
+            width: z.ZodNumber;
+            height: z.ZodNumber;
+            focus: z.ZodOptional<z.ZodEnum<{
+                left: "left";
+                center: "center";
+                right: "right";
+                "top-left": "top-left";
+                top: "top";
+                "top-right": "top-right";
+                "bottom-left": "bottom-left";
+                bottom: "bottom";
+                "bottom-right": "bottom-right";
+            }>>;
+        }, z.core.$strict>>;
+        style: z.ZodOptional<z.ZodEnum<{
+            shadow: "shadow";
+            border: "border";
+        }>>;
+        adjust: z.ZodOptional<z.ZodObject<{
+            temperature: z.ZodOptional<z.ZodNumber>;
+            brightness: z.ZodOptional<z.ZodNumber>;
+            contrast: z.ZodOptional<z.ZodNumber>;
+            saturation: z.ZodOptional<z.ZodNumber>;
+        }, z.core.$strict>>;
+        flipX: z.ZodOptional<z.ZodLiteral<true>>;
+        flipY: z.ZodOptional<z.ZodLiteral<true>>;
         fadeMs: z.ZodOptional<z.ZodNumber>;
     }, z.core.$strict>, z.ZodObject<{
         op: z.ZodLiteral<"hide">;
@@ -3732,6 +4549,11 @@ export declare const StepSchema: z.ZodDiscriminatedUnion<[z.ZodObject<{
         op: z.ZodLiteral<"light">;
         who: z.ZodString;
         brightness: z.ZodNumber;
+        adjust: z.ZodOptional<z.ZodObject<{
+            contrast: z.ZodOptional<z.ZodNumber>;
+            saturation: z.ZodOptional<z.ZodNumber>;
+            temperature: z.ZodOptional<z.ZodNumber>;
+        }, z.core.$strict>>;
     }, z.core.$strict>, z.ZodObject<{
         op: z.ZodLiteral<"clear">;
         what: z.ZodEnum<{
@@ -3840,6 +4662,38 @@ export declare const StepSchema: z.ZodDiscriminatedUnion<[z.ZodObject<{
             back: "back";
             front: "front";
         }>>;
+        frame: z.ZodOptional<z.ZodObject<{
+            fit: z.ZodEnum<{
+                cover: "cover";
+                contain: "contain";
+                stretch: "stretch";
+            }>;
+            width: z.ZodNumber;
+            height: z.ZodNumber;
+            focus: z.ZodOptional<z.ZodEnum<{
+                left: "left";
+                center: "center";
+                right: "right";
+                "top-left": "top-left";
+                top: "top";
+                "top-right": "top-right";
+                "bottom-left": "bottom-left";
+                bottom: "bottom";
+                "bottom-right": "bottom-right";
+            }>>;
+        }, z.core.$strict>>;
+        style: z.ZodOptional<z.ZodEnum<{
+            shadow: "shadow";
+            border: "border";
+        }>>;
+        adjust: z.ZodOptional<z.ZodObject<{
+            temperature: z.ZodOptional<z.ZodNumber>;
+            brightness: z.ZodOptional<z.ZodNumber>;
+            contrast: z.ZodOptional<z.ZodNumber>;
+            saturation: z.ZodOptional<z.ZodNumber>;
+        }, z.core.$strict>>;
+        flipX: z.ZodOptional<z.ZodLiteral<true>>;
+        flipY: z.ZodOptional<z.ZodLiteral<true>>;
         fadeMs: z.ZodOptional<z.ZodNumber>;
     }, z.core.$strict>, z.ZodObject<{
         op: z.ZodLiteral<"hide">;
@@ -3888,6 +4742,11 @@ export declare const StepSchema: z.ZodDiscriminatedUnion<[z.ZodObject<{
         op: z.ZodLiteral<"light">;
         who: z.ZodString;
         brightness: z.ZodNumber;
+        adjust: z.ZodOptional<z.ZodObject<{
+            contrast: z.ZodOptional<z.ZodNumber>;
+            saturation: z.ZodOptional<z.ZodNumber>;
+            temperature: z.ZodOptional<z.ZodNumber>;
+        }, z.core.$strict>>;
     }, z.core.$strict>, z.ZodObject<{
         op: z.ZodLiteral<"clear">;
         what: z.ZodEnum<{
@@ -3993,6 +4852,38 @@ export declare const StepSchema: z.ZodDiscriminatedUnion<[z.ZodObject<{
             back: "back";
             front: "front";
         }>>;
+        frame: z.ZodOptional<z.ZodObject<{
+            fit: z.ZodEnum<{
+                cover: "cover";
+                contain: "contain";
+                stretch: "stretch";
+            }>;
+            width: z.ZodNumber;
+            height: z.ZodNumber;
+            focus: z.ZodOptional<z.ZodEnum<{
+                left: "left";
+                center: "center";
+                right: "right";
+                "top-left": "top-left";
+                top: "top";
+                "top-right": "top-right";
+                "bottom-left": "bottom-left";
+                bottom: "bottom";
+                "bottom-right": "bottom-right";
+            }>>;
+        }, z.core.$strict>>;
+        style: z.ZodOptional<z.ZodEnum<{
+            shadow: "shadow";
+            border: "border";
+        }>>;
+        adjust: z.ZodOptional<z.ZodObject<{
+            temperature: z.ZodOptional<z.ZodNumber>;
+            brightness: z.ZodOptional<z.ZodNumber>;
+            contrast: z.ZodOptional<z.ZodNumber>;
+            saturation: z.ZodOptional<z.ZodNumber>;
+        }, z.core.$strict>>;
+        flipX: z.ZodOptional<z.ZodLiteral<true>>;
+        flipY: z.ZodOptional<z.ZodLiteral<true>>;
         fadeMs: z.ZodOptional<z.ZodNumber>;
     }, z.core.$strict>, z.ZodObject<{
         op: z.ZodLiteral<"hide">;
@@ -4041,6 +4932,11 @@ export declare const StepSchema: z.ZodDiscriminatedUnion<[z.ZodObject<{
         op: z.ZodLiteral<"light">;
         who: z.ZodString;
         brightness: z.ZodNumber;
+        adjust: z.ZodOptional<z.ZodObject<{
+            contrast: z.ZodOptional<z.ZodNumber>;
+            saturation: z.ZodOptional<z.ZodNumber>;
+            temperature: z.ZodOptional<z.ZodNumber>;
+        }, z.core.$strict>>;
     }, z.core.$strict>, z.ZodObject<{
         op: z.ZodLiteral<"clear">;
         what: z.ZodEnum<{
@@ -4159,6 +5055,38 @@ export declare const StepSchema: z.ZodDiscriminatedUnion<[z.ZodObject<{
             back: "back";
             front: "front";
         }>>;
+        frame: z.ZodOptional<z.ZodObject<{
+            fit: z.ZodEnum<{
+                cover: "cover";
+                contain: "contain";
+                stretch: "stretch";
+            }>;
+            width: z.ZodNumber;
+            height: z.ZodNumber;
+            focus: z.ZodOptional<z.ZodEnum<{
+                left: "left";
+                center: "center";
+                right: "right";
+                "top-left": "top-left";
+                top: "top";
+                "top-right": "top-right";
+                "bottom-left": "bottom-left";
+                bottom: "bottom";
+                "bottom-right": "bottom-right";
+            }>>;
+        }, z.core.$strict>>;
+        style: z.ZodOptional<z.ZodEnum<{
+            shadow: "shadow";
+            border: "border";
+        }>>;
+        adjust: z.ZodOptional<z.ZodObject<{
+            temperature: z.ZodOptional<z.ZodNumber>;
+            brightness: z.ZodOptional<z.ZodNumber>;
+            contrast: z.ZodOptional<z.ZodNumber>;
+            saturation: z.ZodOptional<z.ZodNumber>;
+        }, z.core.$strict>>;
+        flipX: z.ZodOptional<z.ZodLiteral<true>>;
+        flipY: z.ZodOptional<z.ZodLiteral<true>>;
         fadeMs: z.ZodOptional<z.ZodNumber>;
     }, z.core.$strict>, z.ZodObject<{
         op: z.ZodLiteral<"hide">;
@@ -4207,6 +5135,11 @@ export declare const StepSchema: z.ZodDiscriminatedUnion<[z.ZodObject<{
         op: z.ZodLiteral<"light">;
         who: z.ZodString;
         brightness: z.ZodNumber;
+        adjust: z.ZodOptional<z.ZodObject<{
+            contrast: z.ZodOptional<z.ZodNumber>;
+            saturation: z.ZodOptional<z.ZodNumber>;
+            temperature: z.ZodOptional<z.ZodNumber>;
+        }, z.core.$strict>>;
     }, z.core.$strict>, z.ZodObject<{
         op: z.ZodLiteral<"clear">;
         what: z.ZodEnum<{
@@ -4316,6 +5249,38 @@ export declare const StepSchema: z.ZodDiscriminatedUnion<[z.ZodObject<{
             back: "back";
             front: "front";
         }>>;
+        frame: z.ZodOptional<z.ZodObject<{
+            fit: z.ZodEnum<{
+                cover: "cover";
+                contain: "contain";
+                stretch: "stretch";
+            }>;
+            width: z.ZodNumber;
+            height: z.ZodNumber;
+            focus: z.ZodOptional<z.ZodEnum<{
+                left: "left";
+                center: "center";
+                right: "right";
+                "top-left": "top-left";
+                top: "top";
+                "top-right": "top-right";
+                "bottom-left": "bottom-left";
+                bottom: "bottom";
+                "bottom-right": "bottom-right";
+            }>>;
+        }, z.core.$strict>>;
+        style: z.ZodOptional<z.ZodEnum<{
+            shadow: "shadow";
+            border: "border";
+        }>>;
+        adjust: z.ZodOptional<z.ZodObject<{
+            temperature: z.ZodOptional<z.ZodNumber>;
+            brightness: z.ZodOptional<z.ZodNumber>;
+            contrast: z.ZodOptional<z.ZodNumber>;
+            saturation: z.ZodOptional<z.ZodNumber>;
+        }, z.core.$strict>>;
+        flipX: z.ZodOptional<z.ZodLiteral<true>>;
+        flipY: z.ZodOptional<z.ZodLiteral<true>>;
         fadeMs: z.ZodOptional<z.ZodNumber>;
     }, z.core.$strict>, z.ZodObject<{
         op: z.ZodLiteral<"hide">;
@@ -4364,6 +5329,11 @@ export declare const StepSchema: z.ZodDiscriminatedUnion<[z.ZodObject<{
         op: z.ZodLiteral<"light">;
         who: z.ZodString;
         brightness: z.ZodNumber;
+        adjust: z.ZodOptional<z.ZodObject<{
+            contrast: z.ZodOptional<z.ZodNumber>;
+            saturation: z.ZodOptional<z.ZodNumber>;
+            temperature: z.ZodOptional<z.ZodNumber>;
+        }, z.core.$strict>>;
     }, z.core.$strict>, z.ZodObject<{
         op: z.ZodLiteral<"clear">;
         what: z.ZodEnum<{
@@ -4472,6 +5442,38 @@ export declare const StepSchema: z.ZodDiscriminatedUnion<[z.ZodObject<{
             back: "back";
             front: "front";
         }>>;
+        frame: z.ZodOptional<z.ZodObject<{
+            fit: z.ZodEnum<{
+                cover: "cover";
+                contain: "contain";
+                stretch: "stretch";
+            }>;
+            width: z.ZodNumber;
+            height: z.ZodNumber;
+            focus: z.ZodOptional<z.ZodEnum<{
+                left: "left";
+                center: "center";
+                right: "right";
+                "top-left": "top-left";
+                top: "top";
+                "top-right": "top-right";
+                "bottom-left": "bottom-left";
+                bottom: "bottom";
+                "bottom-right": "bottom-right";
+            }>>;
+        }, z.core.$strict>>;
+        style: z.ZodOptional<z.ZodEnum<{
+            shadow: "shadow";
+            border: "border";
+        }>>;
+        adjust: z.ZodOptional<z.ZodObject<{
+            temperature: z.ZodOptional<z.ZodNumber>;
+            brightness: z.ZodOptional<z.ZodNumber>;
+            contrast: z.ZodOptional<z.ZodNumber>;
+            saturation: z.ZodOptional<z.ZodNumber>;
+        }, z.core.$strict>>;
+        flipX: z.ZodOptional<z.ZodLiteral<true>>;
+        flipY: z.ZodOptional<z.ZodLiteral<true>>;
         fadeMs: z.ZodOptional<z.ZodNumber>;
     }, z.core.$strict>, z.ZodObject<{
         op: z.ZodLiteral<"hide">;
@@ -4520,6 +5522,11 @@ export declare const StepSchema: z.ZodDiscriminatedUnion<[z.ZodObject<{
         op: z.ZodLiteral<"light">;
         who: z.ZodString;
         brightness: z.ZodNumber;
+        adjust: z.ZodOptional<z.ZodObject<{
+            contrast: z.ZodOptional<z.ZodNumber>;
+            saturation: z.ZodOptional<z.ZodNumber>;
+            temperature: z.ZodOptional<z.ZodNumber>;
+        }, z.core.$strict>>;
     }, z.core.$strict>, z.ZodObject<{
         op: z.ZodLiteral<"clear">;
         what: z.ZodEnum<{
@@ -4630,6 +5637,38 @@ export declare const StepSchema: z.ZodDiscriminatedUnion<[z.ZodObject<{
             back: "back";
             front: "front";
         }>>;
+        frame: z.ZodOptional<z.ZodObject<{
+            fit: z.ZodEnum<{
+                cover: "cover";
+                contain: "contain";
+                stretch: "stretch";
+            }>;
+            width: z.ZodNumber;
+            height: z.ZodNumber;
+            focus: z.ZodOptional<z.ZodEnum<{
+                left: "left";
+                center: "center";
+                right: "right";
+                "top-left": "top-left";
+                top: "top";
+                "top-right": "top-right";
+                "bottom-left": "bottom-left";
+                bottom: "bottom";
+                "bottom-right": "bottom-right";
+            }>>;
+        }, z.core.$strict>>;
+        style: z.ZodOptional<z.ZodEnum<{
+            shadow: "shadow";
+            border: "border";
+        }>>;
+        adjust: z.ZodOptional<z.ZodObject<{
+            temperature: z.ZodOptional<z.ZodNumber>;
+            brightness: z.ZodOptional<z.ZodNumber>;
+            contrast: z.ZodOptional<z.ZodNumber>;
+            saturation: z.ZodOptional<z.ZodNumber>;
+        }, z.core.$strict>>;
+        flipX: z.ZodOptional<z.ZodLiteral<true>>;
+        flipY: z.ZodOptional<z.ZodLiteral<true>>;
         fadeMs: z.ZodOptional<z.ZodNumber>;
     }, z.core.$strict>, z.ZodObject<{
         op: z.ZodLiteral<"hide">;
@@ -4678,6 +5717,11 @@ export declare const StepSchema: z.ZodDiscriminatedUnion<[z.ZodObject<{
         op: z.ZodLiteral<"light">;
         who: z.ZodString;
         brightness: z.ZodNumber;
+        adjust: z.ZodOptional<z.ZodObject<{
+            contrast: z.ZodOptional<z.ZodNumber>;
+            saturation: z.ZodOptional<z.ZodNumber>;
+            temperature: z.ZodOptional<z.ZodNumber>;
+        }, z.core.$strict>>;
     }, z.core.$strict>, z.ZodObject<{
         op: z.ZodLiteral<"clear">;
         what: z.ZodEnum<{
@@ -4794,6 +5838,38 @@ export declare const StepSchema: z.ZodDiscriminatedUnion<[z.ZodObject<{
             back: "back";
             front: "front";
         }>>;
+        frame: z.ZodOptional<z.ZodObject<{
+            fit: z.ZodEnum<{
+                cover: "cover";
+                contain: "contain";
+                stretch: "stretch";
+            }>;
+            width: z.ZodNumber;
+            height: z.ZodNumber;
+            focus: z.ZodOptional<z.ZodEnum<{
+                left: "left";
+                center: "center";
+                right: "right";
+                "top-left": "top-left";
+                top: "top";
+                "top-right": "top-right";
+                "bottom-left": "bottom-left";
+                bottom: "bottom";
+                "bottom-right": "bottom-right";
+            }>>;
+        }, z.core.$strict>>;
+        style: z.ZodOptional<z.ZodEnum<{
+            shadow: "shadow";
+            border: "border";
+        }>>;
+        adjust: z.ZodOptional<z.ZodObject<{
+            temperature: z.ZodOptional<z.ZodNumber>;
+            brightness: z.ZodOptional<z.ZodNumber>;
+            contrast: z.ZodOptional<z.ZodNumber>;
+            saturation: z.ZodOptional<z.ZodNumber>;
+        }, z.core.$strict>>;
+        flipX: z.ZodOptional<z.ZodLiteral<true>>;
+        flipY: z.ZodOptional<z.ZodLiteral<true>>;
         fadeMs: z.ZodOptional<z.ZodNumber>;
     }, z.core.$strict>, z.ZodObject<{
         op: z.ZodLiteral<"hide">;
@@ -4842,6 +5918,11 @@ export declare const StepSchema: z.ZodDiscriminatedUnion<[z.ZodObject<{
         op: z.ZodLiteral<"light">;
         who: z.ZodString;
         brightness: z.ZodNumber;
+        adjust: z.ZodOptional<z.ZodObject<{
+            contrast: z.ZodOptional<z.ZodNumber>;
+            saturation: z.ZodOptional<z.ZodNumber>;
+            temperature: z.ZodOptional<z.ZodNumber>;
+        }, z.core.$strict>>;
     }, z.core.$strict>, z.ZodObject<{
         op: z.ZodLiteral<"clear">;
         what: z.ZodEnum<{
@@ -4946,6 +6027,38 @@ export declare const StepSchema: z.ZodDiscriminatedUnion<[z.ZodObject<{
             back: "back";
             front: "front";
         }>>;
+        frame: z.ZodOptional<z.ZodObject<{
+            fit: z.ZodEnum<{
+                cover: "cover";
+                contain: "contain";
+                stretch: "stretch";
+            }>;
+            width: z.ZodNumber;
+            height: z.ZodNumber;
+            focus: z.ZodOptional<z.ZodEnum<{
+                left: "left";
+                center: "center";
+                right: "right";
+                "top-left": "top-left";
+                top: "top";
+                "top-right": "top-right";
+                "bottom-left": "bottom-left";
+                bottom: "bottom";
+                "bottom-right": "bottom-right";
+            }>>;
+        }, z.core.$strict>>;
+        style: z.ZodOptional<z.ZodEnum<{
+            shadow: "shadow";
+            border: "border";
+        }>>;
+        adjust: z.ZodOptional<z.ZodObject<{
+            temperature: z.ZodOptional<z.ZodNumber>;
+            brightness: z.ZodOptional<z.ZodNumber>;
+            contrast: z.ZodOptional<z.ZodNumber>;
+            saturation: z.ZodOptional<z.ZodNumber>;
+        }, z.core.$strict>>;
+        flipX: z.ZodOptional<z.ZodLiteral<true>>;
+        flipY: z.ZodOptional<z.ZodLiteral<true>>;
         fadeMs: z.ZodOptional<z.ZodNumber>;
     }, z.core.$strict>, z.ZodObject<{
         op: z.ZodLiteral<"hide">;
@@ -4994,6 +6107,11 @@ export declare const StepSchema: z.ZodDiscriminatedUnion<[z.ZodObject<{
         op: z.ZodLiteral<"light">;
         who: z.ZodString;
         brightness: z.ZodNumber;
+        adjust: z.ZodOptional<z.ZodObject<{
+            contrast: z.ZodOptional<z.ZodNumber>;
+            saturation: z.ZodOptional<z.ZodNumber>;
+            temperature: z.ZodOptional<z.ZodNumber>;
+        }, z.core.$strict>>;
     }, z.core.$strict>, z.ZodObject<{
         op: z.ZodLiteral<"clear">;
         what: z.ZodEnum<{
@@ -5102,6 +6220,38 @@ export declare const StepSchema: z.ZodDiscriminatedUnion<[z.ZodObject<{
             back: "back";
             front: "front";
         }>>;
+        frame: z.ZodOptional<z.ZodObject<{
+            fit: z.ZodEnum<{
+                cover: "cover";
+                contain: "contain";
+                stretch: "stretch";
+            }>;
+            width: z.ZodNumber;
+            height: z.ZodNumber;
+            focus: z.ZodOptional<z.ZodEnum<{
+                left: "left";
+                center: "center";
+                right: "right";
+                "top-left": "top-left";
+                top: "top";
+                "top-right": "top-right";
+                "bottom-left": "bottom-left";
+                bottom: "bottom";
+                "bottom-right": "bottom-right";
+            }>>;
+        }, z.core.$strict>>;
+        style: z.ZodOptional<z.ZodEnum<{
+            shadow: "shadow";
+            border: "border";
+        }>>;
+        adjust: z.ZodOptional<z.ZodObject<{
+            temperature: z.ZodOptional<z.ZodNumber>;
+            brightness: z.ZodOptional<z.ZodNumber>;
+            contrast: z.ZodOptional<z.ZodNumber>;
+            saturation: z.ZodOptional<z.ZodNumber>;
+        }, z.core.$strict>>;
+        flipX: z.ZodOptional<z.ZodLiteral<true>>;
+        flipY: z.ZodOptional<z.ZodLiteral<true>>;
         fadeMs: z.ZodOptional<z.ZodNumber>;
     }, z.core.$strict>, z.ZodObject<{
         op: z.ZodLiteral<"hide">;
@@ -5150,6 +6300,11 @@ export declare const StepSchema: z.ZodDiscriminatedUnion<[z.ZodObject<{
         op: z.ZodLiteral<"light">;
         who: z.ZodString;
         brightness: z.ZodNumber;
+        adjust: z.ZodOptional<z.ZodObject<{
+            contrast: z.ZodOptional<z.ZodNumber>;
+            saturation: z.ZodOptional<z.ZodNumber>;
+            temperature: z.ZodOptional<z.ZodNumber>;
+        }, z.core.$strict>>;
     }, z.core.$strict>, z.ZodObject<{
         op: z.ZodLiteral<"clear">;
         what: z.ZodEnum<{
@@ -5257,6 +6412,38 @@ export declare const StepSchema: z.ZodDiscriminatedUnion<[z.ZodObject<{
             back: "back";
             front: "front";
         }>>;
+        frame: z.ZodOptional<z.ZodObject<{
+            fit: z.ZodEnum<{
+                cover: "cover";
+                contain: "contain";
+                stretch: "stretch";
+            }>;
+            width: z.ZodNumber;
+            height: z.ZodNumber;
+            focus: z.ZodOptional<z.ZodEnum<{
+                left: "left";
+                center: "center";
+                right: "right";
+                "top-left": "top-left";
+                top: "top";
+                "top-right": "top-right";
+                "bottom-left": "bottom-left";
+                bottom: "bottom";
+                "bottom-right": "bottom-right";
+            }>>;
+        }, z.core.$strict>>;
+        style: z.ZodOptional<z.ZodEnum<{
+            shadow: "shadow";
+            border: "border";
+        }>>;
+        adjust: z.ZodOptional<z.ZodObject<{
+            temperature: z.ZodOptional<z.ZodNumber>;
+            brightness: z.ZodOptional<z.ZodNumber>;
+            contrast: z.ZodOptional<z.ZodNumber>;
+            saturation: z.ZodOptional<z.ZodNumber>;
+        }, z.core.$strict>>;
+        flipX: z.ZodOptional<z.ZodLiteral<true>>;
+        flipY: z.ZodOptional<z.ZodLiteral<true>>;
         fadeMs: z.ZodOptional<z.ZodNumber>;
     }, z.core.$strict>, z.ZodObject<{
         op: z.ZodLiteral<"hide">;
@@ -5305,6 +6492,11 @@ export declare const StepSchema: z.ZodDiscriminatedUnion<[z.ZodObject<{
         op: z.ZodLiteral<"light">;
         who: z.ZodString;
         brightness: z.ZodNumber;
+        adjust: z.ZodOptional<z.ZodObject<{
+            contrast: z.ZodOptional<z.ZodNumber>;
+            saturation: z.ZodOptional<z.ZodNumber>;
+            temperature: z.ZodOptional<z.ZodNumber>;
+        }, z.core.$strict>>;
     }, z.core.$strict>, z.ZodObject<{
         op: z.ZodLiteral<"clear">;
         what: z.ZodEnum<{
@@ -5410,6 +6602,38 @@ export declare const StepSchema: z.ZodDiscriminatedUnion<[z.ZodObject<{
             back: "back";
             front: "front";
         }>>;
+        frame: z.ZodOptional<z.ZodObject<{
+            fit: z.ZodEnum<{
+                cover: "cover";
+                contain: "contain";
+                stretch: "stretch";
+            }>;
+            width: z.ZodNumber;
+            height: z.ZodNumber;
+            focus: z.ZodOptional<z.ZodEnum<{
+                left: "left";
+                center: "center";
+                right: "right";
+                "top-left": "top-left";
+                top: "top";
+                "top-right": "top-right";
+                "bottom-left": "bottom-left";
+                bottom: "bottom";
+                "bottom-right": "bottom-right";
+            }>>;
+        }, z.core.$strict>>;
+        style: z.ZodOptional<z.ZodEnum<{
+            shadow: "shadow";
+            border: "border";
+        }>>;
+        adjust: z.ZodOptional<z.ZodObject<{
+            temperature: z.ZodOptional<z.ZodNumber>;
+            brightness: z.ZodOptional<z.ZodNumber>;
+            contrast: z.ZodOptional<z.ZodNumber>;
+            saturation: z.ZodOptional<z.ZodNumber>;
+        }, z.core.$strict>>;
+        flipX: z.ZodOptional<z.ZodLiteral<true>>;
+        flipY: z.ZodOptional<z.ZodLiteral<true>>;
         fadeMs: z.ZodOptional<z.ZodNumber>;
     }, z.core.$strict>, z.ZodObject<{
         op: z.ZodLiteral<"hide">;
@@ -5458,6 +6682,11 @@ export declare const StepSchema: z.ZodDiscriminatedUnion<[z.ZodObject<{
         op: z.ZodLiteral<"light">;
         who: z.ZodString;
         brightness: z.ZodNumber;
+        adjust: z.ZodOptional<z.ZodObject<{
+            contrast: z.ZodOptional<z.ZodNumber>;
+            saturation: z.ZodOptional<z.ZodNumber>;
+            temperature: z.ZodOptional<z.ZodNumber>;
+        }, z.core.$strict>>;
     }, z.core.$strict>, z.ZodObject<{
         op: z.ZodLiteral<"clear">;
         what: z.ZodEnum<{
@@ -5562,6 +6791,38 @@ export declare const StepSchema: z.ZodDiscriminatedUnion<[z.ZodObject<{
             back: "back";
             front: "front";
         }>>;
+        frame: z.ZodOptional<z.ZodObject<{
+            fit: z.ZodEnum<{
+                cover: "cover";
+                contain: "contain";
+                stretch: "stretch";
+            }>;
+            width: z.ZodNumber;
+            height: z.ZodNumber;
+            focus: z.ZodOptional<z.ZodEnum<{
+                left: "left";
+                center: "center";
+                right: "right";
+                "top-left": "top-left";
+                top: "top";
+                "top-right": "top-right";
+                "bottom-left": "bottom-left";
+                bottom: "bottom";
+                "bottom-right": "bottom-right";
+            }>>;
+        }, z.core.$strict>>;
+        style: z.ZodOptional<z.ZodEnum<{
+            shadow: "shadow";
+            border: "border";
+        }>>;
+        adjust: z.ZodOptional<z.ZodObject<{
+            temperature: z.ZodOptional<z.ZodNumber>;
+            brightness: z.ZodOptional<z.ZodNumber>;
+            contrast: z.ZodOptional<z.ZodNumber>;
+            saturation: z.ZodOptional<z.ZodNumber>;
+        }, z.core.$strict>>;
+        flipX: z.ZodOptional<z.ZodLiteral<true>>;
+        flipY: z.ZodOptional<z.ZodLiteral<true>>;
         fadeMs: z.ZodOptional<z.ZodNumber>;
     }, z.core.$strict>, z.ZodObject<{
         op: z.ZodLiteral<"hide">;
@@ -5610,6 +6871,11 @@ export declare const StepSchema: z.ZodDiscriminatedUnion<[z.ZodObject<{
         op: z.ZodLiteral<"light">;
         who: z.ZodString;
         brightness: z.ZodNumber;
+        adjust: z.ZodOptional<z.ZodObject<{
+            contrast: z.ZodOptional<z.ZodNumber>;
+            saturation: z.ZodOptional<z.ZodNumber>;
+            temperature: z.ZodOptional<z.ZodNumber>;
+        }, z.core.$strict>>;
     }, z.core.$strict>, z.ZodObject<{
         op: z.ZodLiteral<"clear">;
         what: z.ZodEnum<{

@@ -16,8 +16,7 @@ export declare const MAX_SPRITE_SLICES = 256;
  * A sliced sheet lists its cels in `slices` instead (boxes of any size anywhere on the picture, for sheets that do not
  * divide into a grid). It keeps the grid fields in step, as one row of `slices.length` columns with no margin or
  * spacing, so code that counts cells as `columns * rows` still counts its cels; read a cel's box with
- * `spriteFrameRect` and its size with `spriteCell`. Its cels are parts, not frames: it is always `animated: false`
- * and shows the cel it is set to (a layer or a picture picks another), never playing by itself.
+ * `spriteFrameRect` and its size with `spriteCell`. Its cels are static by default; a consumer may explicitly select a one-shot sequence.
  */
 export declare const SpriteSheetSchema: z.ZodObject<{
     columns: z.ZodNumber;

@@ -7,11 +7,11 @@ import { LangCode } from './common';
 export declare const ASSET_KINDS: readonly ["background", "portrait", "object", "scene", "effect", "music", "sfx", "voice", "video"];
 export declare const AssetKind: z.ZodEnum<{
     object: "object";
-    music: "music";
-    sfx: "sfx";
-    effect: "effect";
     video: "video";
     voice: "voice";
+    music: "music";
+    effect: "effect";
+    sfx: "sfx";
     portrait: "portrait";
     scene: "scene";
     background: "background";
@@ -21,7 +21,7 @@ export type AssetKind = z.infer<typeof AssetKind>;
  * What an uploaded file is for. One role per asset; it decides which pickers offer it first and what name is
  * suggested, but it never locks the file: any image can still be used wherever an image fits.
  */
-export declare const ASSET_ROLES: readonly ["portrait", "background", "scene", "object", "music", "sfx", "voice", "video", "animation", "timeline", "normal", "frame"];
+export declare const ASSET_ROLES: readonly ["portrait", "background", "scene", "object", "music", "sfx", "voice", "video", "animation", "timeline", "worldmap", "normal", "frame"];
 export type AssetRole = (typeof ASSET_ROLES)[number];
 export declare const isAssetRole: (value: unknown) => value is AssetRole;
 /** Whether a role belongs to images, audio, video or an animation document (plan 035). */
@@ -65,11 +65,11 @@ export declare const isAssetPrefix: (value: string) => boolean;
 export declare const AssetEntrySchema: z.ZodObject<{
     kind: z.ZodEnum<{
         object: "object";
-        music: "music";
-        sfx: "sfx";
-        effect: "effect";
         video: "video";
         voice: "voice";
+        music: "music";
+        effect: "effect";
+        sfx: "sfx";
         portrait: "portrait";
         scene: "scene";
         background: "background";
@@ -81,6 +81,28 @@ export declare const AssetEntrySchema: z.ZodObject<{
     durationMs: z.ZodOptional<z.ZodNumber>;
     bytes: z.ZodOptional<z.ZodNumber>;
     credit: z.ZodOptional<z.ZodString>;
+    sheet: z.ZodOptional<z.ZodObject<{
+        columns: z.ZodNumber;
+        rows: z.ZodNumber;
+        margin: z.ZodNumber;
+        spacing: z.ZodNumber;
+        firstFrame: z.ZodNumber;
+        frameCount: z.ZodNumber;
+        fps: z.ZodNumber;
+        playback: z.ZodEnum<{
+            loop: "loop";
+            once: "once";
+            "ping-pong": "ping-pong";
+        }>;
+        randomStart: z.ZodOptional<z.ZodBoolean>;
+        animated: z.ZodOptional<z.ZodBoolean>;
+        slices: z.ZodOptional<z.ZodArray<z.ZodTuple<[z.ZodNumber, z.ZodNumber, z.ZodNumber, z.ZodNumber], null>>>;
+        sliceNames: z.ZodOptional<z.ZodArray<z.ZodString>>;
+        sliceSizes: z.ZodOptional<z.ZodArray<z.ZodNullable<z.ZodObject<{
+            width: z.ZodNumber;
+            height: z.ZodOptional<z.ZodNumber>;
+        }, z.core.$strict>>>>;
+    }, z.core.$strict>>;
 }, z.core.$strict>;
 export type AssetEntry = z.infer<typeof AssetEntrySchema>;
 export declare const AssetManifestSchema: z.ZodObject<{
@@ -88,11 +110,11 @@ export declare const AssetManifestSchema: z.ZodObject<{
     assets: z.ZodRecord<z.ZodUnion<readonly [z.ZodString, z.ZodString]>, z.ZodObject<{
         kind: z.ZodEnum<{
             object: "object";
-            music: "music";
-            sfx: "sfx";
-            effect: "effect";
             video: "video";
             voice: "voice";
+            music: "music";
+            effect: "effect";
+            sfx: "sfx";
             portrait: "portrait";
             scene: "scene";
             background: "background";
@@ -104,6 +126,28 @@ export declare const AssetManifestSchema: z.ZodObject<{
         durationMs: z.ZodOptional<z.ZodNumber>;
         bytes: z.ZodOptional<z.ZodNumber>;
         credit: z.ZodOptional<z.ZodString>;
+        sheet: z.ZodOptional<z.ZodObject<{
+            columns: z.ZodNumber;
+            rows: z.ZodNumber;
+            margin: z.ZodNumber;
+            spacing: z.ZodNumber;
+            firstFrame: z.ZodNumber;
+            frameCount: z.ZodNumber;
+            fps: z.ZodNumber;
+            playback: z.ZodEnum<{
+                loop: "loop";
+                once: "once";
+                "ping-pong": "ping-pong";
+            }>;
+            randomStart: z.ZodOptional<z.ZodBoolean>;
+            animated: z.ZodOptional<z.ZodBoolean>;
+            slices: z.ZodOptional<z.ZodArray<z.ZodTuple<[z.ZodNumber, z.ZodNumber, z.ZodNumber, z.ZodNumber], null>>>;
+            sliceNames: z.ZodOptional<z.ZodArray<z.ZodString>>;
+            sliceSizes: z.ZodOptional<z.ZodArray<z.ZodNullable<z.ZodObject<{
+                width: z.ZodNumber;
+                height: z.ZodOptional<z.ZodNumber>;
+            }, z.core.$strict>>>>;
+        }, z.core.$strict>>;
     }, z.core.$strict>>;
     imageSizes: z.ZodOptional<z.ZodRecord<z.ZodString, z.ZodNumber>>;
 }, z.core.$strict>;
@@ -149,7 +193,7 @@ export declare const UPLOAD_ACCEPT_ALL: string;
  * What an asset holds. Pictures, sounds and video are uploaded files whose type is judged from their bytes
  * (`UPLOAD_TYPES`); an `animation` is a JSON document written by the Animation editor (plan 035).
  */
-export type MediaKind = (typeof UPLOAD_TYPES)[UploadMime]['media'] | 'animation' | 'scene';
+export type MediaKind = (typeof UPLOAD_TYPES)[UploadMime]['media'] | 'animation' | 'scene' | 'worldmap';
 /** The media an upload can be: what `UPLOAD_TYPES` knows, which is never an animation. */
 export type UploadMedia = (typeof UPLOAD_TYPES)[UploadMime]['media'];
 export declare const UPLOAD_MAX_BYTES: Record<MediaKind, number>;

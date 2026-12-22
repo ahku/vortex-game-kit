@@ -1,9 +1,9 @@
 {
   "note": "Written by tools/player-sync.mjs in the Studio repository. Do not edit; run `pnpm player:sync` there.",
-  "version": "0.33.0",
-  "commit": "23cad3f2",
-  "engineHash": "449e02119dd49466d58727951f1f1869b3c5fb86ec02e3ceea350a27a5ee3c2b",
-  "schemaHash": "9deb6e7a9bf2e59a0732f60aebf3cfe04bce9c666fea580be747faf09e4b8e2e",
+  "version": "0.44.0",
+  "commit": "7fda5c76-dirty",
+  "engineHash": "cd0112694727bf2e67186ec88e122bc4051cf41cce512b960eda86ebcdc61635",
+  "schemaHash": "9e0de814d369cfa8bc0d6b452ffe375f8f34108c3afb8e3ee0f529aadf119f96",
   "animationHash": "4dbb66603942194963cd05ef57e541fff470a8758cc625a81f8ba969a5f4315b",
-  "outputHash": "4ea61673cf1e1e8df426a71c526a3a7a3db9fcde2eb8cf93f769bae552aac38a"
+  "outputHash": "ba9f733bcd4570e690f84df4a95230a9804ef5e113d6891df68cb62dd5805ea1"
 }

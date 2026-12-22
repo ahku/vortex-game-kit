@@ -29,6 +29,100 @@ export type BgStyle = z.infer<typeof BgStyleSchema>;
 /** A brightness multiplier. 1 is the picture as drawn; the bounds keep a picture from going black or burning out. */
 export declare const BRIGHTNESS_MIN = 0.25;
 export declare const BRIGHTNESS_MAX = 2;
+/**
+ * A frame of the author's own size and shape for a shown object. `width` and `height` are shares of the stage's width
+ * and height, so the frame can be any shape. `fit` is how the picture fills it: `contain` shows all of it (with empty
+ * space where the shapes differ), `cover` fills the frame and crops what overflows, `stretch` squeezes or stretches the
+ * picture to the frame's shape. `focus` is the part that stays in view (cover) or where the picture rests (contain).
+ * Absent (older stories): the picture's own shape, sized by `pos.scale`, as if contained.
+ */
+export declare const ObjectFrameSchema: z.ZodObject<{
+    fit: z.ZodEnum<{
+        cover: "cover";
+        contain: "contain";
+        stretch: "stretch";
+    }>;
+    width: z.ZodNumber;
+    height: z.ZodNumber;
+    focus: z.ZodOptional<z.ZodEnum<{
+        left: "left";
+        center: "center";
+        right: "right";
+        "top-left": "top-left";
+        top: "top";
+        "top-right": "top-right";
+        "bottom-left": "bottom-left";
+        bottom: "bottom";
+        "bottom-right": "bottom-right";
+    }>>;
+}, z.core.$strict>;
+export type ObjectFrame = z.infer<typeof ObjectFrameSchema>;
+/** How a shown object is dressed: a drop shadow, or a border like the dialog box's. Absent: plain. */
+export declare const OBJECT_STYLES: readonly ["shadow", "border"];
+export declare const ObjectStyleSchema: z.ZodEnum<{
+    shadow: "shadow";
+    border: "border";
+}>;
+export type ObjectStyle = z.infer<typeof ObjectStyleSchema>;
+/**
+ * Shared picture settings: brightness, contrast and saturation are multipliers (neutral 1). Temperature is relative
+ * cool/warm color balance (neutral 0). Neutral values can be omitted. Alpha, borders and shadows are unchanged.
+ */
+export declare const OBJECT_ADJUST_RANGE: {
+    readonly brightness: {
+        readonly min: 0.25;
+        readonly max: 2;
+    };
+    readonly contrast: {
+        readonly min: 0.25;
+        readonly max: 2;
+    };
+    readonly saturation: {
+        readonly min: 0;
+        readonly max: 2;
+    };
+    readonly temperature: {
+        readonly min: -1;
+        readonly max: 1;
+    };
+};
+export declare const OBJECT_ADJUSTS: readonly ["brightness", "contrast", "saturation", "temperature"];
+export type ObjectAdjustKey = (typeof OBJECT_ADJUSTS)[number];
+export declare const ObjectAdjustSchema: z.ZodObject<{
+    temperature: z.ZodOptional<z.ZodNumber>;
+    brightness: z.ZodOptional<z.ZodNumber>;
+    contrast: z.ZodOptional<z.ZodNumber>;
+    saturation: z.ZodOptional<z.ZodNumber>;
+}, z.core.$strict>;
+export type ObjectAdjust = z.infer<typeof ObjectAdjustSchema>;
+/** Shared image color controls. Object names remain aliases for existing consumers. */
+export declare const ImageAdjustSchema: z.ZodObject<{
+    temperature: z.ZodOptional<z.ZodNumber>;
+    brightness: z.ZodOptional<z.ZodNumber>;
+    contrast: z.ZodOptional<z.ZodNumber>;
+    saturation: z.ZodOptional<z.ZodNumber>;
+}, z.core.$strict>;
+export type ImageAdjust = ObjectAdjust;
+export type ImageAdjustKey = ObjectAdjustKey;
+export declare const IMAGE_ADJUST_RANGE: {
+    readonly brightness: {
+        readonly min: 0.25;
+        readonly max: 2;
+    };
+    readonly contrast: {
+        readonly min: 0.25;
+        readonly max: 2;
+    };
+    readonly saturation: {
+        readonly min: 0;
+        readonly max: 2;
+    };
+    readonly temperature: {
+        readonly min: -1;
+        readonly max: 1;
+    };
+};
+export declare const IMAGE_ADJUSTS: readonly ["brightness", "contrast", "saturation", "temperature"];
 export declare const StageOpSchema: z.ZodDiscriminatedUnion<[z.ZodObject<{
     op: z.ZodLiteral<"bg">;
     asset: z.ZodUnion<readonly [z.ZodString, z.ZodString]>;
@@ -108,6 +202,38 @@ export declare const StageOpSchema: z.ZodDiscriminatedUnion<[z.ZodObject<{
         back: "back";
         front: "front";
     }>>;
+    frame: z.ZodOptional<z.ZodObject<{
+        fit: z.ZodEnum<{
+            cover: "cover";
+            contain: "contain";
+            stretch: "stretch";
+        }>;
+        width: z.ZodNumber;
+        height: z.ZodNumber;
+        focus: z.ZodOptional<z.ZodEnum<{
+            left: "left";
+            center: "center";
+            right: "right";
+            "top-left": "top-left";
+            top: "top";
+            "top-right": "top-right";
+            "bottom-left": "bottom-left";
+            bottom: "bottom";
+            "bottom-right": "bottom-right";
+        }>>;
+    }, z.core.$strict>>;
+    style: z.ZodOptional<z.ZodEnum<{
+        shadow: "shadow";
+        border: "border";
+    }>>;
+    adjust: z.ZodOptional<z.ZodObject<{
+        temperature: z.ZodOptional<z.ZodNumber>;
+        brightness: z.ZodOptional<z.ZodNumber>;
+        contrast: z.ZodOptional<z.ZodNumber>;
+        saturation: z.ZodOptional<z.ZodNumber>;
+    }, z.core.$strict>>;
+    flipX: z.ZodOptional<z.ZodLiteral<true>>;
+    flipY: z.ZodOptional<z.ZodLiteral<true>>;
     fadeMs: z.ZodOptional<z.ZodNumber>;
 }, z.core.$strict>, z.ZodObject<{
     op: z.ZodLiteral<"hide">;
@@ -156,6 +282,11 @@ export declare const StageOpSchema: z.ZodDiscriminatedUnion<[z.ZodObject<{
     op: z.ZodLiteral<"light">;
     who: z.ZodString;
     brightness: z.ZodNumber;
+    adjust: z.ZodOptional<z.ZodObject<{
+        contrast: z.ZodOptional<z.ZodNumber>;
+        saturation: z.ZodOptional<z.ZodNumber>;
+        temperature: z.ZodOptional<z.ZodNumber>;
+    }, z.core.$strict>>;
 }, z.core.$strict>, z.ZodObject<{
     op: z.ZodLiteral<"clear">;
     what: z.ZodEnum<{

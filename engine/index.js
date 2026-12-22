@@ -1,4 +1,4 @@
-import { Ac as showsDialog, Bo as applyRoutes, Ca as textOf, F as packRows, Go as routeIndex, Hs as resolveDialogPlayback, Is as resolveLinePresentation, Ja as DEFAULT_SCENE_TITLE_GAP_MS, La as triggerPresentation, Ls as resolveNarrationPresentation, Mo as nameForLanguage, Ro as resolveTransition, Uo as leaveTarget, Vs as resolveAutoplaySettings, Wo as routeChain, _n as hasErrors, gn as eventResultFlag, jc as showsStage, kc as resolvePortraitSettings, ln as resolveSceneReset, un as sceneResetOps, vn as validateStory } from "../shared/src.js";
+import { $d as resolveDialogPlayback, $u as routeChain, Bu as nameForLanguage, Cl as DEFAULT_SCENE_TITLE_GAP_MS, Fn as sceneResetOps, Hn as hasErrors, Jd as resolveNarrationPresentation, Pn as resolveSceneReset, Qc as textOf, Qd as resolveAutoplaySettings, Qu as leaveTarget, Un as validateStory, Vn as eventResultFlag, Xf as showsDialog, Yf as resolvePortraitSettings, Yu as applyRoutes, Zf as showsStage, ed as routeIndex, fl as triggerPresentation, fu as placeName, ot as packRows, qd as resolveLinePresentation, qu as resolveTransition } from "../shared/src.js";
 //#region ../engine/src/types.ts
 /**
 * The host contract: how a game, the studio preview or the shared-URL player drives a story.
@@ -403,14 +403,15 @@ function applyStageOp(stage, op, context = {}) {
 		case "light": {
 			const current = stage.portraits[op.who];
 			if (!current) return stage;
-			const rest = omit(current, "brightness");
+			const rest = omit(omit(current, "brightness"), "adjust");
 			return {
 				...stage,
 				portraits: {
 					...stage.portraits,
-					[op.who]: op.brightness === 1 ? rest : {
+					[op.who]: {
 						...rest,
-						brightness: op.brightness
+						...op.brightness !== 1 ? { brightness: op.brightness } : {},
+						...op.adjust ? { adjust: op.adjust } : {}
 					}
 				}
 			};
@@ -459,7 +460,12 @@ function applyStageOp(stage, op, context = {}) {
 					asset: op.asset,
 					...op.slot ? { slot: op.slot } : {},
 					...op.pos ? { pos: op.pos } : {},
-					layer: op.layer ?? "front"
+					layer: op.layer ?? "front",
+					...op.frame ? { frame: op.frame } : {},
+					...op.adjust ? { adjust: op.adjust } : {},
+					...op.flipX ? { flipX: true } : {},
+					...op.flipY ? { flipY: true } : {},
+					...op.style ? { style: op.style } : {}
 				}
 			}
 		};
@@ -560,6 +566,7 @@ function applyLinePortrait(stage, step, context) {
 				...flip ? { flip: true } : {},
 				...layer ? { layer } : {},
 				...cur?.brightness ? { brightness: cur.brightness } : {},
+				...cur?.adjust ? { adjust: cur.adjust } : {},
 				...picture === "temporary" ? { temporary: true } : {}
 			}
 		}
@@ -674,6 +681,11 @@ function createEngine() {
 		const names = character(id)?.names;
 		if (!names) return id;
 		return nameForLanguage(names, lang, requireBundle().story.languages.source) ?? id;
+	};
+	/** The name of the place a scene takes place in, in the player's language; empty when it has none or is unknown. */
+	const placeLabel = (id) => {
+		const place = id ? requireBundle().places?.find((p) => p.id === id) : void 0;
+		return place ? placeName(place, lang, requireBundle().story.languages.source) : "";
 	};
 	const stageContext = {
 		defaultExpression: (id) => character(id)?.defaultExpression,
@@ -840,7 +852,7 @@ function createEngine() {
 			sceneId,
 			title: m.displayTitle ? text(m.displayTitle) : m.title,
 			...m.displaySubtitle ? { subtitle: text(m.displaySubtitle) } : m.subtitle ? { subtitle: m.subtitle } : {},
-			...m.location ? { location: m.location } : {},
+			...placeLabel(m.place) || m.location ? { location: placeLabel(m.place) || m.location } : {},
 			...m.time ? { time: m.time } : {}
 		};
 	};

@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.25.0
+
+- **Portrait lighting plays consistently in games.** The player, engine, schema and animation runtime are synced
+  from Studio 0.44.0. Per-character brightness, temperature, saturation and contrast are preserved across expressions,
+  later steps and restored saves, without changing other portraits or image transparency. Objects use the same
+  color adjustments. `PLAYER_CONTRACT` remains 1.
+- **Reusable portrait recipes travel with a story.** The schema accepts named lighting presets in story settings.
+  Applied portraits store independent values, so changing a saved recipe does not retroactively change characters.
+- **Current Studio stories import without an older schema in the way.** The refreshed runtime includes current
+  character variants/groups, image settings and story presentation fields. Existing stories keep their defaults.
+
 ## 0.24.0
 
 - **A game can say which graphics it draws.** The layer editor description has a new optional list `graphics`:

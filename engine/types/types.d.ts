@@ -1,4 +1,4 @@
-import type { ExportBundle, ExprChange, ResolvedDialogPlayback, ResolvedLinePresentation, ResolvedNarrationPresentation, SpeakerBadge, FlagValue, LinePortrait, Pos, Sequence, Slot, StageOp, ToneMood, TransitionChannel, TransitionMode, TriggerPresentation } from '../../schema/types/index';
+import type { ExportBundle, ExprChange, ResolvedDialogPlayback, ResolvedLinePresentation, ResolvedNarrationPresentation, SpeakerBadge, FlagValue, LinePortrait, ObjectAdjust, ObjectFrame, ObjectStyle, Pos, Sequence, Slot, StageOp, ToneMood, TransitionChannel, TransitionMode, TriggerPresentation } from '../../schema/types/index';
 import type { FlagStore } from './conditions';
 /**
  * The host contract: how a game, the studio preview or the shared-URL player drives a story.
@@ -39,6 +39,8 @@ export interface StageState {
         layer?: 'back' | 'front';
         /** How bright this person is drawn, 1 as drawn. Absent: as drawn. Lasts while they stay on stage. */
         brightness?: number;
+        /** Shared color adjustments, lasting while this portrait stays on stage. */
+        adjust?: ObjectAdjust;
         /** Gone as the next step starts: a picture shown for one line, or a speaker who leaves after theirs. */
         temporary?: boolean;
     }>;
@@ -48,6 +50,11 @@ export interface StageState {
         slot?: Slot;
         pos?: Pos;
         layer: 'back' | 'front';
+        frame?: ObjectFrame;
+        adjust?: ObjectAdjust;
+        flipX?: true;
+        flipY?: true;
+        style?: ObjectStyle;
     }>;
     /**
      * Set while a `transition` step has faded the screen out and not yet back in: the color it faded to and which
